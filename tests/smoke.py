@@ -57,6 +57,55 @@ async def window_magic(pg, mode):
     await pg.click("#celOk"); await home(pg)
 
 @test
+async def window_magic_rocket(pg, mode):
+    # 🚀: Rootha wishes for one card. Fill the circles with exactly its mana, then cast it.
+    keep = await pg.evaluate("({ xp, stars, pool: { ...pool }, stats: JSON.stringify(stats), owned: JSON.stringify(owned), week: JSON.stringify(week), cast: JSON.stringify(cast) })")
+    counts = "[+document.getElementById('blueCount').textContent, +document.getElementById('redCount').textContent]"
+    try:
+        await pg.evaluate("delete stats.big; pool.U = 3; pool.R = 1; window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); }; true")
+        await pg.click("[data-go=window]")
+        assert "tap the rocket" in await pg.evaluate("__said.at(-1)"), "no rocket invite"
+        assert await pg.evaluate(counts) == [3, 1], "saved mana not shown on opening"
+        await pg.click("#rocketBtn")
+        line = await pg.evaluate("__said.at(-1)")
+        assert line.startswith("Rocket!") and "tap the rocket" not in line, f"rocket prompt: {line!r}"
+        assert await pg.evaluate(counts) == [0, 0], "the wish should start empty"
+        assert not await pg.is_visible("#shelf"), "shelf shows during a wish"
+        assert await pg.locator("#wishBox .mini").count() == 1
+        # a card with blue, red and any-color mana
+        await pg.evaluate("wish = { name: 'Prismari Command', U: 0, R: 0 }; renderShelf()")
+        c = await pg.evaluate("(c => ({ u: c.u, r: c.r, g: c.g, total: total(c) }))(wishCard())")
+        assert await pg.locator("#wishBox .slot").count() == c["total"], "one circle per mana"
+        card = pg.locator("#wishBox .mini")
+        await card.click(force=True)
+        assert not await pg.is_visible("#celebrate") and "needs" in await pg.evaluate("__said.at(-1)"), "cast before the circles were full"
+        for _ in range(c["total"] - c["r"]): await pg.click("#addBlue")
+        await pg.click("#addBlue")  # no room: the rest has to be red
+        assert await pg.evaluate("[wish.U, wish.R]") == [c["total"] - c["r"], 0], "too much mana was taken, or some was lost"
+        assert "try again" in (await pg.evaluate("__said.at(-1)")).lower()
+        for _ in range(c["r"]): await pg.click("#addRed")
+        assert await pg.locator("#wishBox .slot.full").count() == c["total"]
+        assert await pg.locator("#wishBox .mini.ready").count() == 1, "the full wish card doesn't glow"
+        w0 = await pg.evaluate("(stats.rocket || {}).window || 0")
+        await card.click(force=True)
+        assert await pg.is_visible("#celebrate"), "no celebration after cast"
+        assert await pg.evaluate("stats.rocket.window") == w0 + 1, "no rocket win"
+        assert await pg.evaluate("wish.name !== 'Prismari Command' && wish.U + wish.R === 0"), "no new wish"
+        await dismiss(pg)
+        await pg.click("#addPurple"); await pg.click("#resetPool")
+        assert await pg.evaluate("wish.U + wish.R") == 0
+        assert await pg.evaluate("[pool.U, pool.R]") == [3, 1], "the wish used up her saved mana"
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        await pg.click("#rocketBtn")
+        assert await pg.evaluate(counts) == [3, 1] and await pg.is_visible("#shelf"), "rocket off should be as before"
+        assert await pg.locator("#wishBox .mini").count() == 0
+    finally:
+        await pg.evaluate("""k => { say = window.__say || say; xp = k.xp; stars = k.stars; pool.U = k.pool.U; pool.R = k.pool.R; stats = JSON.parse(k.stats); owned = JSON.parse(k.owned); week = JSON.parse(k.week);
+          Object.keys(cast).forEach(n => delete cast[n]); Object.assign(cast, JSON.parse(k.cast));
+          [['luna_xp', xp], ['luna_stars', stars], ['luna_stats', stats], ['luna_owned', owned], ['luna_week', week], ['luna_cast', cast]].forEach(([n, v]) => store(n, v)); renderPool(); renderStars(); }""", keep)
+        await home(pg)
+
+@test
 async def make_creature_with_drawing(pg, mode):
     n0 = await pg.evaluate("pets.length")
     await pg.click("[data-go=maker]"); await pg.click("#kindRow .pick >> nth=1"); await pg.click("[data-st=p][data-d='1']")
@@ -79,12 +128,94 @@ async def count_the_mana(pg, mode):
     await home(pg)
 
 @test
+async def count_the_mana_rocket(pg, mode):
+    # 🚀 "You have 2. It costs 5. How many more?": one circle per mana of the cost, hers filled, the missing ones empty.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp, week])")
+    try:
+        await pg.evaluate("window.__said = []; window.__say = say; say = (t, f) => { __said.push(t); __say(t, f); }; delete stats.big")
+        await pg.click("[data-go=count]")
+        assert "tap the rocket" in await pg.evaluate("__said.at(-1)"), "no rocket invite when opened"
+        await pg.click("#rocketBtn")
+        for _ in range(6):
+            said = await pg.evaluate("__said.at(-1)")
+            assert said.startswith("Rocket!") and "How many more" in said and "tap the rocket" not in said, f"odd rocket prompt: {said}"
+            t, have = await pg.evaluate("[total(cCur), cHave]")
+            assert 1 <= have < t, f"nothing to work out: have {have} of {t}"
+            assert await pg.locator("#cCost .mslot.full").count() == have and await pg.locator("#cCost button.mslot").count() == t - have, "circles don't show have and missing"
+            assert await pg.locator("#cAns .ans").count() == 3
+            if _ < 5: await pg.click("#cQ"); await pg.evaluate("newCount()")
+        for b in await pg.query_selector_all("#cCost button.mslot"):
+            box = await b.bounding_box(); assert box["width"] >= 52 and box["height"] >= 52, "circle too small to tap"
+            await b.click(); await b.click()
+        assert await pg.inner_text("#cRun") == str(t - have), "counting the empty circles is wrong"
+        s0 = await pg.evaluate("stars")
+        await pg.locator(f"#cAns .ans:not(:text-is('{t - have}'))").first.click()
+        assert await pg.evaluate("stars") == s0 and not await pg.is_visible("#cNext"), "a wrong answer was accepted or cost something"
+        assert "try again" in (await pg.evaluate("__said.at(-1)")).lower()
+        await pg.locator(f"#cAns .ans:text-is('{t - have}')").click()
+        assert await pg.is_visible("#cNext") and f"{have} + {t - have} = {t}" in await pg.inner_text("#cExplain")
+        assert await pg.evaluate("stats.rocket.count") == json.loads(keep)[0].get("rocket", {}).get("count", 0) + 1, "not a rocket win"
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "scrolls sideways"
+        await dismiss(pg); await pg.click("#rocketBtn")
+        assert await pg.locator("#cCost .mslot").count() == 0 and "in all" in await pg.inner_text("#cQ"), "rocket off didn't restore the old game"
+    finally:
+        await pg.evaluate("""k => { const [st, ow, s, x, wk] = JSON.parse(k); if (window.__say) say = window.__say;
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
+            Object.assign(week, wk); store('luna_week', week);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
+        await home(pg)
+
+@test
 async def who_wins(pg, mode):
     await pg.click("[data-go=battle]")
     truth = await pg.evaluate("bAtk.p >= bDef.t")
     await pg.click(f"#battle .yesno .ans[data-yes='{1 if truth else 0}']")
     assert await pg.is_visible("#bNext"), "correct battle answer not accepted"
     await home(pg)
+
+@test
+async def who_wins_rocket(pg, mode):
+    # 🚀 Two friends attack together: add both powers (up to 10) and compare with the toughness.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp, week])")
+    try:
+        await pg.evaluate("window.__said = []; window.__say = say; say = (t, f) => { __said.push(t); __say(t, f); }; delete stats.big")
+        await pg.click("[data-go=battle]")
+        assert "tap the rocket" in await pg.evaluate("__said.at(-1)"), "no rocket invite when opened"
+        assert not await pg.is_visible("#bF2"), "second attacker shown with the rocket off"
+        await pg.click("#rocketBtn")
+        said = await pg.evaluate("__said.at(-1)")
+        assert said.startswith("Rocket!") and "together" in said and "tap the rocket" not in said, f"odd rocket prompt: {said}"
+        seen = set()
+        for _ in range(30):
+            a, b, t, ok = await pg.evaluate("[bAtk.p, bAtk2.p, bDef.t, new Set([bAtk.name, bAtk2.name, bDef.name]).size === 3]")
+            assert ok and a > 0 and b > 0 and a + b <= 10, f"bad battle {a}+{b} vs {t}"
+            seen.add(a + b >= t); await pg.evaluate("newBattle()")
+        assert seen == {True, False}, f"the answer is always the same: {seen}"
+        assert await pg.is_visible("#bF2") and await pg.is_visible("#bA2")
+        a, b, t = await pg.evaluate("[bAtk.p, bAtk2.p, bDef.t]"); truth = a + b >= t
+        assert await pg.locator("#bAd .dot").count() == a and await pg.locator("#bA2d .dot").count() == b
+        s0 = await pg.evaluate("stars")
+        await pg.click(f"#battle .yesno .ans[data-yes='{0 if truth else 1}']")
+        assert await pg.evaluate("stars") == s0 and not await pg.is_visible("#bNext"), "a wrong answer was accepted or cost something"
+        assert "try again" in (await pg.evaluate("__said.at(-1)")).lower()
+        await pg.click(f"#battle .yesno .ans[data-yes='{1 if truth else 0}']")
+        assert await pg.is_visible("#bNext") and f"{a} + {b} = {a + b}" in await pg.inner_text("#bExplain")
+        assert await pg.evaluate("stats.rocket.battle") == json.loads(keep)[0].get("rocket", {}).get("battle", 0) + 1, "not a rocket win"
+        await pg.set_viewport_size({"width": 360, "height": 800})
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "scrolls sideways at 360"
+        await dismiss(pg); await pg.click("#rocketBtn")
+        assert not await pg.is_visible("#bF2") and "attacks!" in await pg.inner_text("#bQ"), "rocket off didn't restore the old game"
+    finally:
+        await pg.set_viewport_size({"width": 400, "height": 860})
+        await pg.evaluate("""k => { const [st, ow, s, x, wk] = JSON.parse(k); if (window.__say) say = window.__say;
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
+            Object.assign(week, wk); store('luna_week', week);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
+        await home(pg)
 
 @test
 async def memory_match(pg, mode):
@@ -96,6 +227,48 @@ async def memory_match(pg, mode):
         await pg.click(f"#memGrid .mcard >> nth={a}"); await pg.click(f"#memGrid .mcard >> nth={b}"); await pg.wait_for_timeout(520)
     assert await pg.evaluate("mem.every(m => m.done)"), "pairs not all matched"
     await pg.wait_for_timeout(600); await pg.click("#celOk"); await home(pg)
+
+@test
+async def memory_match_rocket(pg, mode):
+    # 🚀: pair each card with its mana symbols; every cost on the board is different.
+    keep = await pg.evaluate("({ xp, stars, stats: JSON.stringify(stats), owned: JSON.stringify(owned), week: JSON.stringify(week) })")
+    try:
+        await pg.evaluate("delete stats.big; window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); }; true")
+        await pg.click("[data-go=memory]")
+        assert "tap the rocket" in (await pg.evaluate("__said.at(-1)")), "no rocket invite"
+        await pg.click("#rocketBtn")
+        line = await pg.evaluate("__said.at(-1)")
+        assert line.startswith("Rocket!") and "tap the rocket" not in line, f"rocket prompt: {line!r}"
+        board = await pg.evaluate("mem.map(m => ({ k: m.k, cost: !!m.cost, own: [m.c.g, m.c.u, m.c.r].join('-') }))")
+        keys = {m["k"] for m in board}
+        assert len(keys) * 2 == len(board) >= 12, f"costs not unique on the board: {sorted(m['k'] for m in board)}"
+        for k in keys:
+            pair = [m for m in board if m["k"] == k]
+            assert sorted(m["cost"] for m in pair) == [False, True], f"{k}: not one picture and one cost"
+            assert all(m["own"] == k for m in pair), f"{k}: symbols don't match the card"
+        cards = pg.locator("#memGrid .mcard")
+        for i, m in enumerate(board):
+            face = cards.nth(i).locator(".f")
+            assert await face.locator(".sym").count() > 0, "a face shows no mana symbols"
+            assert await face.locator("img").count() == (0 if m["cost"] else 1)
+        w0 = await pg.evaluate("(stats.rocket || {}).memory || 0")
+        order = {}
+        for i, m in enumerate(board): order.setdefault(m["k"], []).append(i)
+        (a, _), (b, _) = list(order.values())[:2]
+        await cards.nth(a).click(); await cards.nth(b).click(); await pg.wait_for_timeout(1200)
+        assert not await pg.evaluate("mem.some(m => m.done)"), "different costs matched"
+        for a, b in order.values():
+            await cards.nth(a).click(); await cards.nth(b).click(); await pg.wait_for_timeout(520)
+        assert await pg.evaluate("mem.every(m => m.done)"), "pairs not all matched"
+        assert await pg.evaluate("stats.rocket.memory") == w0 + 1, "one board is one rocket win"
+        await pg.wait_for_timeout(600); await dismiss(pg)
+        await pg.click("#rocketBtn")
+        assert not await pg.evaluate("mem.some(m => m.cost)"), "rocket off still shows symbol cards"
+        assert await pg.locator("#memGrid .mcard .f .sym").count() == 0
+    finally:
+        await pg.evaluate("""k => { say = window.__say || say; xp = k.xp; stars = k.stars; stats = JSON.parse(k.stats); owned = JSON.parse(k.owned); week = JSON.parse(k.week);
+          [['luna_xp', xp], ['luna_stars', stars], ['luna_stats', stats], ['luna_owned', owned], ['luna_week', week]].forEach(([n, v]) => store(n, v)); renderStars(); }""", keep)
+        await home(pg)
 
 @test
 async def mana_bubbles(pg, mode):
@@ -365,6 +538,36 @@ async def spell_echo(pg, mode):
     await dismiss(pg); await home(pg)
 
 @test
+async def spell_echo_rocket(pg, mode):
+    # 🚀 Rocket: copy the colors backwards, starting with two.
+    keep = await pg.evaluate("JSON.stringify([stats.big || null, stats.rocket || null, stats.gxp || null, owned, stars, xp, echo.best])")
+    try:
+        await pg.evaluate("delete stats.big; delete stats.rocket; window.__say = say; window.__said = []; say = (t, cb) => { __said.push(t); __say(t, cb); }; true")
+        await pg.click("[data-go=echo]")
+        assert "tap the rocket" in await pg.evaluate("__said.at(-1)"), "intro doesn't invite her to the rocket"
+        await pg.click("#rocketBtn")
+        assert (await pg.evaluate("__said.at(-1)")).startswith("Rocket!") and "backwards" in await pg.evaluate("__said.at(-1)"), "rocket intro doesn't say what to do"
+        # switching away and back while a start is pending must not leave a second round running
+        await pg.click("#echoGo"); await pg.click("#rocketBtn"); await pg.click("#rocketBtn"); await pg.click("#echoGo")
+        await pg.wait_for_timeout(2000)
+        await pg.wait_for_function("echo.on && !echo.busy && echo.seq.length === 2", timeout=12000)
+        await pg.evaluate("echo.seq = ['U', 'R']")
+        await pg.click('[data-pad="U"]')
+        assert await pg.evaluate("echo.misses") == 1, "copying forwards was accepted with the rocket on"
+        await pg.wait_for_function("!echo.busy", timeout=12000)
+        for k in ("R", "U"): await pg.click(f'[data-pad="{k}"]')
+        assert await pg.evaluate("stats.rocket && stats.rocket.echo") == 1, "no rocket win for copying backwards"
+        await pg.wait_for_function("echo.seq.length === 3 && !echo.busy", timeout=12000)
+        await pg.evaluate("celebQueue.length = 0")
+        await pg.click("#rocketBtn")
+        assert await pg.evaluate("!echo.on && !echo.seq.length") and await pg.is_visible("#echoGo"), "turning the rocket off didn't start the game afresh"
+    finally:
+        await pg.evaluate(f"""(() => {{ const [big, rk, gxp, o, s, x, b] = {keep}; say = window.__say || say; celebQueue.length = 0;
+            stats.big = big || {{}}; stats.rocket = rk || {{}}; stats.gxp = gxp || {{}}; owned = o; stars = s; xp = x; echo.best = b;
+            store('luna_stats', stats); store('luna_owned', owned); store('luna_stars', stars); store('luna_xp', xp); store('luna_echo_best', b); renderStars(); }})()""")
+        await home(pg)
+
+@test
 async def faerie_pop(pg, mode):
     s0 = await pg.evaluate("stars")
     await pg.click("[data-go=pop]"); await pg.evaluate("pop.dur = 3000"); await pg.click("#popGo")
@@ -384,6 +587,57 @@ async def magic_fog(pg, mode):
     await pg.evaluate("[...document.querySelectorAll('#fogOpts button')].find(b => b.dataset.name === fog.card.name).click()")
     assert await pg.is_visible("#fogNext") and await pg.evaluate("stars") > s0, "right answer not rewarded"
     await home(pg)
+
+FOG_KEEP = "({ xp, stars, stats: JSON.stringify(stats), owned: JSON.stringify(owned) })"
+FOG_RESTORE = """k => { say = window.__say || say; xp = k.xp; stars = k.stars; stats = JSON.parse(k.stats); owned = JSON.parse(k.owned);
+  [['luna_xp', xp], ['luna_stars', stars], ['luna_stats', stats], ['luna_owned', owned]].forEach(([n, v]) => store(n, v)); renderStars(); }"""
+FOG_RIGHT = "[...document.querySelectorAll('#fogOpts button')].find(b => b.dataset.name === fog.card.name).click()"
+
+@test
+async def magic_fog_fast_guess(pg, mode):
+    # A guess while the fog is still thick is worth two stars and counts toward the Fog Star treasure.
+    keep = await pg.evaluate(FOG_KEEP)
+    try:
+        await pg.click("[data-go=fog]")
+        n0 = await pg.evaluate("stats.fogStreak || 0")
+        await pg.evaluate(FOG_RIGHT)
+        assert "+2 stars" in await pg.inner_text("#fogExplain"), "a fast guess only earned one star"
+        assert await pg.evaluate("stats.fogStreak") == n0 + 1, "a fast guess didn't count toward Fog Star"
+        await dismiss(pg); await pg.click("#fogNext")
+        await pg.evaluate("fog.level = FOG_STEPS.length - 1")
+        await pg.evaluate(FOG_RIGHT)
+        assert "+2 stars" not in await pg.inner_text("#fogExplain"), "a slow guess earned two stars"
+    finally:
+        await pg.evaluate(FOG_RESTORE, keep)
+        await home(pg)
+
+@test
+async def magic_fog_rocket(pg, mode):
+    # 🚀: only a zoomed-in peek of the picture, slowly zooming out.
+    keep = await pg.evaluate(FOG_KEEP)
+    zoom = "(m => m === 'none' ? 1 : new DOMMatrix(m).a)(getComputedStyle(document.getElementById('fogImg')).transform)"
+    try:
+        await pg.evaluate("delete stats.big; window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); }; true")
+        await pg.click("[data-go=fog]")
+        assert "tap the rocket" in await pg.evaluate("__said.at(-1)"), "no rocket invite"
+        await pg.click("#rocketBtn")
+        line = await pg.evaluate("__said.at(-1)")
+        assert line.startswith("Rocket!") and "tap the rocket" not in line, f"rocket prompt: {line!r}"
+        assert await pg.evaluate(zoom) >= 3.5, "not zoomed in"
+        assert await pg.evaluate("document.getElementById('fogImg').style.filter") in ("", "none"), "the peek is blurred too"
+        assert await pg.evaluate("(r => r.width <= innerWidth)(document.querySelector('.fogpic').getBoundingClientRect()) && getComputedStyle(document.querySelector('.fogpic')).overflow === 'hidden'")
+        a = await pg.evaluate("document.getElementById('fogImg').style.transform")
+        await pg.wait_for_function("a => document.getElementById('fogImg').style.transform !== a", arg=a, timeout=5000)
+        w0 = await pg.evaluate("(stats.rocket || {}).fog || 0")
+        await pg.evaluate(FOG_RIGHT)
+        await pg.wait_for_function(f"{zoom} === 1", timeout=5000)
+        assert await pg.evaluate("stats.rocket.fog") == w0 + 1, "no rocket win"
+        await dismiss(pg); await pg.click("#rocketBtn")
+        assert "blur" in await pg.evaluate("document.getElementById('fogImg').style.filter"), "rocket off should be foggy again"
+        assert await pg.evaluate(zoom) == 1, "rocket off still zoomed"
+    finally:
+        await pg.evaluate(FOG_RESTORE, keep)
+        await home(pg)
 
 
 async def solve_page(pg):
@@ -743,6 +997,54 @@ async def treasure_catch(pg, mode):
     assert not await pg.evaluate("tc.on") and await pg.locator("#catchField .tcoin").count() == 0, "round kept running after leaving"
     await pg.click("[data-go=catch]"); assert await pg.is_visible("#catchGo"), "no Start button after leaving mid-round and coming back"
     await home(pg)
+
+@test
+async def treasure_catch_rocket(pg, mode):
+    # 🚀 Fill the chest with exactly the number asked (coins worth 1, 2, 3). Too many starts a fresh chest. No clock.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp, week])")
+    drop = "v => { catchSpawn(v); const it = tc.items[tc.items.length - 1]; it.x = tc.x; it.y = 0.8; catchAdvance(0.2); }"
+    try:
+        await pg.evaluate("window.__said = []; window.__say = say; say = (t, f) => { __said.push(t); __say(t, f); }; delete stats.big")
+        await pg.click("[data-go=catch]")
+        assert "tap the rocket" in await pg.evaluate("__said.at(-1)"), "no rocket invite when opened"
+        await pg.click("#rocketBtn")
+        said = await pg.evaluate("__said.at(-1)")
+        assert said.startswith("Rocket!") and "exactly" in said and "tap the rocket" not in said, f"odd rocket prompt: {said}"
+        await pg.click("#catchGo")
+        need = await pg.evaluate("tc.need"); said = await pg.evaluate("__said.at(-1)")
+        assert 4 <= need <= 10 and said.startswith("Rocket!") and f"exactly {need}" in said, f"the number isn't spoken: {said}"
+        assert not await pg.is_visible("#catch .poptime"), "a clock is showing"
+        assert await pg.locator("#catchPips i").count() == need
+        await pg.evaluate("tc.end = 0; tc.spawnIn = 1e9"); await pg.wait_for_timeout(300)
+        assert await pg.evaluate("tc.on"), "the rocket round ran out of time"
+        vals = await pg.evaluate("(() => { const out = []; for (let i = 0; i < 40; i++){ catchSpawn(); const it = tc.items.pop(); out.push([it.pts, it.el.querySelector('b').textContent]); it.el.remove(); } return out; })()")
+        assert {v for v, _ in vals} == {1, 2, 3} and all(str(v) == t for v, t in vals), "coins don't show their worth"
+        await pg.evaluate(drop, 1)
+        assert await pg.evaluate("tc.sum") == 1 and await pg.locator("#catchPips i.got").count() == 1, "coin not counted"
+        s0 = await pg.evaluate("stars")
+        await pg.evaluate("tc.sum = tc.need - 1"); await pg.evaluate(drop, 3)
+        assert await pg.evaluate("tc.sum === 0 && tc.chests === 0 && tc.on") and await pg.evaluate("stars") == s0, "too many didn't just start a fresh chest"
+        assert "fresh chest" in await pg.evaluate("__said.at(-1)")
+        for chest in (1, 2, 3):
+            while await pg.evaluate("tc.chests") < chest:
+                await pg.evaluate(drop, await pg.evaluate("Math.min(3, tc.need - tc.sum)"))
+        assert not await pg.evaluate("tc.on") and await pg.is_visible("#catchGo"), "three chests didn't end the round"
+        assert await pg.evaluate("stars") >= s0 + 3
+        assert await pg.evaluate("stats.rocket.catch") == json.loads(keep)[0].get("rocket", {}).get("catch", 0) + 3, "chests aren't rocket wins"
+        await dismiss(pg)
+        await pg.set_viewport_size({"width": 360, "height": 800})
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "scrolls sideways at 360"
+        await pg.click("#rocketBtn"); await pg.click("#catchGo")
+        assert await pg.is_visible("#catch .poptime") and await pg.locator("#catchPips i").count() == 0, "rocket off didn't restore the old game"
+    finally:
+        await pg.set_viewport_size({"width": 400, "height": 860})
+        await pg.evaluate("""k => { const [st, ow, s, x, wk] = JSON.parse(k); if (window.__say) say = window.__say;
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
+            Object.assign(week, wk); store('luna_week', week);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
+        await home(pg)
 
 @test
 async def daily_hello(pg, mode):

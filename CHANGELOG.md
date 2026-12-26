@@ -1,6 +1,18 @@
 # Changelog
 
 ## Unreleased
+- 🚀 Memory Match rocket: pair each card with its magic signs. Every cost on the board is different.
+- 🔢 Count the Mana rocket level: "You have 2. It costs 5. How many more?" with her mana as filled circles and empty
+  ones to tap and count.
+- 🚀 Spell Echo rocket: copy the colors backwards, starting with two.
+- 🚀 Magic Fog rocket: no fog, just a zoomed-in peek of the picture that slowly zooms out.
+- 🌫️ Magic Fog: guessing while the fog is still thick earns two stars again (it always gave one), so the Fog Star
+  treasure can be won.
+- ⚔️ Who Wins? rocket level: two friends attack together. Add both powers (up to 10) and compare with the toughness.
+- 💰 Treasure Catch rocket level: fill the chest with exactly the number asked, using coins worth 1, 2 or 3. Too many
+  just starts a fresh chest, three chests finish the round, and there's no clock.
+- 🚀 Window Magic rocket: Rootha wishes for one card; fill a circle for each mana it needs, then cast it. Her saved
+  mana is left alone. Also: Window Magic now shows her saved mana when it opens (the counters read 0).
 - 🚀 Rocket level (age 6): mini games get a rocket button that switches on a harder way to play, game by game. Rocket wins
   earn prizes on the Star Map (planet stamp, Galaxy colors, a rocket for creatures, shooting-star stamp, a diploma).
 - 💾 Restoring a backup now brings back her game levels too (they were saved but silently skipped).

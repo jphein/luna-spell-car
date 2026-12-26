@@ -105,6 +105,16 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .sym{width:22px;height:22px;flex:none}
 .sym.big{width:46px;height:46px}
 .reset{display:block;margin:14px auto 0;color:var(--muted);font-size:15px;padding:8px 14px;border-radius:99px;background:var(--chip)}
+#resetPool{min-height:52px}
+/* 🚀 Rootha's wish: one card and a circle for each mana it needs */
+.wish{display:flex;gap:14px;align-items:center;justify-content:center;margin-bottom:12px}
+.wish .mini{flex:none;width:118px;opacity:1;filter:none}
+.wish .side{display:grid;gap:8px;justify-items:center;font-weight:700;font-size:18px;text-align:center}
+.slots{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:200px}
+.slot{width:42px;height:42px;border-radius:50%;border:3px dashed var(--muted);display:grid;place-items:center}
+.slot.U{border-color:#2E8FE0}.slot.R{border-color:#EF5A31}
+.slot.full{border:0}
+.slot .sym{width:42px;height:42px}
 
 /* stage */
 .stage{background:var(--surface);border-radius:28px;padding:16px;box-shadow:0 5px 0 var(--line),0 10px 24px var(--shadow);text-align:center}
@@ -116,6 +126,9 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .costrow button{min-width:56px;min-height:56px;display:grid;place-items:center}
 .stars,.reset,.pace button,.speedrow button,.shopitem button,.printbtn{min-height:52px}
 .costrow button.counted{transform:scale(1.15);box-shadow:0 0 0 4px var(--gold);border-radius:50%}
+/* 🚀 count: one circle per mana of the cost; hers are filled, the missing ones are empty and tappable */
+.mslot{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:700;border:3px dashed var(--violet);background:var(--surface);color:var(--violet)}
+.mslot.full{border-style:solid;border-color:var(--gold);background:var(--gold)}
 .tapnote{font-size:15px;color:var(--muted);min-height:1.3em}
 .runtotal{font-size:28px;font-weight:700;color:var(--violet);min-height:1.2em}
 .answers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
@@ -131,6 +144,9 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .dots{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;min-height:16px;margin-top:4px}
 .dot{width:14px;height:14px;border-radius:50%}
 .vsword{font-size:30px;font-weight:700;color:var(--violet)}
+/* 🚀 battle: two friends and one defender in a single row */
+.vs.duo{grid-template-columns:1fr auto 1fr auto 1fr;gap:4px;align-items:start}
+.vs.duo .nm{font-size:13px}
 .question{font-size:22px;margin:16px 4px 0;font-weight:600;cursor:pointer}
 .question::after{content:" 🔁";font-size:16px}
 .yesno{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
@@ -256,6 +272,11 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .mcard .f{transform:rotateY(180deg);background:var(--surface)}
 .mcard .f img{width:100%;height:100%;object-fit:cover}
 .mcard.done .f{box-shadow:0 0 0 4px var(--good)}
+/* 🚀 memory: a picture wears its cost like a real card; its partner is the same signs, big */
+.mcard .f .mcost{position:absolute;top:5px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:3px 5px;border-radius:99px;background:var(--surface);box-shadow:0 2px 4px rgba(0,0,0,.35);white-space:nowrap}
+.mcard .f .mcost .sym{width:20px;height:20px}
+.mcard .f .msyms{height:100%;display:flex;flex-wrap:wrap;gap:6px;align-content:center;justify-content:center;padding:6px}
+.mcard .f .msyms .sym{width:38px;height:38px}
 .memstats{display:flex;justify-content:space-between;color:var(--muted);font-size:17px;margin:0 4px 10px}
 /* creature modal */
 .pmodal{position:fixed;inset:0;background:rgba(20,8,48,.82);display:grid;place-items:center;z-index:19;padding:20px;overflow:auto}
@@ -434,12 +455,19 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .catchdragon{position:absolute;top:10px;left:0;width:clamp(76px,12vmin,120px);aspect-ratio:1;border-radius:50%;object-fit:cover;border:4px solid #FFD976;box-shadow:0 0 22px rgba(255,217,118,.55);pointer-events:none;animation:dragonfly 7s ease-in-out infinite alternate}
 @keyframes dragonfly{from{left:4%}to{left:calc(96% - clamp(76px,12vmin,120px))}}
 .tcoin{position:absolute;top:0;left:0;font-size:clamp(44px,7vmin,64px);line-height:1;pointer-events:none;will-change:transform}
+/* 🚀 catch: coins worth 1, 2 or 3 (number and dots), and one pip per point the chest needs */
+.tcoin.tval{width:58px;height:58px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#FFD976;border:4px solid #E39A15;color:#2B1650;font-size:28px;font-weight:700}
+.tval small{font-size:11px;letter-spacing:2px}
+#catchPips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 0 6px}
+#catchPips i{width:22px;height:22px;border-radius:50%;border:3px solid var(--violet)}
+#catchPips i.got{background:var(--gold);border-color:var(--gold)}
 .basket{position:absolute;bottom:8px;left:50%;width:clamp(110px,24%,180px);transform:translateX(-50%);text-align:center;font-size:clamp(64px,10vmin,104px);line-height:1;pointer-events:none}
 .basket.got{animation:pop .3s cubic-bezier(.2,1.6,.4,1)}
 @media (prefers-reduced-motion:reduce){.catchdragon{animation:none;left:calc(50% - 40px)}}
 /* magic fog */
 .fogpic{border-radius:18px;overflow:hidden;aspect-ratio:4/3;background:#ddd}
-#fogImg{width:100%;height:100%;object-fit:cover;display:block;transition:filter 1.6s linear}
+#fogImg{width:100%;height:100%;object-fit:cover;display:block;transition:filter 1.6s linear,transform 1.6s ease-in-out}
+@media (prefers-reduced-motion:reduce){#fogImg{transition:filter 1.6s linear}}
 .fogopts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .fogopts button{padding:0;border-radius:16px;overflow:hidden;aspect-ratio:1;box-shadow:0 4px 0 var(--line);border:3px solid transparent}
 .fogopts button img{width:100%;height:100%;object-fit:cover;display:block}
@@ -654,6 +682,7 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
 
   <!-- WINDOW MAGIC -->
   <section id="window" class="hidden">
+    <div id="wishBox"></div>
     <div class="pool">
       <button class="mana-btn blue" id="addBlue" aria-label="Add blue mana"><span id="symBlue"></span><span class="count" id="blueCount">0</span>I saw blue!</button>
       <button class="mana-btn red" id="addRed" aria-label="Add red mana"><span id="symRed"></span><span class="count" id="redCount">0</span>I saw red!</button>
@@ -709,6 +738,9 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
       <div class="vs">
         <div class="fighter"><img id="bA" alt=""><div class="nm" id="bAn"></div>
           <div class="stat"><span id="swordIco"></span><span id="bAp"></span></div><div class="dots" id="bAd"></div></div>
+        <div class="vsword hidden" id="bPlus">+</div>
+        <div class="fighter hidden" id="bF2"><img id="bA2" alt=""><div class="nm" id="bA2n"></div>
+          <div class="stat"><span id="swordIco2"></span><span id="bA2p"></span></div><div class="dots" id="bA2d"></div></div>
         <div class="vsword">vs</div>
         <div class="fighter"><img id="bB" alt=""><div class="nm" id="bBn"></div>
           <div class="stat"><span id="heartIco"></span><span id="bBt"></span></div><div class="dots" id="bBd"></div></div>
@@ -783,6 +815,7 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
   <section id="catch" class="hidden">
     <div class="echo-top"><span id="catchScore">💰 0</span><span id="catchBest"></span></div>
     <div class="poptime"><i id="catchTime"></i></div>
+    <div id="catchPips" class="hidden"></div>
     <div class="catchfield" id="catchField"><img class="catchdragon" id="catchDragon" alt="Goldspan Dragon"><div class="basket" id="catchBasket">🧺</div></div>
     <div class="hint" id="catchHint">Slide the basket to catch the treasure! Gems are worth 3.</div>
     <div style="text-align:center"><button class="next" id="catchGo">Start ▶</button></div>
@@ -1268,7 +1301,7 @@ $("symPurple").innerHTML = `<span style="display:flex;gap:4px">${sym("U",0,false
 /* generated badges on the home tiles; each tile takes a faint wash of its badge color */
 document.querySelectorAll("[data-ico]").forEach((el, i) => { el.innerHTML = gemIcon(el.dataset.ico); const t = el.closest(".game-btn"); t.style.setProperty("--tint", ICONS[el.dataset.ico].c[0]); t.style.setProperty("--i", i); });
 $("homeBtn").innerHTML = uiIcon("home"); $("starIco").innerHTML = uiIcon("star");
-$("swordIco").innerHTML = swordSVG(30); $("heartIco").innerHTML = heartSVG(30);
+$("swordIco").innerHTML = $("swordIco2").innerHTML = swordSVG(30); $("heartIco").innerHTML = heartSVG(30);
 $("swIco2").innerHTML = swordSVG(22); $("htIco2").innerHTML = heartSVG(22);
 const roothaImg = CARDS.find(c => c.name === "Rootha").img;
 $("roothaImg").src = roothaImg; $("saysFace").src = roothaImg;
@@ -1459,20 +1492,20 @@ function go(id, quiet){
   $("homeBtn").classList.toggle("hidden", id === "home"); $("screenTitle").textContent = screens[id]; $("screenIco").innerHTML = ICONS[id] && id !== "home" ? gemIcon(id, "-top") : "";
   document.querySelector(".app").classList.toggle("homeview", id === "home"); if (id === "home"){ updateHomeGrid(); renderChal(); renderPick(); }
   scrollTo(0, 0);
-  if (id === "window"){ renderShelf(); say("Window magic! Look outside. Tap blue when you see something blue, red for red, and purple for purple!"); }
+  if (id === "window") openWindow();
   if (id === "maker"){ startMaker(quiet); }
   if (id === "story") openStory();
   if (id === "memory") newMemory();
-  if (id === "count") newCount();
-  if (id === "battle") newBattle();
+  if (id === "count") newCount(true);
+  if (id === "battle") newBattle(true);
   if (id === "says") say("Rootha says, let's play! Do what Rootha says. But if Rootha doesn't say it, don't move! Tap start.");
   if (id === "book"){ renderBook(); if (!quiet) bookHello(); }
   if (id === "scene") openScene();
   if (id === "bubbles") newBubbles();
-  if (id === "echo"){ echo.seq = []; renderEchoTop(); $("echoGo").textContent = "Start ▶"; $("echoGo").classList.remove("hidden"); say("Spell Echo! Watch the colors light up, then tap them in the same order. Tap start!"); }
+  if (id === "echo") echoOpen();
   if (id === "pop"){ renderPopTop(); $("popTime").style.width = "100%"; say("Faerie Pop! Catch the faeries when they peek out. Tap start!"); }
   if (id === "fog") newFog();
-  if (id === "catch") openCatch();
+  if (id === "catch") openCatch(true);
   if (id === "school"){ renderSchool(); if (!quiet) say(CORE.every(l => stats.lessons[l.id]) ? "You finished Magic School! Tap Get my diploma!" : "Magic School! Tap the glowing lesson to start."); }
   if (id === "stars"){ renderStarMap(); if (!quiet) say("The Star Map! Find treasures to light up the stars. Tap a star for a clue."); }
   if (id === "shop"){ renderShop(); say(`Star Shop! You have ${stars} stars to spend.`); }
@@ -1500,10 +1533,64 @@ $("homeBtn").onclick = () => go("home");
 const pool = load("luna_pool", { U: 0, R: 0 });
 const canPay = c => pool.U >= c.u && pool.R >= c.r && (pool.U - c.u) + (pool.R - c.r) >= c.g;
 function pay(c){ pool.U -= c.u; pool.R -= c.r; let g = c.g; while (g > 0){ if (pool.U >= pool.R) pool.U--; else pool.R--; g--; } }
-function renderPool(){ $("blueCount").textContent = pool.U; $("redCount").textContent = pool.R; store("luna_pool", pool); }
+function renderPool(){ const p = rocketOn("window") && wish ? wish : pool; $("blueCount").textContent = p.U; $("redCount").textContent = p.R; store("luna_pool", pool); }
 function recordCast(c){ cast[c.name] = (cast[c.name] || 0) + 1; store("luna_cast", cast); }
+/* 🚀 Rootha wishes for one card: fill a circle for each mana it needs, then cast it. The wish has its own
+   mana, so what she saved from the window is left alone; a tap that can't fit is refused, never taken. */
+let wish = null;  // { name, U, R }
+const wishCard = () => wish && allCards().find(c => c.name === wish.name);
+const wishFull = () => wish.U + wish.R === total(wishCard());
+function newWish(){
+  const list = allCards().filter(c => total(c) >= 1 && total(c) <= 7 && (!wish || c.name !== wish.name));
+  wish = { name: rnd(list).name, U: 0, R: 0 };
+}
+function wishWords(){
+  const c = wishCard(), u = Math.max(0, c.u - wish.U), r = Math.max(0, c.r - wish.R), any = total(c) - wish.U - wish.R - u - r;
+  return [u && `${u} blue`, r && `${r} red`, any && `${any} of any color`].filter(Boolean).join(" and ");
+}
+const wishLine = () => `Rootha wishes for ${wishCard().say}. It needs ${wishWords()}.`;
+function renderWish(){
+  const box = $("wishBox"); box.innerHTML = "";
+  const big = rocketOn("window");
+  $("shelf").classList.toggle("hidden", big);
+  if (!big) return;
+  if (!wishCard()) newWish();
+  const c = wishCard(), full = wishFull();
+  // blue circles, then red, then "any color"; extra blue or red fills the gray ones
+  const spare = [...Array(Math.max(0, wish.U - c.u)).fill("U"), ...Array(Math.max(0, wish.R - c.r)).fill("R")];
+  const slots = [...Array.from({ length: c.u }, (_, i) => ["U", i < wish.U && "U"]), ...Array.from({ length: c.r }, (_, i) => ["R", i < wish.R && "R"]),
+                 ...Array.from({ length: c.g }, (_, i) => ["N", spare[i]])];
+  box.innerHTML = `<div class="wish"><button class="mini${full ? " ready" : ""}"><img src="${c.img}" alt="">${c.pet ? '<span class="pettag">💖</span>' : ""}<div class="cost">${costHTML(c)}</div></button>
+    <div class="side">🌟 Rootha's wish<div class="slots">${slots.map(([k, got]) => `<span class="slot ${k}${got ? " full" : ""}">${got ? sym(got, 0) : ""}</span>`).join("")}</div></div></div>`;
+  const b = box.querySelector(".mini"); b.setAttribute("aria-label", `Cast ${c.name}, costs ${total(c)}`); b.onclick = castWish;
+  $("winHint").textContent = full ? "Tap the card to cast it!" : `${wish.U + wish.R} of ${total(c)} mana`;
+}
+function addWishMana(k){
+  const c = wishCard(), U = wish.U + (k !== "R"), R = wish.R + (k !== "U");
+  if (wishFull()){ boop(); say("All full! Now tap the card to cast it."); return; }
+  if (Math.max(U, c.u) + Math.max(R, c.r) > total(c)){ boop(); say(`That's too much. Try again! It still needs ${wishWords()}.`); return; }
+  wish.U = U; wish.R = R;
+  if (k === "P") tone([660, 523], 0.08, "sine", 0.08); else plink(k);
+  renderPool(); renderShelf();
+  say(wishFull() ? `${total(c)}! Exactly right! Now tap the card to cast it!` : `${U + R}! It needs ${wishWords()} more.`);
+}
+function castWish(){
+  const c = wishCard();
+  if (!wishFull()){ boop(); say(`${c.say} needs ${wishWords()}.`); return; }
+  recordCast(c); addStar(); chal("casts"); newWish(); renderPool(); renderShelf();
+  showCelebrate({ img: c.img, clip: clipKeyFor(c), title: `You cast ${c.name}!`, sub: "Rootha's wish came true!",
+                  spoken: `Sparkle! You cast ${c.say}! Next, ${wishLine()}` });
+}
+function openWindow(){
+  renderShelf(); renderPool();
+  say(rocketOn("window") ? `Rocket! ${wishLine()} Tap the colors until every circle is full. Then tap the card!`
+      : "Window magic! Look outside. Tap blue when you see something blue, red for red, and purple for purple!" + rocketInvite("window"));
+}
+ROCKET.window = { restart(){ wish = null; openWindow(); } };
 function renderShelf(){
+  renderWish();
   const sh = $("shelf"); sh.innerHTML = "";
+  if (rocketOn("window")) return;
   allCards().sort((a, b) => total(a) - total(b)).forEach(c => {
     const b = document.createElement("button"); b.className = "mini" + (canPay(c) ? " ready" : "");
     b.setAttribute("aria-label", `${c.name}, costs ${total(c)}`);
@@ -1525,6 +1612,7 @@ function renderShelf(){
   $("winHint").textContent = ready ? `${ready} card${ready > 1 ? "s" : ""} glowing! Tap one to cast it.` : "Look out the window for blue, red, or purple!";
 }
 function addMana(k){
+  if (rocketOn("window")) return addWishMana(k);
   const add = k === "P" ? 2 : 1;
   if (pool.U + pool.R + add > 14){ say("Your mana is full! Cast a glowing card."); boop(); return; }
   const before = allCards().filter(canPay).length;
@@ -1537,7 +1625,7 @@ function addMana(k){
   else say(`${pool[k]} ${k === "U" ? "blue" : "red"}!${glow}`);
 }
 $("addBlue").onclick = () => addMana("U"); $("addRed").onclick = () => addMana("R"); $("addPurple").onclick = () => addMana("P");
-$("resetPool").onclick = () => { pool.U = 0; pool.R = 0; renderPool(); renderShelf(); say("All empty. Let's find more colors!"); };
+$("resetPool").onclick = () => { const p = rocketOn("window") ? wish : pool; p.U = 0; p.R = 0; renderPool(); renderShelf(); say("All empty. Let's find more colors!"); };
 
 /* ---------- MAKE A CREATURE ---------- */
 let draft = null;
@@ -1632,13 +1720,15 @@ $("savePet").onclick = () => {
 /* ---------- COUNT THE MANA ---------- */
 let cCur = null, cLast = null, cRun = 0;
 const numWords = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
-let cMissed = false;
-function newCount(){
-  cMissed = false;
-  const pool_ = allCards(); do { cCur = rnd(pool_); } while (cCur === cLast && pool_.length > 1); cLast = cCur; cRun = 0;
+let cMissed = false, cHave = 0;  // cHave: 🚀 mana she already has (0 when the rocket is off)
+function newCount(opened){
+  cMissed = false; const rk = rocketOn("count");
+  const pool_ = allCards().filter(c => !rk || total(c) >= 2); do { cCur = rnd(pool_); } while (cCur === cLast && pool_.length > 1); cLast = cCur; cRun = 0;
+  cHave = rk ? 1 + Math.floor(Math.random() * (total(cCur) - 1)) : 0;
   $("cArt").src = cCur.img; $("cName").textContent = cCur.name;
   const row = $("cCost"); row.innerHTML = "";
-  costParts(cCur).forEach(([k, n]) => {
+  if (rk) countSlots(row);
+  else costParts(cCur).forEach(([k, n]) => {
     const b = document.createElement("button"); b.innerHTML = sym(k, n, true); b.setAttribute("aria-label", k === "N" ? `${n} any color` : k === "U" ? "blue" : "red");
     b.onclick = () => {
       if (b.classList.contains("counted")) return;
@@ -1648,73 +1738,108 @@ function newCount(){
     row.appendChild(b);
   });
   $("cRun").textContent = ""; $("cExplain").textContent = ""; $("cNext").classList.add("hidden");
-  const t = total(cCur); const opts = new Set([t]);
-  while (opts.size < 3){ const o = t + rnd([-2, -1, 1, 2]); if (o >= 1 && o <= 8) opts.add(o); }
+  const t = total(cCur), ans = t - cHave; const opts = new Set([ans]);  // cHave is 0 with the rocket off
+  while (opts.size < 3){ const o = ans + rnd([-2, -1, 1, 2]); if (o >= 1 && o <= 8) opts.add(o); }
+  $("cTapNote").textContent = rk ? "Tap the empty circles to count!" : "Tap each circle to count!";
+  $("cQ").textContent = rk ? `You have ${cHave}. It costs ${t}. How many more?` : "How many mana in all?";
   const box = $("cAns"); box.innerHTML = "";
   [...opts].sort((a, b) => a - b).forEach(n => {
     const b = document.createElement("button"); b.className = "ans"; b.textContent = n;
     b.onclick = () => {
       if (!$("cNext").classList.contains("hidden")) return;
-      if (!cMissed){ bumpStat("countTries"); if (n === t) bumpStat("countFirst"); }  // first try on this card, for grown-ups
-      if (n === t){
+      if (!cMissed){ bumpStat("countTries"); if (n === ans) bumpStat("countFirst"); }  // first try on this card, for grown-ups
+      if (n === ans){
         if (!cMissed) bumpStat("countStreak"); cMissed = true; chal("count");
         b.classList.add("right"); addStar(); burst(); chime();
         const parts = []; if (cCur.g) parts.push(`${cCur.g} of any color`); if (cCur.u) parts.push(`${cCur.u} blue`); if (cCur.r) parts.push(`${cCur.r} red`);
-        $("cExplain").textContent = parts.join(" + ") + ` = ${t}`; $("cNext").classList.remove("hidden");
-        say(`Yes! ${parts.join(", plus ")}. That makes ${t}!`);
-      } else { cMissed = true; setStat("countStreak", 0); b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); boop(); say("Hmm, tap the circles to count them."); }
+        $("cExplain").textContent = (rk ? `${cHave} + ${ans}` : parts.join(" + ")) + ` = ${t}`; $("cNext").classList.remove("hidden");
+        say(rk ? `Yes! ${numWords[cHave] || cHave} and ${numWords[ans] || ans} more makes ${numWords[t] || t}!` : `Yes! ${parts.join(", plus ")}. That makes ${t}!`);
+      } else { cMissed = true; setStat("countStreak", 0); b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); boop(); say(rk ? "Hmm, try again! Tap the empty circles to count them." : "Hmm, tap the circles to count them."); }
     };
     box.appendChild(b);
   });
-  say(`${cCur.say}. How many mana in all? Tap the circles to count!`);
+  if (rk) sayCountRocket();
+  else say(`${cCur.say}. How many mana in all? Tap the circles to count!` + (opened ? rocketInvite("count") : ""));
 }
-$("cNext").onclick = newCount;
-$("cQ").onclick = () => say(`How many mana does ${cCur.say} cost?`);
+function sayCountRocket(){
+  say(`Rocket! ${cCur.say}. It costs ${total(cCur)}. You have ${cHave}. How many more do you need? Tap the empty circles to count.`);
+}
+function countSlots(row){
+  for (let i = 0; i < total(cCur); i++){
+    const full = i < cHave, b = document.createElement(full ? "span" : "button"); b.className = "mslot" + (full ? " full" : "");
+    b.textContent = full ? "✨" : ""; b.setAttribute("aria-label", full ? "mana you have" : "mana you need");
+    if (!full) b.onclick = () => {
+      if (b.classList.contains("counted")) return;
+      b.classList.add("counted"); cRun++; b.textContent = cRun; $("cRun").textContent = gameLevel("count") >= 3 ? "?" : cRun; tick(cRun);
+      say(`${numWords[cRun] || cRun}!`);
+    };
+    row.appendChild(b);
+  }
+}
+$("cNext").onclick = () => newCount();
+$("cQ").onclick = () => cHave ? sayCountRocket() : say(`How many mana does ${cCur.say} cost?`);
+ROCKET.count = { restart(){ newCount(); } };
 
 /* ---------- WHO WINS ---------- */
-let bAtk, bDef, bLastKey = "";
+let bAtk, bAtk2 = null, bDef, bLastKey = "";  // bAtk2: the second friend, only with the 🚀 on
 const dots = (n, col) => Array.from({ length: n }, () => `<span class="dot" style="background:${col}"></span>`).join("");
 let bMissed = false;
-function newBattle(){
-  bMissed = false;
+/* 🚀 two friends with at most 10 power together; yes and no are equally likely */
+function pickDuo(cr){
+  const at = cr.filter(c => c.p > 0), all = [];
+  at.forEach((a, i) => at.slice(i + 1).forEach(b => { if (a.p + b.p <= 10) cr.forEach(d => { if (d !== a && d !== b) all.push([a, b, d]); }); }));
+  const want = Math.random() < 0.5, some = all.filter(([a, b, d]) => (a.p + b.p >= d.t) === want && a.name + b.name + d.name !== bLastKey);
+  return rnd(some.length ? some : all);
+}
+function newBattle(opened){
+  bMissed = false; const rk = rocketOn("battle");
   const cr = allCards().filter(c => c.p !== null);
   const petsIn = cr.filter(c => c.pet);
   let key, tries = 0;
-  do {
-    bAtk = petsIn.length && Math.random() < 0.4 ? rnd(petsIn) : rnd(cr);
-    bDef = rnd(cr); key = bAtk.name + bDef.name; tries++;
-  } while ((bAtk === bDef || bAtk.p === 0 || key === bLastKey) && tries < 50);
-  bLastKey = key;
-  bTwist = gameLevel("battle") >= 3 && bDef.t > 2 && Math.random() < 0.4;
+  if (rk){
+    [bAtk, bAtk2, bDef] = pickDuo(cr); bLastKey = bAtk.name + bAtk2.name + bDef.name;
+  } else {
+    bAtk2 = null;
+    do {
+      bAtk = petsIn.length && Math.random() < 0.4 ? rnd(petsIn) : rnd(cr);
+      bDef = rnd(cr); key = bAtk.name + bDef.name; tries++;
+    } while ((bAtk === bDef || bAtk.p === 0 || key === bLastKey) && tries < 50);
+    bLastKey = key;
+  }
+  bTwist = !rk && gameLevel("battle") >= 3 && bDef.t > 2 && Math.random() < 0.4;
+  ["bPlus", "bF2"].forEach(i => $(i).classList.toggle("hidden", !rk)); $("bF2").parentNode.classList.toggle("duo", rk);
+  if (rk){ $("bA2").src = bAtk2.img; $("bA2n").textContent = bAtk2.name; $("bA2p").textContent = bAtk2.p; $("bA2d").innerHTML = dots(bAtk2.p, "var(--red)"); }
   $("bA").src = bAtk.img; $("bB").src = bDef.img; $("bAn").textContent = bAtk.name; $("bBn").textContent = bDef.name;
   $("bAp").textContent = bAtk.p; $("bBt").textContent = bDef.t;
   $("bAd").innerHTML = dots(bAtk.p, "var(--red)"); $("bBd").innerHTML = dots(bDef.t, "var(--violet)");
-  $("bQ").textContent = bTwist ? `⚡ First, Prismari Command hit ${bDef.name} for 2! Now ${bAtk.name} attacks. Is ${bDef.name} defeated?`
+  $("bQ").textContent = rk ? `${bAtk.name} and ${bAtk2.name} attack together! Is ${bDef.name} defeated?` : bTwist ? `⚡ First, Prismari Command hit ${bDef.name} for 2! Now ${bAtk.name} attacks. Is ${bDef.name} defeated?`
                                : `${bAtk.name} attacks! Is ${bDef.name} defeated?`;
   $("bExplain").textContent = ""; $("bNext").classList.add("hidden");
   document.querySelectorAll("#battle .yesno .ans").forEach(b => b.classList.remove("right", "wrong"));
-  sayBattle();
+  sayBattle(opened);
 }
 let bTwist = false;
-function sayBattle(){
-  say(bTwist ? `First, Prismari Command deals 2 damage to ${bDef.say}. Then ${bAtk.say} attacks with ${bAtk.p} power! ${bDef.say} has ${bDef.t} toughness. Damage adds up! Is ${bDef.say} defeated?`
-             : `${bAtk.say} attacks with ${bAtk.p} power! ${bDef.say} has ${bDef.t} toughness. Is ${bDef.say} defeated?`);
+function sayBattle(opened){
+  if (bAtk2) return say(`Rocket! ${bAtk.say} has ${bAtk.p} power, and ${bAtk2.say} has ${bAtk2.p} power. They attack together, so add them up! ${bDef.say} has ${bDef.t} toughness. Is ${bDef.say} defeated? Tap the left button for yes, or the right button for no.`);
+  say((bTwist ? `First, Prismari Command deals 2 damage to ${bDef.say}. Then ${bAtk.say} attacks with ${bAtk.p} power! ${bDef.say} has ${bDef.t} toughness. Damage adds up! Is ${bDef.say} defeated?`
+             : `${bAtk.say} attacks with ${bAtk.p} power! ${bDef.say} has ${bDef.t} toughness. Is ${bDef.say} defeated?`) + (opened ? rocketInvite("battle") : ""));
 }
-$("bQ").onclick = sayBattle;
+$("bQ").onclick = () => sayBattle();
 document.querySelectorAll("#battle .yesno .ans").forEach(b => b.onclick = () => {
   if (!$("bNext").classList.contains("hidden")) return;
-  const dmg = bAtk.p + (bTwist ? 2 : 0), truth = dmg >= bDef.t, pick = b.dataset.yes === "1";
+  const dmg = bAtk.p + (bAtk2 ? bAtk2.p : 0) + (bTwist ? 2 : 0), truth = dmg >= bDef.t, pick = b.dataset.yes === "1";
   if (!bMissed){ bumpStat("battleTries"); if (pick === truth) bumpStat("battleFirst"); }
   if (pick === truth){
     if (!bMissed) bumpStat("battleStreak"); bMissed = true;
     b.classList.add("right"); addStar(); burst(); chime();
-    const sum = bTwist ? `2 + ${bAtk.p} = ${dmg} damage. ` : "";
+    const sum = bAtk2 ? `${bAtk.p} + ${bAtk2.p} = ${dmg} damage. ` : bTwist ? `2 + ${bAtk.p} = ${dmg} damage. ` : "";
     $("bExplain").textContent = sum + (truth ? `${dmg} is as big as ${bDef.t} or bigger, so ${bDef.name} is defeated!` : `${dmg} is less than ${bDef.t}, so ${bDef.name} is safe!`);
     $("bNext").classList.remove("hidden");
-    say((bTwist ? `Two plus ${bAtk.p} is ${dmg}. ` : "") + (truth ? `Yes! ${dmg} damage is enough. ${bDef.say} is defeated!` : `Right! ${dmg} damage is not enough. ${bDef.say} is safe!`));
-  } else { bMissed = true; setStat("battleStreak", 0); b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); boop(); say("Try again! Compare the red dots and the purple dots."); }
+    say((bAtk2 ? `${bAtk.p} plus ${bAtk2.p} is ${dmg}. ` : bTwist ? `Two plus ${bAtk.p} is ${dmg}. ` : "") + (truth ? `Yes! ${dmg} damage is enough. ${bDef.say} is defeated!` : `Right! ${dmg} damage is not enough. ${bDef.say} is safe!`));
+  } else { bMissed = true; setStat("battleStreak", 0); b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); boop(); say(bAtk2 ? "Try again! Count all the red dots, then compare them with the purple dots." : "Try again! Compare the red dots and the purple dots."); }
 });
-$("bNext").onclick = newBattle;
+$("bNext").onclick = () => newBattle();
+ROCKET.battle = { restart(){ newBattle(); } };
 
 /* ---------- ROOTHA SAYS ---------- */
 const MOVES = [
@@ -1985,22 +2110,31 @@ Format: the first line is only the title (no quotes, no "Title:"). Then the stor
 };
 
 /* ---------- MEMORY MATCH ---------- */
-let mem = [], memOpen = [], memLock = false, memTries = 0, memMisses = 0;
+let mem = [], memOpen = [], memLock = false, memTries = 0, memMisses = 0, memRound = 0;
+const costKey = c => [c.g, c.u, c.r].join("-");
 function newMemory(){
-  const all = allCards(), petsIn = all.filter(c => c.pet).sort(() => Math.random() - 0.5).slice(0, 2);
-  const pairs = gameLevel("memory") >= 3 ? 8 : 6;
-  const rest = all.filter(c => !c.pet).sort(() => Math.random() - 0.5).slice(0, pairs - petsIn.length);
-  const picks = petsIn.concat(rest);
-  mem = picks.concat(picks).map((c, i) => ({ c, k: c.name, done: false, id: i })).sort(() => Math.random() - 0.5);
-  memOpen = []; memLock = false; memTries = 0; memMisses = 0; $("memAgain").classList.add("hidden"); renderMemory();
-  say("Memory match! Flip two cards. Can you find the pairs?");
+  const big = rocketOn("memory"), pairs = gameLevel("memory") >= 3 ? 8 : 6;
+  const shuffled = a => a.sort(() => Math.random() - 0.5);
+  const all = allCards(), petsAll = shuffled(all.filter(c => c.pet)), others = shuffled(all.filter(c => !c.pet));
+  // 🚀 every cost on the board is different, so each set of signs has exactly one picture
+  const costs = new Set(), fresh = c => !big || (!costs.has(costKey(c)) && !!costs.add(costKey(c)));
+  const petsIn = petsAll.filter(fresh).slice(0, 2);
+  costs.clear(); petsIn.forEach(c => costs.add(costKey(c)));
+  const picks = petsIn.concat(others.filter(fresh).slice(0, pairs - petsIn.length));
+  mem = picks.concat(picks).map((c, i) => ({ c, k: big ? costKey(c) : c.name, cost: big && i >= picks.length, done: false, id: i })).sort(() => Math.random() - 0.5);
+  memRound++; memOpen = []; memLock = false; memTries = 0; memMisses = 0; $("memAgain").classList.add("hidden"); renderMemory();
+  say(big ? "Rocket! Find each picture and its magic signs. Flip two cards. The round signs must be the same!"
+          : "Memory match! Flip two cards. Can you find the pairs?" + rocketInvite("memory"));
 }
+ROCKET.memory = { restart(){ newMemory(); } };
 function renderMemory(){
   const g = $("memGrid"); g.innerHTML = "";
   mem.forEach((m, i) => {
     const b = document.createElement("button"); b.className = "mcard" + (m.done ? " done" : memOpen.includes(i) ? " up" : "");
-    b.setAttribute("aria-label", m.done || memOpen.includes(i) ? m.c.name : "Hidden card");
-    b.innerHTML = `<div class="in"><div class="b">✦</div><div class="f"><img src="${m.c.img}" alt=""></div></div>`;
+    b.setAttribute("aria-label", !(m.done || memOpen.includes(i)) ? "Hidden card" : m.cost ? `Magic signs, ${total(m.c)} mana` : m.c.name);
+    const face = m.cost ? `<div class="msyms">${costHTML(m.c)}</div>`
+      : `<img src="${m.c.img}" alt="">` + (rocketOn("memory") ? `<div class="mcost">${costHTML(m.c)}</div>` : "");
+    b.innerHTML = `<div class="in"><div class="b">✦</div><div class="f">${face}</div></div>`;
     b.onclick = () => flipMem(i); g.appendChild(b);
   });
   $("memTries").textContent = `Tries: ${memTries}`;
@@ -2012,17 +2146,19 @@ function flipMem(i){
   const cards = document.querySelectorAll("#memGrid .mcard"); cards[i].classList.add("up");
   if (memOpen.length < 2) return;
   memTries++; memLock = true; const [a, b] = memOpen;
+  const round = memRound;
   if (mem[a].k === mem[b].k){
     setTimeout(() => {
+      if (round !== memRound) return;
       mem[a].done = mem[b].done = true; memOpen = []; memLock = false; chime(); burst(10); renderMemory();
       if (mem.every(m => m.done)){
-        addStar(); addStar(); chal("memory"); $("memAgain").classList.remove("hidden");
+        addStar(2); chal("memory"); $("memAgain").classList.remove("hidden");
         setTimeout(() => showCelebrate({ emo: "🎉", title: "You found them all!", sub: `${memTries} tries. Two stars!`, spoken: `You found them all in ${memTries} tries! Two stars for you!` }), 500);
-      } else say(`${mem[a].c.say}! A match!`);
+      } else say(rocketOn("memory") ? `${total(mem[a].c)} mana for ${mem[a].c.say}! A match!` : `${mem[a].c.say}! A match!`);
     }, 450);
   } else {
     memMisses++; setTimeout(boop, 350); if (memMisses <= 2) say(memMisses === 1 ? "Not a match. Try again!" : "Not those two. Try again!");
-    setTimeout(() => { memOpen = []; memLock = false; renderMemory(); }, 1100);
+    setTimeout(() => { if (round !== memRound) return; memOpen = []; memLock = false; renderMemory(); }, 1100);
   }
   $("memTries").textContent = `Tries: ${memTries}`;
 }
@@ -2788,8 +2924,8 @@ renderBrushes();
 
 /* ---------- SPELL ECHO ---------- */
 const ECHO_NOTE = { U: 523, R: 659, P: 784, G: 1047 }, ECHO_NAME = { U: "blue", R: "red", P: "purple", G: "gold" };
-const echo = { seq: [], pos: 0, busy: false, on: false, misses: 0, best: load("luna_echo_best", 0), startBest: 0, speed: 650 };
-function renderEchoTop(){ $("echoRound").textContent = echo.seq.length ? `Round ${echo.seq.length}` : "🎵 Ready?"; $("echoBest").textContent = echo.best ? `Best: ${echo.best}` : ""; }
+const echo = { seq: [], pos: 0, busy: false, on: false, misses: 0, best: load("luna_echo_best", 0), startBest: 0, speed: 650, back: false, done: 0, gen: 0 };
+function renderEchoTop(){ $("echoRound").textContent = (rocketOn("echo") ? "⬅️ " : "") + (echo.seq.length ? `Round ${echo.seq.length}` : "🎵 Ready?"); $("echoBest").textContent = echo.best ? `Best: ${echo.best}` : ""; }
 function echoLight(k, ms){
   const b = document.querySelector(`[data-pad="${k}"]`); b.classList.add("lit");
   tone([ECHO_NOTE[k]], ms / 1000 * 0.6, "sine", 0.09, 0.22); setTimeout(() => b.classList.remove("lit"), ms * 0.8);
@@ -2797,24 +2933,37 @@ function echoLight(k, ms){
 function echoPlay(){
   echo.busy = true; echo.pos = 0; $("echoHint").textContent = "Watch and listen…";
   echo.speed = Math.max(330, 650 - (echo.seq.length - 1) * 25 - (gameLevel("echo") - 1) * 40);
-  let i = 0;
+  let i = 0; const gen = echo.gen;
   const step = () => {
-    if (!echo.on) return;
-    if (i >= echo.seq.length){ echo.busy = false; $("echoHint").textContent = "Your turn! Tap the same colors."; return; }
+    if (!echo.on || gen !== echo.gen) return;
+    if (i >= echo.seq.length){
+      echo.busy = false; $("echoHint").textContent = echo.back ? "⬅️ Your turn! Last color first." : "Your turn! Tap the same colors.";
+      if (echo.back) say("Now backwards!");
+      return;
+    }
     echoLight(echo.seq[i], echo.speed); if (quietCar) say(ECHO_NAME[echo.seq[i]]);
     i++; setTimeout(step, echo.speed + 140);
   };
   setTimeout(step, 450);
 }
 function echoNext(){ if (!echo.on) return; echo.seq.push(rnd(["U", "R", "P", "G"])); echo.misses = 0; renderEchoTop(); echoPlay(); }
-function echoStop(){ echo.on = false; echo.busy = false; }
+function echoStop(){ echo.on = false; echo.busy = false; echo.gen++; }  // gen: a stopped game's pending steps do nothing
+function echoLater(fn, ms){ const gen = echo.gen; setTimeout(() => { if (gen === echo.gen) fn(); }, ms); }
+/* 🚀 Rocket: copy the colors backwards, starting with two. */
+function echoOpen(){
+  echo.seq = []; echo.back = rocketOn("echo"); renderEchoTop(); $("echoGo").textContent = "Start ▶"; $("echoGo").classList.remove("hidden");
+  $("echoHint").textContent = echo.back ? "⬅️ Watch the colors, then tap them backwards: last one first." : "Watch the colors light up, then tap them in the same order.";
+  say(echo.back ? "Rocket! Watch the colors, then tap them backwards. Last one first! Tap start!"
+    : "Spell Echo! Watch the colors light up, then tap them in the same order. Tap start!" + rocketInvite("echo"));
+}
+ROCKET.echo = { restart(){ echoStop(); echoOpen(); } };
 $("echoGo").onclick = () => {
-  echo.on = true; echo.seq = []; echo.startBest = echo.best; $("echoGo").classList.add("hidden"); renderEchoTop();
-  const lv = gameLevel("echo"); for (let i = 0; i < (lv >= 5 ? 2 : lv >= 3 ? 1 : 0); i++) echo.seq.push(rnd(["U", "R", "P", "G"]));  // higher levels start longer
-  say("Watch the magic colors, then copy them!"); setTimeout(echoNext, 1500);
+  echoStop(); echo.on = true; echo.seq = []; echo.done = 0; echo.back = rocketOn("echo"); echo.startBest = echo.best; $("echoGo").classList.add("hidden"); renderEchoTop();
+  const lv = gameLevel("echo"); for (let i = 0; i < (echo.back ? 1 : lv >= 5 ? 2 : lv >= 3 ? 1 : 0); i++) echo.seq.push(rnd(["U", "R", "P", "G"]));  // higher levels start longer
+  say(echo.back ? "Rocket! Watch the colors, then tap them backwards!" : "Watch the magic colors, then copy them!"); echoLater(echoNext, 1500);
 };
 function echoEnd(){
-  echoStop(); const r = echo.seq.length - 1;
+  echoStop(); const r = echo.back ? echo.done : echo.seq.length - 1;
   $("echoGo").classList.remove("hidden"); $("echoGo").textContent = "Play again ▶"; $("echoHint").textContent = `You remembered ${Math.max(0, r)} in a row!`;
   if (r > echo.startBest && r >= 3) showCelebrate({ emo: "🧠", title: "New record!", sub: `${r} colors in a row!`, spoken: `A new record! You remembered ${r} colors!` });
   else say(`Great game! You remembered ${Math.max(0, r)} colors in a row!`);
@@ -2823,21 +2972,21 @@ document.querySelectorAll("[data-pad]").forEach(b => b.onclick = () => {
   const k = b.dataset.pad;
   if (!echo.on || echo.busy){ echoLight(k, 300); return; }
   echoLight(k, 320);
-  if (k === echo.seq[echo.pos]){
+  if (k === echo.seq[echo.back ? echo.seq.length - 1 - echo.pos : echo.pos]){
     echo.pos++;
     if (echo.pos === echo.seq.length){
-      echo.busy = true; const r = echo.seq.length;
-      if (r >= 3) addStar();
+      echo.busy = true; const r = echo.seq.length; echo.done = r;
+      if (r >= (echo.back ? 2 : 3)) addStar();
       chal("echo", r, true);
       if (r > echo.best){ echo.best = r; store("luna_echo_best", r); }
       renderEchoTop(); burst(8);
       say(r % 5 === 0 ? `Wow! ${r} in a row!` : rnd(["Yes!", "Perfect!", "Great memory!", "Sparkly!", "You got it!"]));
-      setTimeout(echoNext, 1100);
+      echoLater(echoNext, 1100);
     }
   } else {
     echo.misses++; boop();
     if (echo.misses >= 2) echoEnd();
-    else { echo.busy = true; say("Oops! Watch again."); setTimeout(echoPlay, 1300); }
+    else { echo.busy = true; say(echo.back ? "Oops! Try again. Watch, then go backwards." : "Oops! Watch again."); echoLater(echoPlay, 1300); }
   }
 });
 
@@ -2900,12 +3049,21 @@ $("popGo").onclick = () => {
 /* ---------- MAGIC FOG ---------- */
 const FOG_STEPS = [26, 18, 12, 7, 3, 0];
 const fog = { card: null, level: 0, timer: null, done: false, last: null };
-function setFog(){ $("fogImg").style.filter = FOG_STEPS[fog.level] ? `blur(${FOG_STEPS[fog.level]}px) saturate(.75) brightness(1.08)` : "none"; }
+const FOG_ZOOM = [4.5, 3.6, 2.8, 2.1, 1.5, 1];  // 🚀 a sharp little piece instead of fog, one step per FOG_STEPS
+function setFog(){
+  const big = rocketOn("fog"), blur = big ? 0 : FOG_STEPS[fog.level];
+  $("fogImg").style.filter = blur ? `blur(${blur}px) saturate(.75) brightness(1.08)` : "none";
+  $("fogImg").style.transform = big ? `scale(${FOG_ZOOM[fog.level]})` : "none";
+}
+ROCKET.fog = { restart(){ newFog(); } };
 function newFog(){
   clearInterval(fog.timer); fog.done = false; fog.level = 0; fog.missed = false;
   const pool_ = allCards(); do { fog.card = rnd(pool_); } while (fog.card === fog.last && pool_.length > 1); fog.last = fog.card;
   const others = pool_.filter(c => c !== fog.card).sort(() => Math.random() - 0.5).slice(0, gameLevel("fog") >= 3 ? 3 : 2);
   const opts = [fog.card, ...others].sort(() => Math.random() - 0.5);
+  const spot = () => 20 + Math.round(Math.random() * 60);
+  $("fogImg").style.transformOrigin = `${spot()}% ${spot()}%`;
+  $("fogQ").textContent = rocketOn("fog") ? "Whose picture is this tiny piece from?" : "Who's hiding in the magic fog?";
   $("fogImg").style.transition = "none"; setFog(); $("fogImg").src = fog.card.img; void $("fogImg").offsetWidth; $("fogImg").style.transition = "";
   const box = $("fogOpts"); box.innerHTML = "";
   opts.forEach(c => {
@@ -2914,13 +3072,14 @@ function newFog(){
   });
   $("fogExplain").textContent = ""; $("fogNext").classList.add("hidden");
   fog.timer = setInterval(() => { if (fog.level < FOG_STEPS.length - 1){ fog.level++; setFog(); } else clearInterval(fog.timer); }, gameLevel("fog") >= 4 ? 2700 : 2000);
-  say("Who's hiding in the magic fog? Tap the picture that matches!");
+  say(rocketOn("fog") ? "Rocket! Look at the tiny piece. It slowly gets bigger. Tap the picture it comes from!"
+                      : "Who's hiding in the magic fog? Tap the picture that matches!" + rocketInvite("fog"));
 }
 function fogPick(b, c){
   if (fog.done) return;
   if (c === fog.card){
+    const earned = fog.level < 3 ? 2 : 1;  // how thick the fog was when she guessed
     fog.done = true; clearInterval(fog.timer); fog.level = FOG_STEPS.length - 1; setFog(); b.classList.add("right");
-    const earned = fog.level < 3 ? 2 : 1;
     if (earned > 1 && !fog.missed) bumpStat("fogStreak"); else setStat("fogStreak", 0);
     addStar(earned); chime(); burst(16);
     $("fogExplain").textContent = `It's ${c.name}!${earned > 1 ? " Super fast! +2 stars" : ""}`; $("fogNext").classList.remove("hidden");
@@ -2931,22 +3090,51 @@ $("fogNext").onclick = newFog;
 
 /* ---------- TREASURE CATCH ---------- */
 /* Goldspan Dragon drops coins (+1) and gems (+3) from wherever it is flying; she slides the basket. No penalties. */
-const tc = { on: false, score: 0, items: [], x: 0.5, raf: 0, last: 0, spawnIn: 0, end: 0, dur: 30000 };
+const tc = { on: false, score: 0, items: [], x: 0.5, raf: 0, last: 0, spawnIn: 0, end: 0, dur: 30000,
+             rk: false, need: 0, sum: 0, chests: 0, total: 0 };  // the second line is the 🚀 round: fill three chests exactly, no clock
+const CHESTS = 3;
+const chestNeed = () => 4 + Math.floor(Math.random() * (2 + gameLevel("catch")));  // 4..6 at level 1, up to 10
 $("catchDragon").src = CARDS.find(c => c.name === "Goldspan Dragon").img;
-function renderCatchTop(){ $("catchScore").textContent = `💰 ${tc.score}`; $("catchBest").textContent = stats.catchBest ? `Best: ${stats.catchBest}` : ""; }
+function renderCatchTop(){
+  $("catchScore").textContent = tc.rk ? `🎁 ${tc.sum} of ${tc.need}` : `💰 ${tc.score}`;
+  $("catchBest").textContent = tc.rk ? `Chest ${Math.min(CHESTS, tc.chests + 1)} of ${CHESTS}` : stats.catchBest ? `Best: ${stats.catchBest}` : "";
+  $("catchPips").innerHTML = tc.rk ? Array.from({ length: tc.need }, (_, i) => `<i${i < tc.sum ? ' class="got"' : ""}></i>`).join("") : "";
+  $("catchPips").classList.toggle("hidden", !tc.rk);
+}
 function placeBasket(){ $("catchBasket").style.left = (tc.x * 100) + "%"; }
-function openCatch(){ catchStop(); tc.score = 0; tc.x = 0.5; placeBasket(); renderCatchTop(); $("catchTime").style.width = "100%"; $("catchGo").textContent = "Start ▶"; $("catchGo").classList.remove("hidden");
-  say("Treasure catch! Goldspan Dragon is dropping treasure. Slide the basket to catch it. Tap start!"); }
+function newChests(){ tc.rk = rocketOn("catch"); tc.need = tc.rk ? chestNeed() : 0; tc.sum = 0; tc.chests = 0; tc.total = 0; }
+function openCatch(opened){ catchStop(); newChests(); tc.score = 0; tc.x = 0.5; placeBasket(); renderCatchTop(); $("catchTime").style.width = "100%"; $("catchGo").textContent = "Start ▶"; $("catchGo").classList.remove("hidden");
+  $("catchTime").parentNode.classList.toggle("hidden", tc.rk);
+  $("catchHint").textContent = tc.rk ? "Fill the chest with exactly the number! Coins are worth 1, 2 or 3." : "Slide the basket to catch the treasure! Gems are worth 3.";
+  say(tc.rk ? "Rocket! Fill the treasure chest with exactly the number I say. Each coin is worth 1, 2 or 3. Slide the basket to catch them. Tap start!"
+            : "Treasure catch! Goldspan Dragon is dropping treasure. Slide the basket to catch it. Tap start!" + (opened ? rocketInvite("catch") : "")); }
+ROCKET.catch = { restart(){ openCatch(); } };
 function catchAim(e){ const r = $("catchField").getBoundingClientRect(); tc.x = Math.max(0.08, Math.min(0.92, (e.clientX - r.left) / r.width)); placeBasket(); }
 $("catchField").addEventListener("pointerdown", e => { e.preventDefault(); catchAim(e); });
 $("catchField").addEventListener("pointermove", e => { if (e.pointerType !== "mouse" || e.buttons) catchAim(e); });
-function catchSpawn(){
-  const f = $("catchField").getBoundingClientRect(), d = $("catchDragon").getBoundingClientRect(), gem = Math.random() < 0.15;
-  const el = document.createElement("div"); el.className = "tcoin"; el.textContent = gem ? "💎" : "💰"; $("catchField").appendChild(el);
+function catchSpawn(worth){  // worth: a 🚀 coin's value (picked here when not given)
+  const f = $("catchField").getBoundingClientRect(), d = $("catchDragon").getBoundingClientRect(), gem = !tc.rk && Math.random() < 0.15;
+  const el = document.createElement("div"); el.className = "tcoin";
+  // half the coins still fit in the chest, so she isn't waiting long for the one she needs
+  const fits = Math.max(1, Math.min(3, tc.need - tc.sum)), v = worth || 1 + Math.floor(Math.random() * (Math.random() < 0.5 ? fits : 3));
+  if (tc.rk){ el.classList.add("tval"); el.innerHTML = `<b>${v}</b><small>${"●".repeat(v)}</small>`; }
+  else el.textContent = gem ? "💎" : "💰";
+  $("catchField").appendChild(el);
   const x = f.width ? Math.max(0.08, Math.min(0.92, (d.left + d.width / 2 - f.left) / f.width)) : 0.5;
-  tc.items.push({ el, x, y: 0.12, v: 0.24 + Math.random() * 0.08 + Math.min(0.2, tc.score * 0.004) + 0.03 * (gameLevel("catch") - 1), pts: gem ? 3 : 1 });
+  tc.items.push({ el, x, y: 0.12, v: 0.24 + Math.random() * 0.08 + Math.min(0.2, tc.score * 0.004) + 0.03 * (gameLevel("catch") - 1), pts: tc.rk ? v : gem ? 3 : 1 });
+}
+function chestGot(n){
+  if (tc.sum + n > tc.need){ tc.sum = 0; say(`Too many! Here's a fresh chest. We need exactly ${tc.need}.`); return; }
+  tc.sum += n;
+  if (tc.sum < tc.need){ say(`${tc.sum}!`); return; }
+  tc.chests++; tc.total += tc.need; addStar(); burst(16); chime();
+  if (tc.chests < CHESTS){ tc.sum = 0; tc.need = chestNeed(); say(`Chest full! Now fill the next one with exactly ${tc.need}.`); }
 }
 function catchGot(it){
+  if (tc.rk){
+    it.el.remove(); plink("U"); chestGot(it.pts); renderCatchTop();
+    const bk = $("catchBasket"); bk.classList.remove("got"); void bk.offsetWidth; bk.classList.add("got"); return;
+  }
   tc.score += it.pts; it.el.remove(); renderCatchTop(); plink(it.pts > 1 ? "R" : "U");
   const b = $("catchBasket"); b.classList.remove("got"); void b.offsetWidth; b.classList.add("got");
   if (it.pts > 1){ burst(10); tc.gems++; if (Math.random() < 0.5) say(rnd(["A gem!", "Sparkly gem!", "Three treasures!"])); }
@@ -2959,19 +3147,26 @@ function catchAdvance(dt){
     if (it.y > 1.05){ it.el.remove(); return false; }
     it.el.style.transform = `translate(${it.x * W - 28}px, ${it.y * H - 28}px)`; return true;
   });
+  if (tc.rk && tc.on && tc.chests >= CHESTS) catchEnd();
 }
 function catchStep(t){
   if (!tc.on) return;
   const dt = Math.min(0.05, (t - (tc.last || t)) / 1000); tc.last = t;
   tc.spawnIn -= dt; if (tc.spawnIn <= 0){ catchSpawn(); tc.spawnIn = Math.max(0.5, 1.05 - tc.score * 0.012); }
   catchAdvance(dt);
-  const left = Math.max(0, tc.end - Date.now()); $("catchTime").style.width = (100 * left / tc.dur) + "%";
+  if (!tc.on) return;
+  const left = tc.rk ? tc.dur : Math.max(0, tc.end - Date.now()); $("catchTime").style.width = (100 * left / tc.dur) + "%";
   if (!left) return catchEnd();
   tc.raf = requestAnimationFrame(catchStep);
 }
 function catchStop(){ tc.on = false; cancelAnimationFrame(tc.raf); tc.items.forEach(it => it.el.remove()); tc.items = []; }
 function catchEnd(){
   const prevBest = stats.catchBest || 0; catchStop();
+  if (tc.rk){
+    chal("treasure", tc.total); $("catchGo").classList.remove("hidden"); $("catchGo").textContent = "Play again ▶";
+    showCelebrate({ emo: "🎁", title: "Three chests full!", sub: "Exactly right, every time!", spoken: "You filled three chests with exactly the right treasure! Hooray!" });
+    return;
+  }
   const earned = Math.max(1, Math.floor(tc.score / 5)); addStar(earned); chal("treasure", tc.score);
   if (tc.gems >= 3) setTimeout(() => findEgg("gems", true), 50);
   if (tc.score > prevBest) setStat("catchBest", tc.score);
@@ -2981,8 +3176,9 @@ function catchEnd(){
                   spoken: `Time's up! You caught ${tc.score} treasure${tc.score === 1 ? "" : "s"}! ${rec ? "That's a new record!" : ""}` });
 }
 $("catchGo").onclick = () => {
-  catchStop(); tc.on = true; tc.score = 0; tc.gems = 0; tc.last = 0; tc.spawnIn = 0.6; tc.end = Date.now() + tc.dur; renderCatchTop(); $("catchGo").classList.add("hidden");
-  say("Ready, set, catch!"); tc.raf = requestAnimationFrame(catchStep);
+  catchStop(); if (tc.chests >= CHESTS) newChests();
+  tc.on = true; tc.score = 0; tc.gems = 0; tc.last = 0; tc.spawnIn = 0.6; tc.end = Date.now() + tc.dur; renderCatchTop(); $("catchGo").classList.add("hidden");
+  say(tc.rk ? `Rocket! Fill the chest with exactly ${tc.need}. Count the coins!` : "Ready, set, catch!"); tc.raf = requestAnimationFrame(catchStep);
 };
 
 /* ---------- WEEKLY CHALLENGE ---------- */
