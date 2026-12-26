@@ -646,6 +646,50 @@ async def faerie_pop(pg, mode):
     await dismiss(pg); await home(pg)
 
 @test
+async def faerie_pop_rocket(pg, mode):
+    # 🚀 Catch only the color Rootha calls (blue or red); the call changes halfway. The other color costs nothing.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp, week, pop.best])")
+    show = "want => { for (let n = 0; n < 200; n++){ popShow(); const i = Object.keys(pop.up).find(k => (pop.up[k].color === pop.call) === want); if (i !== undefined) return +i; Object.keys(pop.up).forEach(k => { clearTimeout(pop.up[k].t); popHide(+k); }); } return -1; }"
+    try:
+        await pg.evaluate("window.__said = []; window.__say = say; say = (t, f) => { __said.push(t); __say(t, f); }; delete stats.big")
+        await pg.click("[data-go=pop]")
+        assert "tap the rocket" in await pg.evaluate("__said.at(-1)"), "no rocket invite when opened"
+        assert not await pg.is_visible("#popCall")
+        await pg.click("#rocketBtn")
+        said = await pg.evaluate("__said.at(-1)")
+        assert said.startswith("Rocket!") and "color" in said and "tap the rocket" not in said, f"odd rocket prompt: {said}"
+        await pg.click("#popGo"); await pg.evaluate("clearTimeout(pop.timer); pop.timer = setTimeout(() => {}, 0)")
+        first = await pg.evaluate("pop.call"); word = {"U": "blue", "R": "red"}[first]
+        said = await pg.evaluate("__said.at(-1)")
+        assert said.startswith("Rocket!") and word in said, f"the color isn't called: {said}"
+        assert word in (await pg.inner_text("#popCall")).lower()
+        box = await pg.locator("#popCall").bounding_box(); assert box["height"] >= 52
+        await pg.wait_for_timeout(900); await pg.evaluate("popStop(); pop.on = true")
+        i = await pg.evaluate(show, False); await pg.evaluate("i => popHit(i)", i)
+        assert await pg.evaluate("pop.score") == 0 and "try again" in (await pg.evaluate("__said.at(-1)")).lower(), "the other color counted"
+        await pg.evaluate("Object.keys(pop.up).forEach(k => { clearTimeout(pop.up[k].t); popHide(+k); })")
+        i = await pg.evaluate(show, True); await pg.evaluate("i => popHit(i)", i)
+        assert await pg.evaluate("pop.score") == 1, "the called color didn't count"
+        await pg.evaluate("popStop(); $('popGo').click()")
+        first = await pg.evaluate("pop.call"); await pg.evaluate("pop.end = Date.now() + pop.dur / 2 - 100")
+        await pg.wait_for_function(f"pop.call !== '{first}'", timeout=3000)
+        said = await pg.evaluate("__said.at(-1)")
+        assert said.startswith("Switch!") and {"U": "red", "R": "blue"}[first] in said, f"the switch isn't called: {said}"
+        await pg.evaluate("pop.end = Date.now()"); await pg.wait_for_function("!pop.on", timeout=5000)
+        assert await pg.evaluate("stats.rocket.pop") == json.loads(keep)[0].get("rocket", {}).get("pop", 0) + 1, "not a rocket win"
+        await dismiss(pg); await pg.click("#rocketBtn")
+        assert not await pg.is_visible("#popCall"), "rocket off didn't restore the old game"
+    finally:
+        await pg.evaluate("""k => { const [st, ow, s, x, wk, best] = JSON.parse(k); if (window.__say) say = window.__say; popStop();
+            pop.best = best; store('luna_pop_best', best);
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
+            Object.assign(week, wk); store('luna_week', week);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
+        await home(pg)
+
+@test
 async def magic_fog(pg, mode):
     s0 = await pg.evaluate("stars")
     await pg.click("[data-go=fog]")
