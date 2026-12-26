@@ -950,6 +950,54 @@ async def treasure_catch(pg, mode):
     await home(pg)
 
 @test
+async def treasure_catch_rocket(pg, mode):
+    # 🚀 Fill the chest with exactly the number asked (coins worth 1, 2, 3). Too many starts a fresh chest. No clock.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp, week])")
+    drop = "v => { catchSpawn(v); const it = tc.items[tc.items.length - 1]; it.x = tc.x; it.y = 0.8; catchAdvance(0.2); }"
+    try:
+        await pg.evaluate("window.__said = []; window.__say = say; say = (t, f) => { __said.push(t); __say(t, f); }; delete stats.big")
+        await pg.click("[data-go=catch]")
+        assert "tap the rocket" in await pg.evaluate("__said.at(-1)"), "no rocket invite when opened"
+        await pg.click("#rocketBtn")
+        said = await pg.evaluate("__said.at(-1)")
+        assert said.startswith("Rocket!") and "exactly" in said and "tap the rocket" not in said, f"odd rocket prompt: {said}"
+        await pg.click("#catchGo")
+        need = await pg.evaluate("tc.need"); said = await pg.evaluate("__said.at(-1)")
+        assert 4 <= need <= 10 and said.startswith("Rocket!") and f"exactly {need}" in said, f"the number isn't spoken: {said}"
+        assert not await pg.is_visible("#catch .poptime"), "a clock is showing"
+        assert await pg.locator("#catchPips i").count() == need
+        await pg.evaluate("tc.end = 0; tc.spawnIn = 1e9"); await pg.wait_for_timeout(300)
+        assert await pg.evaluate("tc.on"), "the rocket round ran out of time"
+        vals = await pg.evaluate("(() => { const out = []; for (let i = 0; i < 40; i++){ catchSpawn(); const it = tc.items.pop(); out.push([it.pts, it.el.querySelector('b').textContent]); it.el.remove(); } return out; })()")
+        assert {v for v, _ in vals} == {1, 2, 3} and all(str(v) == t for v, t in vals), "coins don't show their worth"
+        await pg.evaluate(drop, 1)
+        assert await pg.evaluate("tc.sum") == 1 and await pg.locator("#catchPips i.got").count() == 1, "coin not counted"
+        s0 = await pg.evaluate("stars")
+        await pg.evaluate("tc.sum = tc.need - 1"); await pg.evaluate(drop, 3)
+        assert await pg.evaluate("tc.sum === 0 && tc.chests === 0 && tc.on") and await pg.evaluate("stars") == s0, "too many didn't just start a fresh chest"
+        assert "fresh chest" in await pg.evaluate("__said.at(-1)")
+        for chest in (1, 2, 3):
+            while await pg.evaluate("tc.chests") < chest:
+                await pg.evaluate(drop, await pg.evaluate("Math.min(3, tc.need - tc.sum)"))
+        assert not await pg.evaluate("tc.on") and await pg.is_visible("#catchGo"), "three chests didn't end the round"
+        assert await pg.evaluate("stars") >= s0 + 3
+        assert await pg.evaluate("stats.rocket.catch") == json.loads(keep)[0].get("rocket", {}).get("catch", 0) + 3, "chests aren't rocket wins"
+        await dismiss(pg)
+        await pg.set_viewport_size({"width": 360, "height": 800})
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "scrolls sideways at 360"
+        await pg.click("#rocketBtn"); await pg.click("#catchGo")
+        assert await pg.is_visible("#catch .poptime") and await pg.locator("#catchPips i").count() == 0, "rocket off didn't restore the old game"
+    finally:
+        await pg.set_viewport_size({"width": 400, "height": 860})
+        await pg.evaluate("""k => { const [st, ow, s, x, wk] = JSON.parse(k); if (window.__say) say = window.__say;
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
+            Object.assign(week, wk); store('luna_week', week);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
+        await home(pg)
+
+@test
 async def daily_hello(pg, mode):
     # The first open each day: Rootha says hello for the time of day, with a small gift. Never twice a day, no streaks.
     # one star short of a sticker, so the gift also earns one: the hello must still come first
