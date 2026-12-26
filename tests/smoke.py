@@ -1733,6 +1733,8 @@ async def rocket_core_and_reward_ladder(pg, mode):
         await pg.evaluate("go('studio', true)"); assert not await pg.is_visible("#rocketBtn"), "rocket shown on a screen without a rocket level"
         await pg.evaluate("go('count', true)"); assert await pg.is_visible("#rocketBtn"), "no rocket button"
         assert await pg.evaluate("!rocketOn('count')"), "the rocket should start off"
+        h = await pg.evaluate("document.getElementById('screenTitle').offsetHeight")
+        assert h < 40, f"the rocket button squeezes the game's name onto {h}px of lines"
         await pg.click("#rocketBtn")
         assert await pg.evaluate("rocketOn('count') && window.__r === 1"), "tapping the rocket didn't switch it on and restart the game"
         assert await pg.get_attribute("#rocketBtn", "aria-pressed") == "true"
