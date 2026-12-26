@@ -105,6 +105,16 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .sym{width:22px;height:22px;flex:none}
 .sym.big{width:46px;height:46px}
 .reset{display:block;margin:14px auto 0;color:var(--muted);font-size:15px;padding:8px 14px;border-radius:99px;background:var(--chip)}
+#resetPool{min-height:52px}
+/* 🚀 Rootha's wish: one card and a circle for each mana it needs */
+.wish{display:flex;gap:14px;align-items:center;justify-content:center;margin-bottom:12px}
+.wish .mini{flex:none;width:118px;opacity:1;filter:none}
+.wish .side{display:grid;gap:8px;justify-items:center;font-weight:700;font-size:18px;text-align:center}
+.slots{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:200px}
+.slot{width:42px;height:42px;border-radius:50%;border:3px dashed var(--muted);display:grid;place-items:center}
+.slot.U{border-color:#2E8FE0}.slot.R{border-color:#EF5A31}
+.slot.full{border:0}
+.slot .sym{width:42px;height:42px}
 
 /* stage */
 .stage{background:var(--surface);border-radius:28px;padding:16px;box-shadow:0 5px 0 var(--line),0 10px 24px var(--shadow);text-align:center}
@@ -672,6 +682,7 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
 
   <!-- WINDOW MAGIC -->
   <section id="window" class="hidden">
+    <div id="wishBox"></div>
     <div class="pool">
       <button class="mana-btn blue" id="addBlue" aria-label="Add blue mana"><span id="symBlue"></span><span class="count" id="blueCount">0</span>I saw blue!</button>
       <button class="mana-btn red" id="addRed" aria-label="Add red mana"><span id="symRed"></span><span class="count" id="redCount">0</span>I saw red!</button>
@@ -1481,13 +1492,13 @@ function go(id, quiet){
   $("homeBtn").classList.toggle("hidden", id === "home"); $("screenTitle").textContent = screens[id]; $("screenIco").innerHTML = ICONS[id] && id !== "home" ? gemIcon(id, "-top") : "";
   document.querySelector(".app").classList.toggle("homeview", id === "home"); if (id === "home"){ updateHomeGrid(); renderChal(); renderPick(); }
   scrollTo(0, 0);
-  if (id === "window"){ renderShelf(); say("Window magic! Look outside. Tap blue when you see something blue, red for red, and purple for purple!"); }
+  if (id === "window") openWindow();
   if (id === "maker"){ startMaker(quiet); }
   if (id === "story") openStory();
   if (id === "memory") newMemory();
   if (id === "count") newCount(true);
   if (id === "battle") newBattle(true);
-  if (id === "says") say("Rootha says, let's play! Do what Rootha says. But if Rootha doesn't say it, don't move! Tap start.");
+  if (id === "says") saysIntro();
   if (id === "book"){ renderBook(); if (!quiet) bookHello(); }
   if (id === "scene") openScene();
   if (id === "bubbles") newBubbles();
@@ -1522,10 +1533,64 @@ $("homeBtn").onclick = () => go("home");
 const pool = load("luna_pool", { U: 0, R: 0 });
 const canPay = c => pool.U >= c.u && pool.R >= c.r && (pool.U - c.u) + (pool.R - c.r) >= c.g;
 function pay(c){ pool.U -= c.u; pool.R -= c.r; let g = c.g; while (g > 0){ if (pool.U >= pool.R) pool.U--; else pool.R--; g--; } }
-function renderPool(){ $("blueCount").textContent = pool.U; $("redCount").textContent = pool.R; store("luna_pool", pool); }
+function renderPool(){ const p = rocketOn("window") && wish ? wish : pool; $("blueCount").textContent = p.U; $("redCount").textContent = p.R; store("luna_pool", pool); }
 function recordCast(c){ cast[c.name] = (cast[c.name] || 0) + 1; store("luna_cast", cast); }
+/* 🚀 Rootha wishes for one card: fill a circle for each mana it needs, then cast it. The wish has its own
+   mana, so what she saved from the window is left alone; a tap that can't fit is refused, never taken. */
+let wish = null;  // { name, U, R }
+const wishCard = () => wish && allCards().find(c => c.name === wish.name);
+const wishFull = () => wish.U + wish.R === total(wishCard());
+function newWish(){
+  const list = allCards().filter(c => total(c) >= 1 && total(c) <= 7 && (!wish || c.name !== wish.name));
+  wish = { name: rnd(list).name, U: 0, R: 0 };
+}
+function wishWords(){
+  const c = wishCard(), u = Math.max(0, c.u - wish.U), r = Math.max(0, c.r - wish.R), any = total(c) - wish.U - wish.R - u - r;
+  return [u && `${u} blue`, r && `${r} red`, any && `${any} of any color`].filter(Boolean).join(" and ");
+}
+const wishLine = () => `Rootha wishes for ${wishCard().say}. It needs ${wishWords()}.`;
+function renderWish(){
+  const box = $("wishBox"); box.innerHTML = "";
+  const big = rocketOn("window");
+  $("shelf").classList.toggle("hidden", big);
+  if (!big) return;
+  if (!wishCard()) newWish();
+  const c = wishCard(), full = wishFull();
+  // blue circles, then red, then "any color"; extra blue or red fills the gray ones
+  const spare = [...Array(Math.max(0, wish.U - c.u)).fill("U"), ...Array(Math.max(0, wish.R - c.r)).fill("R")];
+  const slots = [...Array.from({ length: c.u }, (_, i) => ["U", i < wish.U && "U"]), ...Array.from({ length: c.r }, (_, i) => ["R", i < wish.R && "R"]),
+                 ...Array.from({ length: c.g }, (_, i) => ["N", spare[i]])];
+  box.innerHTML = `<div class="wish"><button class="mini${full ? " ready" : ""}"><img src="${c.img}" alt="">${c.pet ? '<span class="pettag">💖</span>' : ""}<div class="cost">${costHTML(c)}</div></button>
+    <div class="side">🌟 Rootha's wish<div class="slots">${slots.map(([k, got]) => `<span class="slot ${k}${got ? " full" : ""}">${got ? sym(got, 0) : ""}</span>`).join("")}</div></div></div>`;
+  const b = box.querySelector(".mini"); b.setAttribute("aria-label", `Cast ${c.name}, costs ${total(c)}`); b.onclick = castWish;
+  $("winHint").textContent = full ? "Tap the card to cast it!" : `${wish.U + wish.R} of ${total(c)} mana`;
+}
+function addWishMana(k){
+  const c = wishCard(), U = wish.U + (k !== "R"), R = wish.R + (k !== "U");
+  if (wishFull()){ boop(); say("All full! Now tap the card to cast it."); return; }
+  if (Math.max(U, c.u) + Math.max(R, c.r) > total(c)){ boop(); say(`That's too much. Try again! It still needs ${wishWords()}.`); return; }
+  wish.U = U; wish.R = R;
+  if (k === "P") tone([660, 523], 0.08, "sine", 0.08); else plink(k);
+  renderPool(); renderShelf();
+  say(wishFull() ? `${total(c)}! Exactly right! Now tap the card to cast it!` : `${U + R}! It needs ${wishWords()} more.`);
+}
+function castWish(){
+  const c = wishCard();
+  if (!wishFull()){ boop(); say(`${c.say} needs ${wishWords()}.`); return; }
+  recordCast(c); addStar(); chal("casts"); newWish(); renderPool(); renderShelf();
+  showCelebrate({ img: c.img, clip: clipKeyFor(c), title: `You cast ${c.name}!`, sub: "Rootha's wish came true!",
+                  spoken: `Sparkle! You cast ${c.say}! Next, ${wishLine()}` });
+}
+function openWindow(){
+  renderShelf(); renderPool();
+  say(rocketOn("window") ? `Rocket! ${wishLine()} Tap the colors until every circle is full. Then tap the card!`
+      : "Window magic! Look outside. Tap blue when you see something blue, red for red, and purple for purple!" + rocketInvite("window"));
+}
+ROCKET.window = { restart(){ wish = null; openWindow(); } };
 function renderShelf(){
+  renderWish();
   const sh = $("shelf"); sh.innerHTML = "";
+  if (rocketOn("window")) return;
   allCards().sort((a, b) => total(a) - total(b)).forEach(c => {
     const b = document.createElement("button"); b.className = "mini" + (canPay(c) ? " ready" : "");
     b.setAttribute("aria-label", `${c.name}, costs ${total(c)}`);
@@ -1547,6 +1612,7 @@ function renderShelf(){
   $("winHint").textContent = ready ? `${ready} card${ready > 1 ? "s" : ""} glowing! Tap one to cast it.` : "Look out the window for blue, red, or purple!";
 }
 function addMana(k){
+  if (rocketOn("window")) return addWishMana(k);
   const add = k === "P" ? 2 : 1;
   if (pool.U + pool.R + add > 14){ say("Your mana is full! Cast a glowing card."); boop(); return; }
   const before = allCards().filter(canPay).length;
@@ -1559,7 +1625,7 @@ function addMana(k){
   else say(`${pool[k]} ${k === "U" ? "blue" : "red"}!${glow}`);
 }
 $("addBlue").onclick = () => addMana("U"); $("addRed").onclick = () => addMana("R"); $("addPurple").onclick = () => addMana("P");
-$("resetPool").onclick = () => { pool.U = 0; pool.R = 0; renderPool(); renderShelf(); say("All empty. Let's find more colors!"); };
+$("resetPool").onclick = () => { const p = rocketOn("window") ? wish : pool; p.U = 0; p.R = 0; renderPool(); renderShelf(); say("All empty. Let's find more colors!"); };
 
 /* ---------- MAKE A CREATURE ---------- */
 let draft = null;
@@ -1790,16 +1856,26 @@ const MOVES = [
 ];
 let saysOn = false, saysTimer = null, pace = "slow", lastMove = null;
 function stopSays(){ saysOn = false; clearTimeout(saysTimer); $("saysPlay").textContent = "Start ▶"; $("saysPlay").classList.remove("stop"); }
+/* 🚀 Rocket: two moves in a row, in order. */
+function saysIntro(){
+  say(rocketOn("says") ? "Rocket! Two moves in a row! Do the first one, then the second one. But only if Rootha says. Tap start."
+    : "Rootha says, let's play! Do what Rootha says. But if Rootha doesn't say it, don't move! Tap start." + rocketInvite("says"));
+}
+ROCKET.says = { restart(){
+  stopSays(); $("saysCmd").innerHTML = '<span class="emo">🗣️</span><span>Listen to Rootha!</span>'; $("saysGotcha").textContent = ""; saysIntro();
+} };
 function saysRound(){
   if (!saysOn) return;
   let m; do { m = rnd(MOVES); } while (m === lastMove); lastMove = m;
+  const two = rocketOn("says"); let n; if (two){ do { n = rnd(MOVES); } while (n === m); lastMove = n; }
   const real = Math.random() < 0.7 - 0.05 * (gameLevel("says") - 1);
   $("saysGotcha").textContent = "";
-  $("saysCmd").innerHTML = `<span class="emo">${m[0]}</span><span>${real ? `Rootha says ${m[1]}!` : m[2]}</span>`;
+  const shown = two ? (real ? `Rootha says, first ${m[1]}, then ${n[1]}!` : `First ${m[1]}, then ${n[1]}!`) : real ? `Rootha says ${m[1]}!` : m[2];
+  $("saysCmd").innerHTML = `<span class="emo">${two ? `${m[0]} ➡️ ${n[0]}` : m[0]}</span><span>${shown}</span>`;
   const f = $("saysFace"); f.classList.remove("talk"); void f.offsetWidth; f.classList.add("talk");
-  say(real ? `Rootha says, ${m[1]}!` : m[2], () => {
+  say(two ? shown : real ? `Rootha says, ${m[1]}!` : m[2], () => {
     if (!saysOn) return;
-    const wait = (pace === "slow" ? 3200 : 1900) * (1 - 0.06 * (gameLevel("says") - 1));
+    const wait = (pace === "slow" ? 3200 : 1900) * (1 - 0.06 * (gameLevel("says") - 1)) * (two ? 1.7 : 1);  // two moves take longer
     saysTimer = setTimeout(() => {
       if (!saysOn) return;
       if (!real){ $("saysGotcha").textContent = "😜 Rootha didn't say it!"; boop(); say("Gotcha! Rootha didn't say it! Did you move?", () => { if (saysOn) saysTimer = setTimeout(saysRound, 1600); }); }
