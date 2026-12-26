@@ -134,6 +134,9 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .dots{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;min-height:16px;margin-top:4px}
 .dot{width:14px;height:14px;border-radius:50%}
 .vsword{font-size:30px;font-weight:700;color:var(--violet)}
+/* 🚀 battle: two friends and one defender in a single row */
+.vs.duo{grid-template-columns:1fr auto 1fr auto 1fr;gap:4px;align-items:start}
+.vs.duo .nm{font-size:13px}
 .question{font-size:22px;margin:16px 4px 0;font-weight:600;cursor:pointer}
 .question::after{content:" 🔁";font-size:16px}
 .yesno{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
@@ -718,6 +721,9 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
       <div class="vs">
         <div class="fighter"><img id="bA" alt=""><div class="nm" id="bAn"></div>
           <div class="stat"><span id="swordIco"></span><span id="bAp"></span></div><div class="dots" id="bAd"></div></div>
+        <div class="vsword hidden" id="bPlus">+</div>
+        <div class="fighter hidden" id="bF2"><img id="bA2" alt=""><div class="nm" id="bA2n"></div>
+          <div class="stat"><span id="swordIco2"></span><span id="bA2p"></span></div><div class="dots" id="bA2d"></div></div>
         <div class="vsword">vs</div>
         <div class="fighter"><img id="bB" alt=""><div class="nm" id="bBn"></div>
           <div class="stat"><span id="heartIco"></span><span id="bBt"></span></div><div class="dots" id="bBd"></div></div>
@@ -1277,7 +1283,7 @@ $("symPurple").innerHTML = `<span style="display:flex;gap:4px">${sym("U",0,false
 /* generated badges on the home tiles; each tile takes a faint wash of its badge color */
 document.querySelectorAll("[data-ico]").forEach((el, i) => { el.innerHTML = gemIcon(el.dataset.ico); const t = el.closest(".game-btn"); t.style.setProperty("--tint", ICONS[el.dataset.ico].c[0]); t.style.setProperty("--i", i); });
 $("homeBtn").innerHTML = uiIcon("home"); $("starIco").innerHTML = uiIcon("star");
-$("swordIco").innerHTML = swordSVG(30); $("heartIco").innerHTML = heartSVG(30);
+$("swordIco").innerHTML = $("swordIco2").innerHTML = swordSVG(30); $("heartIco").innerHTML = heartSVG(30);
 $("swIco2").innerHTML = swordSVG(22); $("htIco2").innerHTML = heartSVG(22);
 const roothaImg = CARDS.find(c => c.name === "Rootha").img;
 $("roothaImg").src = roothaImg; $("saysFace").src = roothaImg;
@@ -1473,7 +1479,7 @@ function go(id, quiet){
   if (id === "story") openStory();
   if (id === "memory") newMemory();
   if (id === "count") newCount(true);
-  if (id === "battle") newBattle();
+  if (id === "battle") newBattle(true);
   if (id === "says") say("Rootha says, let's play! Do what Rootha says. But if Rootha doesn't say it, don't move! Tap start.");
   if (id === "book"){ renderBook(); if (!quiet) bookHello(); }
   if (id === "scene") openScene();
@@ -1702,49 +1708,65 @@ $("cQ").onclick = () => cHave ? sayCountRocket() : say(`How many mana does ${cCu
 ROCKET.count = { restart(){ newCount(); } };
 
 /* ---------- WHO WINS ---------- */
-let bAtk, bDef, bLastKey = "";
+let bAtk, bAtk2 = null, bDef, bLastKey = "";  // bAtk2: the second friend, only with the 🚀 on
 const dots = (n, col) => Array.from({ length: n }, () => `<span class="dot" style="background:${col}"></span>`).join("");
 let bMissed = false;
-function newBattle(){
-  bMissed = false;
+/* 🚀 two friends with at most 10 power together; yes and no are equally likely */
+function pickDuo(cr){
+  const at = cr.filter(c => c.p > 0), all = [];
+  at.forEach((a, i) => at.slice(i + 1).forEach(b => { if (a.p + b.p <= 10) cr.forEach(d => { if (d !== a && d !== b) all.push([a, b, d]); }); }));
+  const want = Math.random() < 0.5, some = all.filter(([a, b, d]) => (a.p + b.p >= d.t) === want && a.name + b.name + d.name !== bLastKey);
+  return rnd(some.length ? some : all);
+}
+function newBattle(opened){
+  bMissed = false; const rk = rocketOn("battle");
   const cr = allCards().filter(c => c.p !== null);
   const petsIn = cr.filter(c => c.pet);
   let key, tries = 0;
-  do {
-    bAtk = petsIn.length && Math.random() < 0.4 ? rnd(petsIn) : rnd(cr);
-    bDef = rnd(cr); key = bAtk.name + bDef.name; tries++;
-  } while ((bAtk === bDef || bAtk.p === 0 || key === bLastKey) && tries < 50);
-  bLastKey = key;
-  bTwist = gameLevel("battle") >= 3 && bDef.t > 2 && Math.random() < 0.4;
+  if (rk){
+    [bAtk, bAtk2, bDef] = pickDuo(cr); bLastKey = bAtk.name + bAtk2.name + bDef.name;
+  } else {
+    bAtk2 = null;
+    do {
+      bAtk = petsIn.length && Math.random() < 0.4 ? rnd(petsIn) : rnd(cr);
+      bDef = rnd(cr); key = bAtk.name + bDef.name; tries++;
+    } while ((bAtk === bDef || bAtk.p === 0 || key === bLastKey) && tries < 50);
+    bLastKey = key;
+  }
+  bTwist = !rk && gameLevel("battle") >= 3 && bDef.t > 2 && Math.random() < 0.4;
+  ["bPlus", "bF2"].forEach(i => $(i).classList.toggle("hidden", !rk)); $("bF2").parentNode.classList.toggle("duo", rk);
+  if (rk){ $("bA2").src = bAtk2.img; $("bA2n").textContent = bAtk2.name; $("bA2p").textContent = bAtk2.p; $("bA2d").innerHTML = dots(bAtk2.p, "var(--red)"); }
   $("bA").src = bAtk.img; $("bB").src = bDef.img; $("bAn").textContent = bAtk.name; $("bBn").textContent = bDef.name;
   $("bAp").textContent = bAtk.p; $("bBt").textContent = bDef.t;
   $("bAd").innerHTML = dots(bAtk.p, "var(--red)"); $("bBd").innerHTML = dots(bDef.t, "var(--violet)");
-  $("bQ").textContent = bTwist ? `⚡ First, Prismari Command hit ${bDef.name} for 2! Now ${bAtk.name} attacks. Is ${bDef.name} defeated?`
+  $("bQ").textContent = rk ? `${bAtk.name} and ${bAtk2.name} attack together! Is ${bDef.name} defeated?` : bTwist ? `⚡ First, Prismari Command hit ${bDef.name} for 2! Now ${bAtk.name} attacks. Is ${bDef.name} defeated?`
                                : `${bAtk.name} attacks! Is ${bDef.name} defeated?`;
   $("bExplain").textContent = ""; $("bNext").classList.add("hidden");
   document.querySelectorAll("#battle .yesno .ans").forEach(b => b.classList.remove("right", "wrong"));
-  sayBattle();
+  sayBattle(opened);
 }
 let bTwist = false;
-function sayBattle(){
-  say(bTwist ? `First, Prismari Command deals 2 damage to ${bDef.say}. Then ${bAtk.say} attacks with ${bAtk.p} power! ${bDef.say} has ${bDef.t} toughness. Damage adds up! Is ${bDef.say} defeated?`
-             : `${bAtk.say} attacks with ${bAtk.p} power! ${bDef.say} has ${bDef.t} toughness. Is ${bDef.say} defeated?`);
+function sayBattle(opened){
+  if (bAtk2) return say(`Rocket! ${bAtk.say} has ${bAtk.p} power, and ${bAtk2.say} has ${bAtk2.p} power. They attack together, so add them up! ${bDef.say} has ${bDef.t} toughness. Is ${bDef.say} defeated? Tap the left button for yes, or the right button for no.`);
+  say((bTwist ? `First, Prismari Command deals 2 damage to ${bDef.say}. Then ${bAtk.say} attacks with ${bAtk.p} power! ${bDef.say} has ${bDef.t} toughness. Damage adds up! Is ${bDef.say} defeated?`
+             : `${bAtk.say} attacks with ${bAtk.p} power! ${bDef.say} has ${bDef.t} toughness. Is ${bDef.say} defeated?`) + (opened ? rocketInvite("battle") : ""));
 }
-$("bQ").onclick = sayBattle;
+$("bQ").onclick = () => sayBattle();
 document.querySelectorAll("#battle .yesno .ans").forEach(b => b.onclick = () => {
   if (!$("bNext").classList.contains("hidden")) return;
-  const dmg = bAtk.p + (bTwist ? 2 : 0), truth = dmg >= bDef.t, pick = b.dataset.yes === "1";
+  const dmg = bAtk.p + (bAtk2 ? bAtk2.p : 0) + (bTwist ? 2 : 0), truth = dmg >= bDef.t, pick = b.dataset.yes === "1";
   if (!bMissed){ bumpStat("battleTries"); if (pick === truth) bumpStat("battleFirst"); }
   if (pick === truth){
     if (!bMissed) bumpStat("battleStreak"); bMissed = true;
     b.classList.add("right"); addStar(); burst(); chime();
-    const sum = bTwist ? `2 + ${bAtk.p} = ${dmg} damage. ` : "";
+    const sum = bAtk2 ? `${bAtk.p} + ${bAtk2.p} = ${dmg} damage. ` : bTwist ? `2 + ${bAtk.p} = ${dmg} damage. ` : "";
     $("bExplain").textContent = sum + (truth ? `${dmg} is as big as ${bDef.t} or bigger, so ${bDef.name} is defeated!` : `${dmg} is less than ${bDef.t}, so ${bDef.name} is safe!`);
     $("bNext").classList.remove("hidden");
-    say((bTwist ? `Two plus ${bAtk.p} is ${dmg}. ` : "") + (truth ? `Yes! ${dmg} damage is enough. ${bDef.say} is defeated!` : `Right! ${dmg} damage is not enough. ${bDef.say} is safe!`));
-  } else { bMissed = true; setStat("battleStreak", 0); b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); boop(); say("Try again! Compare the red dots and the purple dots."); }
+    say((bAtk2 ? `${bAtk.p} plus ${bAtk2.p} is ${dmg}. ` : bTwist ? `Two plus ${bAtk.p} is ${dmg}. ` : "") + (truth ? `Yes! ${dmg} damage is enough. ${bDef.say} is defeated!` : `Right! ${dmg} damage is not enough. ${bDef.say} is safe!`));
+  } else { bMissed = true; setStat("battleStreak", 0); b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); boop(); say(bAtk2 ? "Try again! Count all the red dots, then compare them with the purple dots." : "Try again! Compare the red dots and the purple dots."); }
 });
-$("bNext").onclick = newBattle;
+$("bNext").onclick = () => newBattle();
+ROCKET.battle = { restart(){ newBattle(); } };
 
 /* ---------- ROOTHA SAYS ---------- */
 const MOVES = [

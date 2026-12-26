@@ -8,6 +8,7 @@
 - 🚀 Magic Fog rocket: no fog, just a zoomed-in peek of the picture that slowly zooms out.
 - 🌫️ Magic Fog: guessing while the fog is still thick earns two stars again (it always gave one), so the Fog Star
   treasure can be won.
+- ⚔️ Who Wins? rocket level: two friends attack together. Add both powers (up to 10) and compare with the toughness.
 - 🚀 Rocket level (age 6): mini games get a rocket button that switches on a harder way to play, game by game. Rocket wins
   earn prizes on the Star Map (planet stamp, Galaxy colors, a rocket for creatures, shooting-star stamp, a diploma).
 - 💾 Restoring a backup now brings back her game levels too (they were saved but silently skipped).
