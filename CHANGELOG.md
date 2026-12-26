@@ -5,6 +5,7 @@
 - 🔢 Count the Mana rocket level: "You have 2. It costs 5. How many more?" with her mana as filled circles and empty
   ones to tap and count.
 - 🚀 Spell Echo rocket: copy the colors backwards, starting with two.
+- 🚀 Magic Fog rocket: no fog, just a zoomed-in peek of the picture that slowly zooms out.
 - 🌫️ Magic Fog: guessing while the fog is still thick earns two stars again (it always gave one), so the Fog Star
   treasure can be won.
 - 🚀 Rocket level (age 6): mini games get a rocket button that switches on a harder way to play, game by game. Rocket wins
