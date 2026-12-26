@@ -127,6 +127,48 @@ async def who_wins(pg, mode):
     await home(pg)
 
 @test
+async def who_wins_rocket(pg, mode):
+    # 🚀 Two friends attack together: add both powers (up to 10) and compare with the toughness.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp, week])")
+    try:
+        await pg.evaluate("window.__said = []; window.__say = say; say = (t, f) => { __said.push(t); __say(t, f); }; delete stats.big")
+        await pg.click("[data-go=battle]")
+        assert "tap the rocket" in await pg.evaluate("__said.at(-1)"), "no rocket invite when opened"
+        assert not await pg.is_visible("#bF2"), "second attacker shown with the rocket off"
+        await pg.click("#rocketBtn")
+        said = await pg.evaluate("__said.at(-1)")
+        assert said.startswith("Rocket!") and "together" in said and "tap the rocket" not in said, f"odd rocket prompt: {said}"
+        seen = set()
+        for _ in range(30):
+            a, b, t, ok = await pg.evaluate("[bAtk.p, bAtk2.p, bDef.t, new Set([bAtk.name, bAtk2.name, bDef.name]).size === 3]")
+            assert ok and a > 0 and b > 0 and a + b <= 10, f"bad battle {a}+{b} vs {t}"
+            seen.add(a + b >= t); await pg.evaluate("newBattle()")
+        assert seen == {True, False}, f"the answer is always the same: {seen}"
+        assert await pg.is_visible("#bF2") and await pg.is_visible("#bA2")
+        a, b, t = await pg.evaluate("[bAtk.p, bAtk2.p, bDef.t]"); truth = a + b >= t
+        assert await pg.locator("#bAd .dot").count() == a and await pg.locator("#bA2d .dot").count() == b
+        s0 = await pg.evaluate("stars")
+        await pg.click(f"#battle .yesno .ans[data-yes='{0 if truth else 1}']")
+        assert await pg.evaluate("stars") == s0 and not await pg.is_visible("#bNext"), "a wrong answer was accepted or cost something"
+        assert "try again" in (await pg.evaluate("__said.at(-1)")).lower()
+        await pg.click(f"#battle .yesno .ans[data-yes='{1 if truth else 0}']")
+        assert await pg.is_visible("#bNext") and f"{a} + {b} = {a + b}" in await pg.inner_text("#bExplain")
+        assert await pg.evaluate("stats.rocket.battle") == json.loads(keep)[0].get("rocket", {}).get("battle", 0) + 1, "not a rocket win"
+        await pg.set_viewport_size({"width": 360, "height": 800})
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "scrolls sideways at 360"
+        await dismiss(pg); await pg.click("#rocketBtn")
+        assert not await pg.is_visible("#bF2") and "attacks!" in await pg.inner_text("#bQ"), "rocket off didn't restore the old game"
+    finally:
+        await pg.set_viewport_size({"width": 400, "height": 860})
+        await pg.evaluate("""k => { const [st, ow, s, x, wk] = JSON.parse(k); if (window.__say) say = window.__say;
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
+            Object.assign(week, wk); store('luna_week', week);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
+        await home(pg)
+
+@test
 async def memory_match(pg, mode):
     await pg.click("[data-go=memory]")
     order = await pg.evaluate("mem.map(m => m.k)")
