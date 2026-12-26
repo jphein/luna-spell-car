@@ -4,6 +4,7 @@
 - 🚀 Memory Match rocket: pair each card with its magic signs. Every cost on the board is different.
 - 🔢 Count the Mana rocket level: "You have 2. It costs 5. How many more?" with her mana as filled circles and empty
   ones to tap and count.
+- 🚀 Spell Echo rocket: copy the colors backwards, starting with two.
 - 🚀 Rocket level (age 6): mini games get a rocket button that switches on a harder way to play, game by game. Rocket wins
   earn prizes on the Star Map (planet stamp, Galaxy colors, a rocket for creatures, shooting-star stamp, a diploma).
 - 💾 Restoring a backup now brings back her game levels too (they were saved but silently skipped).
