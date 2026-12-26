@@ -497,6 +497,57 @@ async def magic_fog(pg, mode):
     assert await pg.is_visible("#fogNext") and await pg.evaluate("stars") > s0, "right answer not rewarded"
     await home(pg)
 
+FOG_KEEP = "({ xp, stars, stats: JSON.stringify(stats), owned: JSON.stringify(owned) })"
+FOG_RESTORE = """k => { say = window.__say || say; xp = k.xp; stars = k.stars; stats = JSON.parse(k.stats); owned = JSON.parse(k.owned);
+  [['luna_xp', xp], ['luna_stars', stars], ['luna_stats', stats], ['luna_owned', owned]].forEach(([n, v]) => store(n, v)); renderStars(); }"""
+FOG_RIGHT = "[...document.querySelectorAll('#fogOpts button')].find(b => b.dataset.name === fog.card.name).click()"
+
+@test
+async def magic_fog_fast_guess(pg, mode):
+    # A guess while the fog is still thick is worth two stars and counts toward the Fog Star treasure.
+    keep = await pg.evaluate(FOG_KEEP)
+    try:
+        await pg.click("[data-go=fog]")
+        n0 = await pg.evaluate("stats.fogStreak || 0")
+        await pg.evaluate(FOG_RIGHT)
+        assert "+2 stars" in await pg.inner_text("#fogExplain"), "a fast guess only earned one star"
+        assert await pg.evaluate("stats.fogStreak") == n0 + 1, "a fast guess didn't count toward Fog Star"
+        await dismiss(pg); await pg.click("#fogNext")
+        await pg.evaluate("fog.level = FOG_STEPS.length - 1")
+        await pg.evaluate(FOG_RIGHT)
+        assert "+2 stars" not in await pg.inner_text("#fogExplain"), "a slow guess earned two stars"
+    finally:
+        await pg.evaluate(FOG_RESTORE, keep)
+        await home(pg)
+
+@test
+async def magic_fog_rocket(pg, mode):
+    # 🚀: only a zoomed-in peek of the picture, slowly zooming out.
+    keep = await pg.evaluate(FOG_KEEP)
+    zoom = "(m => m === 'none' ? 1 : new DOMMatrix(m).a)(getComputedStyle(document.getElementById('fogImg')).transform)"
+    try:
+        await pg.evaluate("delete stats.big; window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); }; true")
+        await pg.click("[data-go=fog]")
+        assert "tap the rocket" in await pg.evaluate("__said.at(-1)"), "no rocket invite"
+        await pg.click("#rocketBtn")
+        line = await pg.evaluate("__said.at(-1)")
+        assert line.startswith("Rocket!") and "tap the rocket" not in line, f"rocket prompt: {line!r}"
+        assert await pg.evaluate(zoom) >= 3.5, "not zoomed in"
+        assert await pg.evaluate("document.getElementById('fogImg').style.filter") in ("", "none"), "the peek is blurred too"
+        assert await pg.evaluate("(r => r.width <= innerWidth)(document.querySelector('.fogpic').getBoundingClientRect()) && getComputedStyle(document.querySelector('.fogpic')).overflow === 'hidden'")
+        a = await pg.evaluate("document.getElementById('fogImg').style.transform")
+        await pg.wait_for_function("a => document.getElementById('fogImg').style.transform !== a", arg=a, timeout=5000)
+        w0 = await pg.evaluate("(stats.rocket || {}).fog || 0")
+        await pg.evaluate(FOG_RIGHT)
+        await pg.wait_for_function(f"{zoom} === 1", timeout=5000)
+        assert await pg.evaluate("stats.rocket.fog") == w0 + 1, "no rocket win"
+        await dismiss(pg); await pg.click("#rocketBtn")
+        assert "blur" in await pg.evaluate("document.getElementById('fogImg').style.filter"), "rocket off should be foggy again"
+        assert await pg.evaluate(zoom) == 1, "rocket off still zoomed"
+    finally:
+        await pg.evaluate(FOG_RESTORE, keep)
+        await home(pg)
+
 
 async def solve_page(pg):
     kind = await pg.evaluate("lsn.l.pages[lsn.i].t")

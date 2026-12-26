@@ -447,7 +447,8 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 @media (prefers-reduced-motion:reduce){.catchdragon{animation:none;left:calc(50% - 40px)}}
 /* magic fog */
 .fogpic{border-radius:18px;overflow:hidden;aspect-ratio:4/3;background:#ddd}
-#fogImg{width:100%;height:100%;object-fit:cover;display:block;transition:filter 1.6s linear}
+#fogImg{width:100%;height:100%;object-fit:cover;display:block;transition:filter 1.6s linear,transform 1.6s ease-in-out}
+@media (prefers-reduced-motion:reduce){#fogImg{transition:filter 1.6s linear}}
 .fogopts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .fogopts button{padding:0;border-radius:16px;overflow:hidden;aspect-ratio:1;box-shadow:0 4px 0 var(--line);border:3px solid transparent}
 .fogopts button img{width:100%;height:100%;object-fit:cover;display:block}
@@ -2953,12 +2954,21 @@ $("popGo").onclick = () => {
 /* ---------- MAGIC FOG ---------- */
 const FOG_STEPS = [26, 18, 12, 7, 3, 0];
 const fog = { card: null, level: 0, timer: null, done: false, last: null };
-function setFog(){ $("fogImg").style.filter = FOG_STEPS[fog.level] ? `blur(${FOG_STEPS[fog.level]}px) saturate(.75) brightness(1.08)` : "none"; }
+const FOG_ZOOM = [4.5, 3.6, 2.8, 2.1, 1.5, 1];  // 🚀 a sharp little piece instead of fog, one step per FOG_STEPS
+function setFog(){
+  const big = rocketOn("fog"), blur = big ? 0 : FOG_STEPS[fog.level];
+  $("fogImg").style.filter = blur ? `blur(${blur}px) saturate(.75) brightness(1.08)` : "none";
+  $("fogImg").style.transform = big ? `scale(${FOG_ZOOM[fog.level]})` : "none";
+}
+ROCKET.fog = { restart(){ newFog(); } };
 function newFog(){
   clearInterval(fog.timer); fog.done = false; fog.level = 0; fog.missed = false;
   const pool_ = allCards(); do { fog.card = rnd(pool_); } while (fog.card === fog.last && pool_.length > 1); fog.last = fog.card;
   const others = pool_.filter(c => c !== fog.card).sort(() => Math.random() - 0.5).slice(0, gameLevel("fog") >= 3 ? 3 : 2);
   const opts = [fog.card, ...others].sort(() => Math.random() - 0.5);
+  const spot = () => 20 + Math.round(Math.random() * 60);
+  $("fogImg").style.transformOrigin = `${spot()}% ${spot()}%`;
+  $("fogQ").textContent = rocketOn("fog") ? "Whose picture is this tiny piece from?" : "Who's hiding in the magic fog?";
   $("fogImg").style.transition = "none"; setFog(); $("fogImg").src = fog.card.img; void $("fogImg").offsetWidth; $("fogImg").style.transition = "";
   const box = $("fogOpts"); box.innerHTML = "";
   opts.forEach(c => {
@@ -2967,13 +2977,14 @@ function newFog(){
   });
   $("fogExplain").textContent = ""; $("fogNext").classList.add("hidden");
   fog.timer = setInterval(() => { if (fog.level < FOG_STEPS.length - 1){ fog.level++; setFog(); } else clearInterval(fog.timer); }, gameLevel("fog") >= 4 ? 2700 : 2000);
-  say("Who's hiding in the magic fog? Tap the picture that matches!");
+  say(rocketOn("fog") ? "Rocket! Look at the tiny piece. It slowly gets bigger. Tap the picture it comes from!"
+                      : "Who's hiding in the magic fog? Tap the picture that matches!" + rocketInvite("fog"));
 }
 function fogPick(b, c){
   if (fog.done) return;
   if (c === fog.card){
+    const earned = fog.level < 3 ? 2 : 1;  // how thick the fog was when she guessed
     fog.done = true; clearInterval(fog.timer); fog.level = FOG_STEPS.length - 1; setFog(); b.classList.add("right");
-    const earned = fog.level < 3 ? 2 : 1;
     if (earned > 1 && !fog.missed) bumpStat("fogStreak"); else setStat("fogStreak", 0);
     addStar(earned); chime(); burst(16);
     $("fogExplain").textContent = `It's ${c.name}!${earned > 1 ? " Super fast! +2 stars" : ""}`; $("fogNext").classList.remove("hidden");
