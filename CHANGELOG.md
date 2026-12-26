@@ -18,6 +18,7 @@
 - 🧚 Faerie Pop rocket level: catch only the color Rootha calls, blue or red, and listen for the switch halfway.
 - 🎈 New game, Dragon Party: invite creature friends until their costs use all your mana exactly. The number grows with
   the game's level.
+- 🔤 New game Spell Words: see a picture, hear the word, tap letters to spell it (first reading).
 - 🚀 Rocket level (age 6): mini games get a rocket button that switches on a harder way to play, game by game. Rocket wins
   earn prizes on the Star Map (planet stamp, Galaxy colors, a rocket for creatures, shooting-star stamp, a diploma).
 - 💾 Restoring a backup now brings back her game levels too (they were saved but silently skipped).
