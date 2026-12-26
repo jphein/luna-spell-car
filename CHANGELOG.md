@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- 🚀 Memory Match rocket: pair each card with its magic signs. Every cost on the board is different.
 - 🚀 Rocket level (age 6): mini games get a rocket button that switches on a harder way to play, game by game. Rocket wins
   earn prizes on the Star Map (planet stamp, Galaxy colors, a rocket for creatures, shooting-star stamp, a diploma).
 - 💾 Restoring a backup now brings back her game levels too (they were saved but silently skipped).
