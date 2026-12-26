@@ -79,6 +79,46 @@ async def count_the_mana(pg, mode):
     await home(pg)
 
 @test
+async def count_the_mana_rocket(pg, mode):
+    # 🚀 "You have 2. It costs 5. How many more?": one circle per mana of the cost, hers filled, the missing ones empty.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp, week])")
+    try:
+        await pg.evaluate("window.__said = []; window.__say = say; say = (t, f) => { __said.push(t); __say(t, f); }; delete stats.big")
+        await pg.click("[data-go=count]")
+        assert "tap the rocket" in await pg.evaluate("__said.at(-1)"), "no rocket invite when opened"
+        await pg.click("#rocketBtn")
+        for _ in range(6):
+            said = await pg.evaluate("__said.at(-1)")
+            assert said.startswith("Rocket!") and "How many more" in said and "tap the rocket" not in said, f"odd rocket prompt: {said}"
+            t, have = await pg.evaluate("[total(cCur), cHave]")
+            assert 1 <= have < t, f"nothing to work out: have {have} of {t}"
+            assert await pg.locator("#cCost .mslot.full").count() == have and await pg.locator("#cCost button.mslot").count() == t - have, "circles don't show have and missing"
+            assert await pg.locator("#cAns .ans").count() == 3
+            if _ < 5: await pg.click("#cQ"); await pg.evaluate("newCount()")
+        for b in await pg.query_selector_all("#cCost button.mslot"):
+            box = await b.bounding_box(); assert box["width"] >= 52 and box["height"] >= 52, "circle too small to tap"
+            await b.click(); await b.click()
+        assert await pg.inner_text("#cRun") == str(t - have), "counting the empty circles is wrong"
+        s0 = await pg.evaluate("stars")
+        await pg.locator(f"#cAns .ans:not(:text-is('{t - have}'))").first.click()
+        assert await pg.evaluate("stars") == s0 and not await pg.is_visible("#cNext"), "a wrong answer was accepted or cost something"
+        assert "try again" in (await pg.evaluate("__said.at(-1)")).lower()
+        await pg.locator(f"#cAns .ans:text-is('{t - have}')").click()
+        assert await pg.is_visible("#cNext") and f"{have} + {t - have} = {t}" in await pg.inner_text("#cExplain")
+        assert await pg.evaluate("stats.rocket.count") == json.loads(keep)[0].get("rocket", {}).get("count", 0) + 1, "not a rocket win"
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "scrolls sideways"
+        await dismiss(pg); await pg.click("#rocketBtn")
+        assert await pg.locator("#cCost .mslot").count() == 0 and "in all" in await pg.inner_text("#cQ"), "rocket off didn't restore the old game"
+    finally:
+        await pg.evaluate("""k => { const [st, ow, s, x, wk] = JSON.parse(k); if (window.__say) say = window.__say;
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
+            Object.assign(week, wk); store('luna_week', week);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
+        await home(pg)
+
+@test
 async def who_wins(pg, mode):
     await pg.click("[data-go=battle]")
     truth = await pg.evaluate("bAtk.p >= bDef.t")
