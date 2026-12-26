@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- 🔵🔴 Faerie Pop rocket: each faerie now wears a thick ring and badge in her color, so blue and red are easy to tell apart.
 - 🚀 Memory Match rocket: pair each card with its magic signs. Every cost on the board is different.
 - 🔢 Count the Mana rocket level: "You have 2. It costs 5. How many more?" with her mana as filled circles and empty
   ones to tap and count.

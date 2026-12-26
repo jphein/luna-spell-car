@@ -463,6 +463,10 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 /* 🚀 faerie pop: blue and red faeries, and the color Rootha is calling */
 .hole.faeU{background:radial-gradient(circle at 50% 60%,#8FD0FF,#1565C0 75%)}
 .hole.faeR{background:radial-gradient(circle at 50% 60%,#FFB199,#C62F12 75%)}
+/* the faerie emoji wears red everywhere, so her color is a thick ring and a 🔵/🔴 badge on her */
+.hole .popwho [data-c]{position:relative;width:82%;height:82%;border-radius:50%;display:grid;place-items:center;background:#fff;border:8px solid #1565C0}
+.hole .popwho [data-c="R"]{border-color:#C62F12}
+.hole .popwho [data-c] i{position:absolute;right:-6px;bottom:-6px;font-style:normal;font-size:.7em;line-height:1}
 #popCall{display:block;width:100%;min-height:56px;border-radius:99px;margin:0 0 10px;font-size:24px;font-weight:700;color:#fff;background:#1565C0}
 #popCall.red{background:#C62F12}
 /* weekly challenge */
@@ -3167,7 +3171,9 @@ function popShow(){
   const free = [...Array(9).keys()].filter(i => !pop.up[i]); if (!free.length) return;
   const i = rnd(free), who = pop.rk ? POP_WHO[0] : rnd(POP_WHO), h = $("popGrid").children[i];
   const color = pop.rk ? rnd(["U", "R"]) : null;  // 🚀: only faeries, blue or red
-  h.querySelector(".popwho").textContent = who[0]; h.classList.remove("got", "faeU", "faeR"); if (color) h.classList.add("fae" + color); h.classList.add("up");
+  const w = h.querySelector(".popwho"); w.textContent = color ? "" : who[0];
+  if (color) w.innerHTML = `<span data-c="${color}">${who[0]}<i>${color === "U" ? "🔵" : "🔴"}</i></span>`;
+  h.classList.remove("got", "faeU", "faeR"); if (color) h.classList.add("fae" + color); h.classList.add("up");
   const showMs = Math.max(560, (1450 - pop.score * 22) * (1 - 0.08 * (gameLevel("pop") - 1)));
   pop.up[i] = { who, color, t: setTimeout(() => popHide(i), showMs) };
 }
