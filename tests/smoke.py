@@ -447,6 +447,36 @@ async def spell_echo(pg, mode):
     await dismiss(pg); await home(pg)
 
 @test
+async def spell_echo_rocket(pg, mode):
+    # 🚀 Rocket: copy the colors backwards, starting with two.
+    keep = await pg.evaluate("JSON.stringify([stats.big || null, stats.rocket || null, stats.gxp || null, owned, stars, xp, echo.best])")
+    try:
+        await pg.evaluate("delete stats.big; delete stats.rocket; window.__say = say; window.__said = []; say = (t, cb) => { __said.push(t); __say(t, cb); }; true")
+        await pg.click("[data-go=echo]")
+        assert "tap the rocket" in await pg.evaluate("__said.at(-1)"), "intro doesn't invite her to the rocket"
+        await pg.click("#rocketBtn")
+        assert (await pg.evaluate("__said.at(-1)")).startswith("Rocket!") and "backwards" in await pg.evaluate("__said.at(-1)"), "rocket intro doesn't say what to do"
+        # switching away and back while a start is pending must not leave a second round running
+        await pg.click("#echoGo"); await pg.click("#rocketBtn"); await pg.click("#rocketBtn"); await pg.click("#echoGo")
+        await pg.wait_for_timeout(2000)
+        await pg.wait_for_function("echo.on && !echo.busy && echo.seq.length === 2", timeout=12000)
+        await pg.evaluate("echo.seq = ['U', 'R']")
+        await pg.click('[data-pad="U"]')
+        assert await pg.evaluate("echo.misses") == 1, "copying forwards was accepted with the rocket on"
+        await pg.wait_for_function("!echo.busy", timeout=12000)
+        for k in ("R", "U"): await pg.click(f'[data-pad="{k}"]')
+        assert await pg.evaluate("stats.rocket && stats.rocket.echo") == 1, "no rocket win for copying backwards"
+        await pg.wait_for_function("echo.seq.length === 3 && !echo.busy", timeout=12000)
+        await pg.evaluate("celebQueue.length = 0")
+        await pg.click("#rocketBtn")
+        assert await pg.evaluate("!echo.on && !echo.seq.length") and await pg.is_visible("#echoGo"), "turning the rocket off didn't start the game afresh"
+    finally:
+        await pg.evaluate(f"""(() => {{ const [big, rk, gxp, o, s, x, b] = {keep}; say = window.__say || say; celebQueue.length = 0;
+            stats.big = big || {{}}; stats.rocket = rk || {{}}; stats.gxp = gxp || {{}}; owned = o; stars = s; xp = x; echo.best = b;
+            store('luna_stats', stats); store('luna_owned', owned); store('luna_stars', stars); store('luna_xp', xp); store('luna_echo_best', b); renderStars(); }})()""")
+        await home(pg)
+
+@test
 async def faerie_pop(pg, mode):
     s0 = await pg.evaluate("stars")
     await pg.click("[data-go=pop]"); await pg.evaluate("pop.dur = 3000"); await pg.click("#popGo")
