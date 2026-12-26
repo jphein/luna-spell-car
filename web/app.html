@@ -336,6 +336,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .slot{width:46px;height:46px;border-radius:50%;border:3px dashed var(--line);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--muted)}
 .slot.U{border-color:#2E8FE0}.slot.R{border-color:#EF5A31}.slot.N{border-color:#9C93AF}
 .slot.full{border-style:solid;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+.slot.glow{box-shadow:0 0 0 5px var(--gold),0 0 16px 6px var(--gold);transform:scale(1.15)}  /* 🚀 the circle to fill next */
 .slot .sym{width:40px;height:40px}
 .bubfield{position:relative;height:min(54vh,820px);border-radius:26px;overflow:hidden;background:radial-gradient(120% 90% at 50% 100%,#6A3BC4,#2B1658 70%);margin-top:12px;touch-action:manipulation}
 .bub{position:absolute;bottom:-96px;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;padding:0;animation:rise var(--d) linear forwards;box-shadow:inset -6px -8px 14px rgba(0,0,0,.25),inset 6px 8px 14px rgba(255,255,255,.35)}
@@ -1501,7 +1502,7 @@ function go(id, quiet){
   if (id === "says") saysIntro();
   if (id === "book"){ renderBook(); if (!quiet) bookHello(); }
   if (id === "scene") openScene();
-  if (id === "bubbles") newBubbles();
+  if (id === "bubbles") newBubbles(true);
   if (id === "echo") echoOpen();
   if (id === "pop"){ renderPopTop(); $("popTime").style.width = "100%"; say("Faerie Pop! Catch the faeries when they peek out. Tap start!"); }
   if (id === "fog") newFog();
@@ -3919,27 +3920,34 @@ renderBubSpeed();
 const BUB_SVG = { U: `<svg viewBox="0 0 24 24"><path d="${SYM_PATH.U}" fill="#fff"/></svg>`, R: `<svg viewBox="0 0 24 24"><path d="${SYM_PATH.R}" fill="#fff"/></svg>` };
 function stopBubbles(){ bb.on = false; clearInterval(bb.timer); bb.timer = null; $("bubField").innerHTML = ""; }
 function renderSlots(){
-  $("bbSlots").innerHTML = bb.slots.map(sl => `<div class="slot ${sl.k}${sl.full ? " full" : ""}">${sl.full ? sym(sl.got, 0, false) : sl.k === "N" ? "any" : ""}</div>`).join("");
+  const next = bb.rk ? bb.slots.find(s => !s.full) : null;
+  $("bbSlots").innerHTML = bb.slots.map(sl => `<div class="slot ${sl.k}${sl.full ? " full" : ""}${sl === next ? " glow" : ""}">${sl.full ? sym(sl.got, 0, false) : sl.k === "N" ? "any" : ""}</div>`).join("");
 }
+/* 🚀 the color of the glowing circle, in words */
+const glowWord = () => ({ U: "blue", R: "red", N: "any color" })[(bb.slots.find(s => !s.full) || {}).k];
 function needWords(){
   const left = bb.slots.filter(s => !s.full), u = left.filter(s => s.k === "U").length, r = left.filter(s => s.k === "R").length, n = left.filter(s => s.k === "N").length;
   const parts = []; if (u) parts.push(`${u} blue`); if (r) parts.push(`${r} red`); if (n) parts.push(`${n} of any color`);
   return parts.join(", and ");
 }
-function newBubbles(){
-  stopBubbles(); $("bbNext").classList.add("hidden");
-  const pool_ = allCards(); do { bb.card = rnd(pool_); } while (bb.card === bb.last && pool_.length > 1); bb.last = bb.card;
+function newBubbles(opened){
+  stopBubbles(); $("bbNext").classList.add("hidden"); bb.rk = rocketOn("bubbles");
+  const pool_ = allCards().filter(c => !bb.rk || total(c) >= 3); do { bb.card = rnd(pool_); } while (bb.card === bb.last && pool_.length > 1); bb.last = bb.card;
   bb.slots = []; for (let i = 0; i < bb.card.u; i++) bb.slots.push({ k: "U" }); for (let i = 0; i < bb.card.r; i++) bb.slots.push({ k: "R" }); for (let i = 0; i < bb.card.g; i++) bb.slots.push({ k: "N" });
+  if (bb.rk) bb.slots = bb.slots.map(s => [Math.random(), s]).sort((a, b) => a[0] - b[0]).map(p => p[1]);  // a new order each time
   $("bbArt").src = bb.card.img; $("bbName").textContent = bb.card.name; renderSlots();
-  $("bbHint").textContent = "Pop the bubbles to fill the circles!";
+  $("bbHint").textContent = bb.rk ? "Pop the color of the glowing circle!" : "Pop the bubbles to fill the circles!";
   bb.on = true; spawnBubble(); bb.timer = setInterval(spawnBubble, BUB_SPEEDS[bubSpeed].every);
-  say(`Pop bubbles to cast ${bb.card.say}! You need ${needWords()}.`);
+  say(bb.rk ? `Rocket! Cast ${bb.card.say}. Fill the circles in order. Pop the color of the glowing circle. First, ${glowWord()}!`
+            : `Pop bubbles to cast ${bb.card.say}! You need ${needWords()}.` + (opened ? rocketInvite("bubbles") : ""));
 }
+ROCKET.bubbles = { restart(){ newBubbles(); } };
 function spawnBubble(){
   if (!bb.on) return;
   const f = $("bubField"), H_ = f.clientHeight, W_ = f.clientWidth;
   if (f.children.length > 9) return;
-  const needCol = bb.slots.filter(s => !s.full && s.k !== "N").map(s => s.k);
+  const open = bb.slots.filter(s => !s.full);
+  const needCol = (bb.rk ? open.slice(0, 1) : open).filter(s => s.k !== "N").map(s => s.k);  // 🚀: the glowing color floats up often
   const k = needCol.length && Math.random() < Math.max(0.35, 0.55 - 0.05 * (gameLevel("bubbles") - 1)) ? rnd(needCol) : rnd(["U", "R"]);
   const b = document.createElement("button"); b.className = "bub " + k; b.innerHTML = BUB_SVG[k];
   b.setAttribute("aria-label", k === "U" ? "Blue bubble" : "Red bubble");
@@ -3951,22 +3959,25 @@ function spawnBubble(){
 }
 function popBubble(b, k){
   if (!bb.on || b.classList.contains("popped")) return;
-  const slot = bb.slots.find(s => !s.full && s.k === k) || bb.slots.find(s => !s.full && s.k === "N");
+  const next = bb.slots.find(s => !s.full);
+  const slot = bb.rk ? (next && (next.k === k || next.k === "N") ? next : null)
+                     : bb.slots.find(s => !s.full && s.k === k) || bb.slots.find(s => !s.full && s.k === "N");
   if (!slot){
     b.classList.remove("nope"); void b.offsetWidth; b.classList.add("nope"); boop();
-    if (Date.now() - bb.nagAt > 2500){ bb.nagAt = Date.now(); say(`No more ${k === "U" ? "blue" : "red"}! You need ${needWords()}.`); }
+    if (Date.now() - bb.nagAt > 2500){ bb.nagAt = Date.now(); say(bb.rk ? `Try again! Pop ${glowWord()}.` : `No more ${k === "U" ? "blue" : "red"}! You need ${needWords()}.`); }
     return;
   }
   const m = new DOMMatrixReadOnly(getComputedStyle(b).transform), ty = m.m42 || 0;
   b.style.transform = `translateY(${ty}px)`; b.style.setProperty("--y", ty + "px"); b.classList.add("popped");
   slot.full = true; slot.got = k; renderSlots(); plink(k);
+  if (bb.rk && glowWord()){ bb.nagAt = 0; say(`Now ${glowWord()}!`); }
   if (bb.slots.every(s => s.full)){
     bumpStat("bubbleCasts"); stopBubbles(); addStar(); if (!bb.card.pet) recordCast(bb.card);
     showCelebrate({ img: bb.card.img, clip: clipKeyFor(bb.card), title: `You cast ${bb.card.name}!`, sub: "Bubble magic!", spoken: `Pop pop pop! You cast ${bb.card.say}!` });
     $("bbNext").classList.remove("hidden"); $("bbHint").textContent = "";
   }
 }
-$("bbNext").onclick = newBubbles;
+$("bbNext").onclick = () => newBubbles();
 
 /* ---------- GAME NIGHT ---------- */
 const NT_COLORS = ["#7B4BE0", "#2E8FE0", "#E0457B", "#1F9D63"];

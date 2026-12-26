@@ -284,6 +284,44 @@ async def mana_bubbles(pg, mode):
     assert await pg.evaluate("bb.timer === null"), "bubble timer still running after leaving"
 
 @test
+async def mana_bubbles_rocket(pg, mode):
+    # 🚀 Fill the circles in order: only the glowing circle's color counts.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp, week])")
+    tap = "k => { const b = document.createElement('button'); $('bubField').appendChild(b); popBubble(b, k); }"
+    try:
+        await pg.evaluate("window.__said = []; window.__say = say; say = (t, f) => { __said.push(t); __say(t, f); }; delete stats.big")
+        await pg.click("[data-go=bubbles]")
+        assert "tap the rocket" in await pg.evaluate("__said.at(-1)"), "no rocket invite when opened"
+        assert await pg.locator("#bbSlots .slot.glow").count() == 0
+        await pg.click("#rocketBtn")
+        said = await pg.evaluate("__said.at(-1)")
+        assert said.startswith("Rocket!") and "glowing" in said and "tap the rocket" not in said, f"odd rocket prompt: {said}"
+        for _ in range(20):
+            if await pg.evaluate("bb.slots.length >= 3 && bb.slots[0].k !== 'N'"): break
+            await pg.evaluate("newBubbles()")
+        first = await pg.evaluate("bb.slots[0].k"); other = "R" if first == "U" else "U"
+        assert await pg.evaluate("[...$('bbSlots').children].findIndex(x => x.classList.contains('glow'))") == 0, "first circle not glowing"
+        await pg.evaluate(tap, other)
+        assert await pg.evaluate("bb.slots.every(s => !s.full)"), "the wrong color filled a circle"
+        assert "try again" in (await pg.evaluate("__said.at(-1)")).lower()
+        await pg.evaluate(tap, first)
+        assert await pg.evaluate("bb.slots[0].full && [...$('bbSlots').children].findIndex(x => x.classList.contains('glow')) === 1"), "glow didn't move on"
+        while await pg.evaluate("bb.on"):
+            await pg.evaluate(tap, await pg.evaluate("(k => k === 'N' ? 'U' : k)(bb.slots.find(s => !s.full).k)"))
+        assert await pg.is_visible("#celebrate"), "spell not cast"
+        assert await pg.evaluate("stats.rocket.bubbles") == json.loads(keep)[0].get("rocket", {}).get("bubbles", 0) + 1, "not a rocket win"
+        await dismiss(pg); await pg.click("#rocketBtn")
+        assert await pg.locator("#bbSlots .slot.glow").count() == 0, "rocket off didn't restore the old game"
+    finally:
+        await pg.evaluate("""k => { const [st, ow, s, x, wk] = JSON.parse(k); if (window.__say) say = window.__say;
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
+            Object.assign(week, wk); store('luna_week', week);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
+        await home(pg)
+
+@test
 async def rootha_says(pg, mode):
     await pg.click("[data-go=says]"); await pg.click("#saysPlay"); await pg.wait_for_timeout(3500)
     txt = await pg.inner_text("#saysCmd")
