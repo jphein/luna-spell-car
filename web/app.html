@@ -147,6 +147,15 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 /* 🚀 battle: two friends and one defender in a single row */
 .vs.duo{grid-template-columns:1fr auto 1fr auto 1fr;gap:4px;align-items:start}
 .vs.duo .nm{font-size:13px}
+/* dragon party: mana circles, and the friends she can invite */
+#ptMana{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+#ptMana i{width:30px;height:30px;border-radius:50%;border:3px dashed var(--violet)}
+#ptMana i.got{border-style:solid;border-color:var(--gold);background:var(--gold)}
+#ptHand{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.guest{background:var(--surface);border:3px solid var(--line);border-radius:20px;padding:6px;font-weight:700;font-size:20px;color:var(--violet)}
+.guest img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block}
+.guest.in{border-color:var(--gold);box-shadow:0 0 0 4px var(--gold)}
+.guest.wrong{animation:shake .4s}
 .question{font-size:22px;margin:16px 4px 0;font-weight:600;cursor:pointer}
 .question::after{content:" 🔁";font-size:16px}
 .yesno{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
@@ -648,6 +657,7 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
       <button class="game-btn" data-go="battle"><div class="ico" data-ico="battle"></div><b>Who Wins?</b><span>Power vs. toughness</span></button>
       <button class="game-btn" data-go="bubbles"><div class="ico" data-ico="bubbles"></div><b>Mana Bubbles</b><span>Pop the right colors!</span></button>
       <button class="game-btn" data-go="says"><div class="ico" data-ico="says"></div><b>Rootha Says</b><span>Listen and move!</span></button>
+      <button class="game-btn" data-go="party"><div class="ico" data-ico="party"></div><b>Dragon Party <span class="newtag">NEW</span></b><span>Use all your mana!</span></button>
       <button class="game-btn wide" data-go="school"><div class="ico" data-ico="school"></div><div><b>Magic School <span class="newtag">NEW</span></b><span>Learn to play: cards, mana, turns, battles, and Rootha's big trick</span></div></button>
       <button class="game-btn wide" data-go="stars"><div class="ico" data-ico="stars"></div><div><b>Star Map <span class="newtag">NEW</span></b><span>Twelve hidden treasures to find in the sky</span></div></button>
       <button class="game-btn wide" data-go="shop"><div class="ico" data-ico="shop"></div><div><b>Star Shop</b><span>Spend your stars on creatures, colors, and brushes</span></div></button>
@@ -735,6 +745,17 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
       <div class="answers" id="cAns"></div>
       <div class="explain" id="cExplain"></div>
       <button class="next hidden" id="cNext">Next card</button>
+    </div>
+  </section>
+
+  <!-- DRAGON PARTY -->
+  <section id="party" class="hidden">
+    <div class="stage">
+      <div class="question" id="ptQ"></div>
+      <div id="ptMana"></div>
+      <div id="ptHand"></div>
+      <div class="explain" id="ptExplain"></div>
+      <button class="next hidden" id="ptNext">Next party</button>
     </div>
   </section>
 
@@ -1025,6 +1046,8 @@ const ICONS = {
     <circle cx="41.5" cy="14.5" r="5.6" fill="${GOLD}" stroke="#E39A15" stroke-width="2"/><path d="M33 23.5l4.2-4.2 4.2 4.2-4.2 4.2z" fill="#6FD3FF" stroke="#fff" stroke-width="1.4"/>
     <path d="M14.5 36h35l-3.6 13.6a3 3 0 0 1-2.9 2.2H21a3 3 0 0 1-2.9-2.2z" fill="#D9934A"/><path d="M19.5 40.5h25M21 45.5h22M26 37v14M32 37v14.6M38 37v14" stroke="#A9662A" stroke-width="1.6" stroke-linecap="round"/>
     <rect x="11.5" y="31.5" width="41" height="6.5" rx="3.2" fill="#F2B46A"/><circle cx="27" cy="31" r="4.5" fill="${GOLD}" stroke="#E39A15" stroke-width="1.6"/><circle cx="36" cy="30.4" r="4" fill="${GOLD}" stroke="#E39A15" stroke-width="1.6"/>` },
+  party: { c: ["#FF77B7", "#B5307F"], g: `<ellipse cx="20" cy="23" rx="9" ry="11.5" fill="#6FD3FF"/><ellipse cx="44" cy="21" rx="9" ry="11.5" fill="${GOLD}"/><path d="M20 34.5q5 7 12 9M44 32.5q-5 8-12 11" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <path d="M32 22 43 49H21z" fill="#4BC98A" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M27.5 33l11 6M24.5 41l9 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="${star5(32, 20, 6)}" fill="#fff"/>` },
   fog: { c: ["#9AA8C8", "#5E6A90"], g: `<path d="M18.5 45.5c-5 0-8.5-3.6-8.5-8.2 0-4.4 3.4-7.8 7.8-8 .9-6 6-10.5 12.2-10.5 5.2 0 9.5 3.2 11.2 7.7.9-.2 1.9-.4 2.9-.4 5.7 0 10 4.4 10 9.8s-4.3 9.6-10 9.6z" fill="#fff"/>
     <circle cx="27.5" cy="35" r="2.8" fill="${INK}"/><circle cx="38" cy="35" r="2.8" fill="${INK}"/><circle cx="28.4" cy="34" r=".9" fill="#fff"/><circle cx="38.9" cy="34" r=".9" fill="#fff"/>
     <path d="M29.5 40.2q3.3 2.6 6.6 0" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="24" cy="39.6" r="2" fill="#FFB0CF"/><circle cx="41.6" cy="39.6" r="2" fill="#FFB0CF"/>
@@ -1113,7 +1136,7 @@ function renderStars(){
 }
 // Each mini game levels up from the stars earned while playing it: 1 (🌱) to 5 (🏆). Higher levels make some games trickier.
 const GAME_NAMES = { window: "Window Magic", bubbles: "Mana Bubbles", memory: "Memory Match", count: "Count the Mana", battle: "Who Wins?",
-                     says: "Rootha Says", echo: "Spell Echo", pop: "Faerie Pop", fog: "Magic Fog", catch: "Treasure Catch" };
+                     says: "Rootha Says", echo: "Spell Echo", pop: "Faerie Pop", fog: "Magic Fog", catch: "Treasure Catch", party: "Dragon Party" };
 const GAME_LV = [0, 10, 25, 50, 100], MEDALS = ["🌱", "🥉", "🥈", "🥇", "🏆"];
 function gameXP(g){ return ((typeof stats !== "undefined" && stats.gxp) || {})[g] || 0; }
 function gameLevel(g){ let l = 1; GAME_LV.forEach((t, i) => { if (gameXP(g) >= t) l = i + 1; }); return l; }
@@ -1483,7 +1506,7 @@ $("celOk").onclick = () => {
 };
 
 /* ---------- navigation ---------- */
-const screens = { home: "", school: "Magic School", lesson: "", stars: "Star Map", echo: "Spell Echo", pop: "Faerie Pop", fog: "Magic Fog", catch: "Treasure Catch", shop: "Star Shop", studio: "Art Studio", bubbles: "Mana Bubbles", night: "Game Night", window: "Window Magic", story: "Story Time", memory: "Memory Match", maker: "Make a Creature", count: "Count the Mana", battle: "Who Wins?", says: "Rootha Says", book: "My Spellbook", scene: "Sticker Scene" };
+const screens = { home: "", school: "Magic School", lesson: "", stars: "Star Map", echo: "Spell Echo", pop: "Faerie Pop", fog: "Magic Fog", catch: "Treasure Catch", shop: "Star Shop", studio: "Art Studio", bubbles: "Mana Bubbles", night: "Game Night", window: "Window Magic", story: "Story Time", memory: "Memory Match", maker: "Make a Creature", count: "Count the Mana", battle: "Who Wins?", says: "Rootha Says", book: "My Spellbook", scene: "Sticker Scene", party: "Dragon Party" };
 let current = "home";
 function go(id, quiet){
   if (current === "says" && id !== "says") stopSays();
@@ -1504,6 +1527,7 @@ function go(id, quiet){
   if (id === "story") openStory();
   if (id === "memory") newMemory();
   if (id === "count") newCount(true);
+  if (id === "party") newParty();
   if (id === "battle") newBattle(true);
   if (id === "says") saysIntro();
   if (id === "book"){ renderBook(); if (!quiet) bookHello(); }
@@ -1786,6 +1810,60 @@ function countSlots(row){
 $("cNext").onclick = () => newCount();
 $("cQ").onclick = () => cHave ? sayCountRocket() : say(`How many mana does ${cCur.say} cost?`);
 ROCKET.count = { restart(){ newCount(); } };
+
+/* ---------- DRAGON PARTY: invite friends until the mana is all used ---------- */
+const party = { need: 5, hand: [], in: [], done: false };
+/* two or three creatures that cost exactly the number, so there is always a party to find */
+function partyGuests(cr, need){
+  const found = [];
+  cr.forEach((a, i) => cr.slice(i + 1).forEach((b, j) => {
+    if (total(a) + total(b) === need) found.push([a, b]);
+    else cr.slice(i + j + 2).forEach(c => { if (total(a) + total(b) + total(c) === need) found.push([a, b, c]); });
+  }));
+  return rnd(found);
+}
+function newParty(){
+  const lv = gameLevel("party"), cr = allCards().filter(c => c.p !== null && total(c) >= 1);
+  const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(p => p[1]);
+  party.need = 4 + lv; const sure = partyGuests(cr, party.need);
+  party.hand = shuffle(sure.concat(shuffle(cr.filter(c => !sure.includes(c))).slice(0, (lv >= 3 ? 6 : 4) - sure.length)));
+  renderParty(); sayParty();
+}
+function partyLeft(){ return party.need - party.in.reduce((n, c) => n + total(c), 0); }
+function sayParty(){ say(`Dragon party! You have ${party.need} mana. Invite friends until it's all used! Tap a friend to invite them.`); }
+function renderParty(){
+  party.in = []; party.done = false;
+  $("ptQ").textContent = `You have ${party.need} mana. Invite friends until it's all used!`;
+  $("ptExplain").textContent = ""; $("ptNext").classList.add("hidden");
+  const box = $("ptHand"); box.innerHTML = "";
+  party.hand.forEach(c => {
+    const b = document.createElement("button"); b.className = "guest"; b.setAttribute("aria-label", `${c.name}, costs ${total(c)}`); b.setAttribute("aria-pressed", "false");
+    const img = document.createElement("img"); img.src = c.img; img.alt = "";
+    const cost = document.createElement("span"); cost.textContent = `${total(c)} ${"●".repeat(total(c))}`;
+    b.append(img, cost); b.onclick = () => partyTap(c, b); box.appendChild(b);
+  });
+  renderPartyMana();
+}
+function renderPartyMana(){
+  const used = party.need - partyLeft();
+  $("ptMana").innerHTML = Array.from({ length: party.need }, (_, i) => `<i${i < used ? ' class="got"' : ""}></i>`).join("");
+}
+function partyTap(c, b){
+  if (party.done) return;
+  const i = party.in.indexOf(c);
+  if (i >= 0){ party.in.splice(i, 1); }
+  else if (total(c) > partyLeft()){
+    boop(); b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong");
+    say(`That's too much mana! ${c.say} costs ${total(c)}, and you have ${partyLeft()} left. Try another friend, or tap a friend again to send them home.`); return;
+  } else party.in.push(c);
+  b.classList.toggle("in", i < 0); b.setAttribute("aria-pressed", String(i < 0)); renderPartyMana(); tick(party.need - partyLeft());
+  if (partyLeft() > 0){ say(i < 0 ? `${c.say} is coming! ${partyLeft()} mana left.` : `Bye for now! ${partyLeft()} mana left.`); return; }
+  party.done = true; addStar(); burst(24); chime();
+  $("ptExplain").textContent = `${party.in.map(total).join(" + ")} = ${party.need}. Party time! 🎉`; $("ptNext").classList.remove("hidden");
+  say(`Hooray! You used all ${party.need} mana. It's a dragon party!`);
+}
+$("ptNext").onclick = newParty;
+$("ptQ").onclick = sayParty;
 
 /* ---------- WHO WINS ---------- */
 let bAtk, bAtk2 = null, bDef, bLastKey = "";  // bAtk2: the second friend, only with the 🚀 on
@@ -3309,7 +3387,8 @@ function dailyHello(){
 /* Rootha's pick: one gentle suggestion on home, the mini game she has played least, fixed for the day (ties broken by
    the date). The first star she earns in it today brings two bonus stars; ignoring it costs nothing, and there's no streak.
    Stored as numbers in stats (day * 100 + game index), so Restore's keep-the-larger merge keeps day and game together. */
-const PICK_GAMES = Object.keys(GAME_NAMES), PICKS = [...PICK_GAMES, "school", "studio"];  // append only: stored picks are indices
+// append only: stored picks are indices, so games added after school and studio go behind them
+const PICK_GAMES = Object.keys(GAME_NAMES), PICKS = [...PICK_GAMES.slice(0, 10), "school", "studio", ...PICK_GAMES.slice(10)];
 const pickName = id => GAME_NAMES[id] || { school: "Magic School", studio: "Art Studio" }[id];
 function todayPick(){
   const t = todayNum();
