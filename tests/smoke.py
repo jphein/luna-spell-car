@@ -98,6 +98,48 @@ async def memory_match(pg, mode):
     await pg.wait_for_timeout(600); await pg.click("#celOk"); await home(pg)
 
 @test
+async def memory_match_rocket(pg, mode):
+    # 🚀: pair each card with its mana symbols; every cost on the board is different.
+    keep = await pg.evaluate("({ xp, stars, stats: JSON.stringify(stats), owned: JSON.stringify(owned), week: JSON.stringify(week) })")
+    try:
+        await pg.evaluate("delete stats.big; window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); }; true")
+        await pg.click("[data-go=memory]")
+        assert "tap the rocket" in (await pg.evaluate("__said.at(-1)")), "no rocket invite"
+        await pg.click("#rocketBtn")
+        line = await pg.evaluate("__said.at(-1)")
+        assert line.startswith("Rocket!") and "tap the rocket" not in line, f"rocket prompt: {line!r}"
+        board = await pg.evaluate("mem.map(m => ({ k: m.k, cost: !!m.cost, own: [m.c.g, m.c.u, m.c.r].join('-') }))")
+        keys = {m["k"] for m in board}
+        assert len(keys) * 2 == len(board) >= 12, f"costs not unique on the board: {sorted(m['k'] for m in board)}"
+        for k in keys:
+            pair = [m for m in board if m["k"] == k]
+            assert sorted(m["cost"] for m in pair) == [False, True], f"{k}: not one picture and one cost"
+            assert all(m["own"] == k for m in pair), f"{k}: symbols don't match the card"
+        cards = pg.locator("#memGrid .mcard")
+        for i, m in enumerate(board):
+            face = cards.nth(i).locator(".f")
+            assert await face.locator(".sym").count() > 0, "a face shows no mana symbols"
+            assert await face.locator("img").count() == (0 if m["cost"] else 1)
+        w0 = await pg.evaluate("(stats.rocket || {}).memory || 0")
+        order = {}
+        for i, m in enumerate(board): order.setdefault(m["k"], []).append(i)
+        (a, _), (b, _) = list(order.values())[:2]
+        await cards.nth(a).click(); await cards.nth(b).click(); await pg.wait_for_timeout(1200)
+        assert not await pg.evaluate("mem.some(m => m.done)"), "different costs matched"
+        for a, b in order.values():
+            await cards.nth(a).click(); await cards.nth(b).click(); await pg.wait_for_timeout(520)
+        assert await pg.evaluate("mem.every(m => m.done)"), "pairs not all matched"
+        assert await pg.evaluate("stats.rocket.memory") == w0 + 1, "one board is one rocket win"
+        await pg.wait_for_timeout(600); await dismiss(pg)
+        await pg.click("#rocketBtn")
+        assert not await pg.evaluate("mem.some(m => m.cost)"), "rocket off still shows symbol cards"
+        assert await pg.locator("#memGrid .mcard .f .sym").count() == 0
+    finally:
+        await pg.evaluate("""k => { say = window.__say || say; xp = k.xp; stars = k.stars; stats = JSON.parse(k.stats); owned = JSON.parse(k.owned); week = JSON.parse(k.week);
+          [['luna_xp', xp], ['luna_stars', stars], ['luna_stats', stats], ['luna_owned', owned], ['luna_week', week]].forEach(([n, v]) => store(n, v)); renderStars(); }""", keep)
+        await home(pg)
+
+@test
 async def mana_bubbles(pg, mode):
     await pg.click("[data-go=bubbles]")
     for _ in range(80):

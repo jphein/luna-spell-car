@@ -256,6 +256,11 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .mcard .f{transform:rotateY(180deg);background:var(--surface)}
 .mcard .f img{width:100%;height:100%;object-fit:cover}
 .mcard.done .f{box-shadow:0 0 0 4px var(--good)}
+/* 🚀 memory: a picture wears its cost like a real card; its partner is the same signs, big */
+.mcard .f .mcost{position:absolute;top:5px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:3px 5px;border-radius:99px;background:var(--surface);box-shadow:0 2px 4px rgba(0,0,0,.35);white-space:nowrap}
+.mcard .f .mcost .sym{width:20px;height:20px}
+.mcard .f .msyms{height:100%;display:flex;flex-wrap:wrap;gap:6px;align-content:center;justify-content:center;padding:6px}
+.mcard .f .msyms .sym{width:38px;height:38px}
 .memstats{display:flex;justify-content:space-between;color:var(--muted);font-size:17px;margin:0 4px 10px}
 /* creature modal */
 .pmodal{position:fixed;inset:0;background:rgba(20,8,48,.82);display:grid;place-items:center;z-index:19;padding:20px;overflow:auto}
@@ -1985,22 +1990,31 @@ Format: the first line is only the title (no quotes, no "Title:"). Then the stor
 };
 
 /* ---------- MEMORY MATCH ---------- */
-let mem = [], memOpen = [], memLock = false, memTries = 0, memMisses = 0;
+let mem = [], memOpen = [], memLock = false, memTries = 0, memMisses = 0, memRound = 0;
+const costKey = c => [c.g, c.u, c.r].join("-");
 function newMemory(){
-  const all = allCards(), petsIn = all.filter(c => c.pet).sort(() => Math.random() - 0.5).slice(0, 2);
-  const pairs = gameLevel("memory") >= 3 ? 8 : 6;
-  const rest = all.filter(c => !c.pet).sort(() => Math.random() - 0.5).slice(0, pairs - petsIn.length);
-  const picks = petsIn.concat(rest);
-  mem = picks.concat(picks).map((c, i) => ({ c, k: c.name, done: false, id: i })).sort(() => Math.random() - 0.5);
-  memOpen = []; memLock = false; memTries = 0; memMisses = 0; $("memAgain").classList.add("hidden"); renderMemory();
-  say("Memory match! Flip two cards. Can you find the pairs?");
+  const big = rocketOn("memory"), pairs = gameLevel("memory") >= 3 ? 8 : 6;
+  const shuffled = a => a.sort(() => Math.random() - 0.5);
+  const all = allCards(), petsAll = shuffled(all.filter(c => c.pet)), others = shuffled(all.filter(c => !c.pet));
+  // 🚀 every cost on the board is different, so each set of signs has exactly one picture
+  const costs = new Set(), fresh = c => !big || (!costs.has(costKey(c)) && !!costs.add(costKey(c)));
+  const petsIn = petsAll.filter(fresh).slice(0, 2);
+  costs.clear(); petsIn.forEach(c => costs.add(costKey(c)));
+  const picks = petsIn.concat(others.filter(fresh).slice(0, pairs - petsIn.length));
+  mem = picks.concat(picks).map((c, i) => ({ c, k: big ? costKey(c) : c.name, cost: big && i >= picks.length, done: false, id: i })).sort(() => Math.random() - 0.5);
+  memRound++; memOpen = []; memLock = false; memTries = 0; memMisses = 0; $("memAgain").classList.add("hidden"); renderMemory();
+  say(big ? "Rocket! Find each picture and its magic signs. Flip two cards. The round signs must be the same!"
+          : "Memory match! Flip two cards. Can you find the pairs?" + rocketInvite("memory"));
 }
+ROCKET.memory = { restart(){ newMemory(); } };
 function renderMemory(){
   const g = $("memGrid"); g.innerHTML = "";
   mem.forEach((m, i) => {
     const b = document.createElement("button"); b.className = "mcard" + (m.done ? " done" : memOpen.includes(i) ? " up" : "");
-    b.setAttribute("aria-label", m.done || memOpen.includes(i) ? m.c.name : "Hidden card");
-    b.innerHTML = `<div class="in"><div class="b">✦</div><div class="f"><img src="${m.c.img}" alt=""></div></div>`;
+    b.setAttribute("aria-label", !(m.done || memOpen.includes(i)) ? "Hidden card" : m.cost ? `Magic signs, ${total(m.c)} mana` : m.c.name);
+    const face = m.cost ? `<div class="msyms">${costHTML(m.c)}</div>`
+      : `<img src="${m.c.img}" alt="">` + (rocketOn("memory") ? `<div class="mcost">${costHTML(m.c)}</div>` : "");
+    b.innerHTML = `<div class="in"><div class="b">✦</div><div class="f">${face}</div></div>`;
     b.onclick = () => flipMem(i); g.appendChild(b);
   });
   $("memTries").textContent = `Tries: ${memTries}`;
@@ -2012,17 +2026,19 @@ function flipMem(i){
   const cards = document.querySelectorAll("#memGrid .mcard"); cards[i].classList.add("up");
   if (memOpen.length < 2) return;
   memTries++; memLock = true; const [a, b] = memOpen;
+  const round = memRound;
   if (mem[a].k === mem[b].k){
     setTimeout(() => {
+      if (round !== memRound) return;
       mem[a].done = mem[b].done = true; memOpen = []; memLock = false; chime(); burst(10); renderMemory();
       if (mem.every(m => m.done)){
-        addStar(); addStar(); chal("memory"); $("memAgain").classList.remove("hidden");
+        addStar(2); chal("memory"); $("memAgain").classList.remove("hidden");
         setTimeout(() => showCelebrate({ emo: "🎉", title: "You found them all!", sub: `${memTries} tries. Two stars!`, spoken: `You found them all in ${memTries} tries! Two stars for you!` }), 500);
-      } else say(`${mem[a].c.say}! A match!`);
+      } else say(rocketOn("memory") ? `${total(mem[a].c)} mana for ${mem[a].c.say}! A match!` : `${mem[a].c.say}! A match!`);
     }, 450);
   } else {
     memMisses++; setTimeout(boop, 350); if (memMisses <= 2) say(memMisses === 1 ? "Not a match. Try again!" : "Not those two. Try again!");
-    setTimeout(() => { memOpen = []; memLock = false; renderMemory(); }, 1100);
+    setTimeout(() => { if (round !== memRound) return; memOpen = []; memLock = false; renderMemory(); }, 1100);
   }
   $("memTries").textContent = `Tries: ${memTries}`;
 }
