@@ -1722,6 +1722,46 @@ async def generated_icons(pg, mode):
     await home(pg)
     assert await pg.evaluate("document.getElementById('screenIco').innerHTML === ''"), "home title bar kept a game badge"
 
+@test
+async def rocket_core_and_reward_ladder(pg, mode):
+    # The 🚀 level: the button shows only on games that registered one, she chooses it, wins add up to rewards that
+    # are never taken away, and Backup/Restore keeps them (and the per-game levels, which Restore used to drop).
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats.big || null, stats.rocket || null, stats.gxp || null, owned, stars, xp])")
+    try:
+        await pg.evaluate("window.__real = ROCKET.count;window.__r = 0; ROCKET.count = { restart(){ window.__r++ } }; delete stats.big; delete stats.rocket; delete owned['brush:planet']")
+        await pg.evaluate("go('studio', true)"); assert not await pg.is_visible("#rocketBtn"), "rocket shown on a screen without a rocket level"
+        await pg.evaluate("go('count', true)"); assert await pg.is_visible("#rocketBtn"), "no rocket button"
+        assert await pg.evaluate("!rocketOn('count')"), "the rocket should start off"
+        await pg.click("#rocketBtn")
+        assert await pg.evaluate("rocketOn('count') && window.__r === 1"), "tapping the rocket didn't switch it on and restart the game"
+        assert await pg.get_attribute("#rocketBtn", "aria-pressed") == "true"
+        await pg.evaluate("renderShop()"); assert await pg.locator('[data-item="brush:planet"]').count() == 0, "reward visible before it's earned"
+        await pg.evaluate("for (let i = 0; i < 5; i++) addStar(1)")
+        assert await pg.evaluate("stats.rocket.count === 5 && rocketWins() === 5 && !!owned['brush:planet']"), "5 rocket wins didn't earn the planet stamp"
+        await pg.evaluate("go('studio', true)"); assert await pg.locator('.tool[data-tool="emo:🪐"]').count() == 1, "planet stamp not in Art Studio"
+        await pg.evaluate("go('stars', true)")
+        assert await pg.locator("#rGrid .tcard").count() == 6 and await pg.locator("#rGrid .tcard.got").count() == 2, "ladder not drawn"
+        assert "🚀" in await pg.inner_text('#gGrid [data-game="count"]'), "no rocket badge on the trophy"
+        await pg.evaluate("for (let i = 0; i < 45; i++) rocketWin('count')")
+        assert await pg.evaluate("['theme:galaxy','acc:rocket','brush:comet'].every(k => owned[k])"), "upper rewards missing"
+        await pg.evaluate("go('count', true)"); await pg.click("#rocketBtn")
+        assert await pg.evaluate("!rocketOn('count')"), "second tap didn't switch it off"
+        n = await pg.evaluate("rocketWins()"); await pg.evaluate("addStar(1)")
+        assert await pg.evaluate("rocketWins()") == n, "a star without the rocket counted as a rocket win"
+        if mode == "web":
+            await pg.evaluate("stats.gxp = {count: 30}; store('luna_stats', stats); go('book', true)")
+            d = await fresh_backup(pg)
+            await pg.evaluate("delete stats.gxp; delete stats.rocket; store('luna_stats', stats)")
+            await pg.set_input_files("#bkFile", files=[{"name": "b.json", "mimeType": "application/json", "buffer": json.dumps(d).encode()}])
+            await pg.wait_for_function("stats.gxp && stats.gxp.count === 30 && stats.rocket && stats.rocket.count === 50", timeout=5000)
+    finally:
+        await pg.evaluate("""k => { const [big, rk, gxp, ow, s, x] = JSON.parse(k); ROCKET.count = window.__real; if (!window.__real) delete ROCKET.count;
+            stats.big = big || {}; stats.rocket = rk || {}; stats.gxp = gxp || {}; store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
+        await home(pg)
+
 async def run_mode(browser, mode):
     ctx = await browser.new_context(viewport={"width": 400, "height": 860}, has_touch=True)
     await ctx.add_init_script("window.__quietCelebrations = true; window.__noDailyHello = true;" + (FAKE_CLAUDE if mode == "web" else FAKE_ANDROID) + "if(!localStorage.getItem('luna_pets')){" + SEED_PETS + "}")
