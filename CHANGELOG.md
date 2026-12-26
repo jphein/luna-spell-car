@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- 🚀 Rocket level (age 6): mini games get a rocket button that switches on a harder way to play, game by game. Rocket wins
+  earn prizes on the Star Map (planet stamp, Galaxy colors, a rocket for creatures, shooting-star stamp, a diploma).
+- 💾 Restoring a backup now brings back her game levels too (they were saved but silently skipped).
 - ✨ Rootha's pick sometimes picks Magic School (about one day in three, while there's a lesson left). Finishing a new
   lesson that day brings the two bonus stars. Once every lesson is done, the pick is always a game.
 - 🎨 Rootha's pick sometimes picks Art Studio (about one day in four, once she has a creature): "Color one of your
