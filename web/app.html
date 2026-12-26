@@ -444,6 +444,14 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .pad.U{background:linear-gradient(160deg,#4BA6F5,#1F6FC4)}.pad.R{background:linear-gradient(160deg,#FF8556,#D9411E)}
 .pad.P{background:linear-gradient(160deg,#B07CFF,#6A35D0)}.pad.G{background:linear-gradient(160deg,#FFD976,#E3A615)}
 .pad.lit{filter:brightness(1.45) saturate(1.2);transform:scale(1.06);box-shadow:0 0 34px rgba(255,255,255,.75),0 6px 0 rgba(0,0,0,.2)}
+/* spell words */
+.words{text-align:center}
+.wpic{font-size:clamp(96px,22vmin,200px);line-height:1.15;width:100%;padding:6px 0}
+.wslots,.wtiles{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:10px 0}
+.wslot,.wtile{width:clamp(60px,12vmin,104px);height:clamp(68px,13vmin,112px);border-radius:18px;display:grid;place-items:center;font-size:clamp(38px,8vmin,66px);font-weight:700;line-height:1;text-transform:none}
+.wslot{border:4px dashed var(--violet)}.wslot.full{border-style:solid;background:var(--chip)}.wslot .ghost{opacity:.28}
+.wtile{background:var(--btn);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.2)}.wtile:disabled{opacity:.22;box-shadow:none}
+.wtile.no{animation:shake .3s}
 /* faerie pop */
 .poptime{height:14px;border-radius:99px;background:var(--chip);overflow:hidden;margin:0 4px 12px}
 .poptime i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--gold),var(--violet));border-radius:99px}
@@ -656,6 +664,7 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
       <button class="game-btn" data-go="count"><div class="ico" data-ico="count"></div><b>Count the Mana</b><span>Add up the cost</span></button>
       <button class="game-btn" data-go="battle"><div class="ico" data-ico="battle"></div><b>Who Wins?</b><span>Power vs. toughness</span></button>
       <button class="game-btn" data-go="bubbles"><div class="ico" data-ico="bubbles"></div><b>Mana Bubbles</b><span>Pop the right colors!</span></button>
+      <button class="game-btn" data-go="words"><div class="ico" data-ico="words"></div><b>Spell Words <span class="newtag">NEW</span></b><span>Spell the picture!</span></button>
       <button class="game-btn" data-go="says"><div class="ico" data-ico="says"></div><b>Rootha Says</b><span>Listen and move!</span></button>
       <button class="game-btn" data-go="party"><div class="ico" data-ico="party"></div><b>Dragon Party <span class="newtag">NEW</span></b><span>Use all your mana!</span></button>
       <button class="game-btn wide" data-go="school"><div class="ico" data-ico="school"></div><div><b>Magic School <span class="newtag">NEW</span></b><span>Learn to play: cards, mana, turns, battles, and Rootha's big trick</span></div></button>
@@ -670,6 +679,7 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
       <p><b>Make a Creature:</b> she designs her own creature card. Stronger creatures cost more. Saved creatures appear in Window Magic, Count the Mana, and Who Wins.</p>
       <p><b>Story Time</b> asks Claude to write a short, gentle story starring the creatures she picks, then reads it aloud (it uses your Claude account, so it asks permission the first time). <b>Memory Match</b> is a flip-and-find pairs game. In <b>My Spellbook</b>, tap one of her creatures to edit it, and use <b>Print my creatures</b> to get a real-card-size PDF to cut out and sleeve.</p>
       <p><b>Rootha Says:</b> Simon Says, read aloud, no screen needed. You're the judge: if she moves when Rootha didn't say it, gotcha! Every correct answer earns a star, and every 10 stars earns a sticker in My Spellbook. Tap any question to hear it again. Everything is saved on this device only.</p>
+      <p><b>Spell Words:</b> first reading. She sees a picture, hears the word, and taps letter tiles to spell it. At level 1 faint letters show which to tap; later levels hide them (two misses bring back a hint) and use longer words.</p>
       <p><b>Mana Bubbles:</b> pop bubbles to pay a card's cost; colored slots need that color, gray slots take any. <b>Treasure Catch:</b> slide a basket to catch Goldspan Dragon's falling coins and gems (30 seconds, nothing to lose). <b>Game Night</b> is a life counter (20 or 40 life, 2–4 players) with dice, a coin, and "who goes first." In Make a Creature she can <b>draw her own picture</b>, and <b>Art Studio</b> is free painting with a saved gallery. With a <b>Spell Car server</b> (below), the tablet app also gets Story Time, AI creature pictures, and natural neural voices from your Azure account. <b>Magic movies</b> (Google Veo, via the same server) let her cards and creatures move: tap a card in My Spellbook, or use "Make all deck cards move" below; each clip is made once, shared by all your devices, and plays offline. <b>Magic School</b> turns the printed Spellbook into twelve spoken, tappable lessons (zones, card parts, mana, the turn, combat, prowess and magecraft, Treasure, Rootha's Elemental trick, and a full practice turn), ending in a printable diploma. The <b>Star Map</b> holds twelve harder treasures (long streaks, high scores, collecting every card) that light up a dragon constellation. <b>Levels</b> come from every star she has ever earned, so spending stars in the <b>Star Shop</b> never lowers her level or stickers. There are nine hidden <b>secrets</b>; the ❓ tiles in My Spellbook give hints, and finding them all opens the hidden Secret Garden colors. <b>Backup</b> in My Spellbook moves her creatures and stars between the tablet and the web version.</p>
       <div class="voiceset hidden" id="cloudSet"><b>Spell Car server (Azure)</b>
         <div class="pnote" style="margin:2px 0 6px">Adds Story Time, AI creature pictures, and natural voices. Uses your self-hosted Spell Car server; the Azure keys stay on the server.</div>
@@ -816,6 +826,17 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
     <div class="memstats"><span id="memTries">Tries: 0</span><span id="memLeft"></span></div>
     <div class="memgrid" id="memGrid"></div>
     <div style="text-align:center"><button class="next hidden" id="memAgain">Play again</button></div>
+  </section>
+
+  <!-- SPELL WORDS -->
+  <section id="words" class="hidden">
+    <div class="stage words">
+      <button class="wpic" id="wPic" aria-label="Hear the word again"></button>
+      <div class="wslots" id="wSlots"></div>
+      <div class="wtiles" id="wTiles"></div>
+      <button class="next hidden" id="wNext">Next word ▶</button>
+    </div>
+    <div class="hint">Tap the letters to spell the picture. Tap the picture to hear it again.</div>
   </section>
 
   <!-- SPELL ECHO -->
@@ -1035,6 +1056,10 @@ const ICONS = {
     <path d="M30.6 23.7 37.8 7.5 37 25.6z" fill="${GOLD}"/><path d="M32.4 19.6l5 1.3M34.3 15.4l3.3.8" stroke="#E3A615" stroke-width="1.6" stroke-linecap="round"/>
     <circle cx="25.4" cy="31" r="4.6" fill="#FF8CC6"/><circle cx="22.6" cy="39" r="4.6" fill="#B07CFF"/><circle cx="21.6" cy="47.2" r="4.6" fill="#6FC3FF"/><circle cx="28.4" cy="24.6" r="3.6" fill="#FFB0DA"/>
     <circle cx="39.4" cy="31.4" r="2.2" fill="${INK}"/><circle cx="44.6" cy="38.6" r="2.2" fill="#FFB0DA"/>` },
+  words: { c: ["#FFB14A", "#E0662A"], g: `<rect x="10" y="22" width="20" height="22" rx="6" fill="#fff" transform="rotate(-8 20 33)"/><rect x="34" y="19" width="20" height="22" rx="6" fill="#fff" transform="rotate(8 44 30)"/>
+    <text x="20" y="40" text-anchor="middle" font-family="Fredoka,Trebuchet MS,sans-serif" font-weight="700" font-size="20" fill="#7B4BE0" transform="rotate(-8 20 33)">a</text>
+    <text x="44" y="36" text-anchor="middle" font-family="Fredoka,Trebuchet MS,sans-serif" font-weight="700" font-size="20" fill="#2E8FE0" transform="rotate(8 44 30)">b</text>
+    <path d="${star5(32, 49.5, 6)}" fill="${GOLD}"/>` },
   echo: { c: ["#5AB0FF", "#9E6BFF", "#FFC85A"], g: `<rect x="13" y="13" width="17.5" height="17.5" rx="6" fill="#2E8FE0" stroke="#fff" stroke-width="3"/><rect x="33.5" y="13" width="17.5" height="17.5" rx="6" fill="#fff" stroke="#fff" stroke-width="3"/>
     <rect x="13" y="33.5" width="17.5" height="17.5" rx="6" fill="${GOLD}" stroke="#fff" stroke-width="3"/><rect x="33.5" y="33.5" width="17.5" height="17.5" rx="6" fill="#4BC98A" stroke="#fff" stroke-width="3"/>
     <path d="${spark4(42.2, 21.8, 5.5)}" fill="#EF5A31"/>` },
@@ -1136,7 +1161,7 @@ function renderStars(){
 }
 // Each mini game levels up from the stars earned while playing it: 1 (🌱) to 5 (🏆). Higher levels make some games trickier.
 const GAME_NAMES = { window: "Window Magic", bubbles: "Mana Bubbles", memory: "Memory Match", count: "Count the Mana", battle: "Who Wins?",
-                     says: "Rootha Says", echo: "Spell Echo", pop: "Faerie Pop", fog: "Magic Fog", catch: "Treasure Catch", party: "Dragon Party" };
+                     says: "Rootha Says", echo: "Spell Echo", pop: "Faerie Pop", fog: "Magic Fog", catch: "Treasure Catch", party: "Dragon Party", words: "Spell Words" };
 const GAME_LV = [0, 10, 25, 50, 100], MEDALS = ["🌱", "🥉", "🥈", "🥇", "🏆"];
 function gameXP(g){ return ((typeof stats !== "undefined" && stats.gxp) || {})[g] || 0; }
 function gameLevel(g){ let l = 1; GAME_LV.forEach((t, i) => { if (gameXP(g) >= t) l = i + 1; }); return l; }
@@ -1506,7 +1531,7 @@ $("celOk").onclick = () => {
 };
 
 /* ---------- navigation ---------- */
-const screens = { home: "", school: "Magic School", lesson: "", stars: "Star Map", echo: "Spell Echo", pop: "Faerie Pop", fog: "Magic Fog", catch: "Treasure Catch", shop: "Star Shop", studio: "Art Studio", bubbles: "Mana Bubbles", night: "Game Night", window: "Window Magic", story: "Story Time", memory: "Memory Match", maker: "Make a Creature", count: "Count the Mana", battle: "Who Wins?", says: "Rootha Says", book: "My Spellbook", scene: "Sticker Scene", party: "Dragon Party" };
+const screens = { home: "", school: "Magic School", lesson: "", stars: "Star Map", echo: "Spell Echo", pop: "Faerie Pop", fog: "Magic Fog", catch: "Treasure Catch", shop: "Star Shop", studio: "Art Studio", bubbles: "Mana Bubbles", night: "Game Night", window: "Window Magic", story: "Story Time", memory: "Memory Match", maker: "Make a Creature", count: "Count the Mana", battle: "Who Wins?", says: "Rootha Says", words: "Spell Words", book: "My Spellbook", scene: "Sticker Scene", party: "Dragon Party" };
 let current = "home";
 function go(id, quiet){
   if (current === "says" && id !== "says") stopSays();
@@ -1536,6 +1561,7 @@ function go(id, quiet){
   if (id === "echo") echoOpen();
   if (id === "pop") openPop(true);
   if (id === "fog") newFog();
+  if (id === "words") newWord("Spell Words! ");
   if (id === "catch") openCatch(true);
   if (id === "school"){ renderSchool(); if (!quiet) say(CORE.every(l => stats.lessons[l.id]) ? "You finished Magic School! Tap Get my diploma!" : "Magic School! Tap the glowing lesson to start."); }
   if (id === "stars"){ renderStarMap(); if (!quiet) say("The Star Map! Find treasures to light up the stars. Tap a star for a clue."); }
@@ -1976,6 +2002,43 @@ $("saysPlay").onclick = () => {
 document.querySelectorAll("[data-pace]").forEach(b => b.onclick = () => {
   pace = b.dataset.pace; document.querySelectorAll("[data-pace]").forEach(x => x.classList.toggle("on", x === b)); say(pace === "slow" ? "Slow and steady." : "Super fast!");
 });
+
+/* ---------- SPELL WORDS ---------- */
+const WORDS3 = { cat: "🐱", dog: "🐶", fox: "🦊", owl: "🦉", sun: "☀️", bee: "🐝", pig: "🐷", cow: "🐮", hat: "🎩", egg: "🥚", bus: "🚌", car: "🚗" };
+const WORDS4 = { frog: "🐸", star: "⭐", fish: "🐟", moon: "🌙", cake: "🎂", duck: "🦆", tree: "🌳", bird: "🐦", lion: "🦁" };
+const wd = { word: "", pos: 0, misses: 0, lv: 1 };
+const letterSay = c => c === "a" ? "ay" : c.toUpperCase();  // a lone "a" is read as "uh"
+const wordAsk = () => `Spell ${wd.word}.` + (wd.lv === 1 ? ` Tap ${[...wd.word].map(letterSay).join(", ")}.` : " Tap the letters.");
+function renderWordSlots(){
+  $("wSlots").innerHTML = [...wd.word].map((c, i) => i < wd.pos ? `<div class="wslot full">${c}</div>`
+    : `<div class="wslot">${wd.lv === 1 || (i === wd.pos && wd.misses >= 2) ? `<span class="ghost">${c}</span>` : ""}</div>`).join("");
+}
+function newWord(hello = ""){
+  wd.lv = gameLevel("words");
+  const set = wd.lv >= 4 ? WORDS4 : WORDS3, last = wd.word;
+  wd.word = rnd(Object.keys(set).filter(w => w !== last)); wd.pos = 0; wd.misses = 0;
+  const extra = "aoemstrnlhkfg".split("").filter(c => !wd.word.includes(c)).sort(() => Math.random() - 0.5).slice(0, [1, 1, 2, 2, 3][wd.lv - 1]);
+  const T = $("wTiles"); T.innerHTML = "";
+  [...wd.word, ...extra].sort(() => Math.random() - 0.5).forEach(c => {
+    const b = document.createElement("button"); b.className = "wtile"; b.dataset.c = c; b.textContent = c; b.setAttribute("aria-label", "Letter " + c.toUpperCase());
+    b.onclick = () => wordTap(b); T.appendChild(b);
+  });
+  $("wPic").textContent = set[wd.word]; $("wNext").classList.add("hidden"); renderWordSlots(); say(hello + wordAsk());
+}
+function wordTap(b){
+  if (wd.pos >= wd.word.length) return;
+  const c = b.dataset.c;
+  if (c !== wd.word[wd.pos]){
+    wd.misses++; boop(); b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); renderWordSlots();
+    say(wd.misses === 2 ? "Try again! Look, a little hint." : "Try again!"); return;
+  }
+  b.disabled = true; wd.pos++; wd.misses = 0; renderWordSlots(); tone([523 + wd.pos * 130], 0.1);
+  if (wd.pos < wd.word.length){ say(letterSay(c)); return; }
+  $("wTiles").querySelectorAll("button").forEach(x => x.disabled = true); $("wNext").classList.remove("hidden");
+  say(`${[...wd.word].map(letterSay).join(", ")}. ${wd.word}! You spelled ${wd.word}!`); addStar(); burst(10);
+}
+$("wPic").onclick = () => say(wordAsk());
+$("wNext").onclick = () => newWord();
 
 /* ---------- SPELLBOOK ---------- */
 function bookHello(){

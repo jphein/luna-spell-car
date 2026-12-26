@@ -481,6 +481,48 @@ async def game_night(pg, mode):
     await home(pg)
 
 @test
+async def spell_words(pg, mode):
+    # First reading: a picture and a spoken word, tap letter tiles to spell it. Level 1 shows faint letters to match.
+    keep = await pg.evaluate("JSON.stringify([stats.gxp || null, stars, xp])")
+    async def said(): return await pg.evaluate("__said.at(-1)")
+    async def ghosts(): return await pg.locator("#wSlots .wslot .ghost").count()
+    async def wrong():  # a tile whose letter isn't the next one
+        i = await pg.evaluate("[...document.querySelectorAll('#wTiles .wtile')].findIndex(b => !b.disabled && b.dataset.c !== wd.word[wd.pos])")
+        if i >= 0: await pg.locator("#wTiles .wtile").nth(i).click()
+        return i >= 0
+    async def spell():
+        for c in await pg.evaluate("wd.word.slice(wd.pos)"): await pg.locator(f'#wTiles .wtile[data-c="{c}"]:not([disabled])').first.click()
+    async def level(xp):
+        await pg.evaluate(f"go('home', true); stats.gxp = {{ words: {xp} }}; celebQueue.length = 0; go('words')")
+    try:
+        # pickDay stores an index into PICKS, so a new game may only be added after the old entries
+        assert await pg.evaluate("PICKS.indexOf('school') === 10 && PICKS.indexOf('studio') === 11 && PICKS.indexOf('words') > 11"), "stored picks would change meaning"
+        await pg.evaluate("delete stats.gxp; window.__say = say; window.__said = []; say = (t, f) => { __said.push(t); __say(t, f); }; true")
+        await pg.click("[data-go=words]")
+        word = await pg.evaluate("wd.word")
+        assert len(word) == 3 and word in (await said()).lower(), f"the word isn't spoken: {await said()}"
+        assert await ghosts() == 3, "level 1 should show faint letters to match"
+        for sel in ("#wPic", "#wTiles .wtile"):
+            bb = await pg.locator(sel).first.bounding_box(); assert bb["height"] >= 52 and bb["width"] >= 52, f"{sel} too small ({bb})"
+        assert await wrong() and "try again" in (await said()).lower(), "a wrong letter doesn't say try again"
+        assert await pg.evaluate("wd.pos") == 0, "a wrong letter was placed"
+        s0 = await pg.evaluate("stars"); await spell()
+        assert await pg.evaluate("stars") > s0, "no star for spelling the word"
+        assert word in (await said()).lower() and await pg.is_visible("#wNext"), "finished word isn't read out with a Next button"
+        await dismiss(pg); await pg.click("#wNext")
+        assert await pg.evaluate("wd.word") != word and await pg.evaluate("wd.pos") == 0, "Next didn't bring a new word"
+        await level(10)
+        assert await ghosts() == 0, "level 2 still shows the letters"
+        for _ in range(2): assert await wrong(), "no wrong tile to tap"
+        assert await ghosts() == 1, "two misses should bring a faint hint, so she is never stuck"
+        await level(50)
+        assert await pg.evaluate("wd.word.length") == 4, "level 4 should use longer words"
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "words screen scrolls sideways"
+    finally:
+        await pg.evaluate(f"(() => {{ const [gxp, s, x] = {keep}; say = window.__say || say; celebQueue.length = 0; stats.gxp = gxp || {{}}; stars = s; xp = x; store('luna_stats', stats); store('luna_stars', s); store('luna_xp', x); renderStars(); }})()")
+        await home(pg)
+
+@test
 async def spellbook_print_and_backup(pg, mode):
     await pg.click("[data-go=book]"); await pg.wait_for_timeout(200)
     await pg.click("#printBtn"); await pg.wait_for_timeout(2500)
