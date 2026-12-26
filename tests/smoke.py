@@ -218,6 +218,47 @@ async def who_wins_rocket(pg, mode):
         await home(pg)
 
 @test
+async def dragon_party(pg, mode):
+    # Spend all the mana: invite creature friends until their costs add up to exactly the number.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp, week, seenGames])")
+    try:
+        await pg.evaluate("window.__said = []; window.__say = say; say = (t, f) => { __said.push(t); __say(t, f); }; delete stats.gxp; delete seenGames.party; renderNewTags()")
+        assert await pg.is_visible("[data-go=party] .newtag"), "new game has no NEW tag"
+        assert await pg.evaluate("PICKS[10] === 'school' && PICKS[11] === 'studio' && PICKS.indexOf('party') > 11"), "stored pick indices moved"
+        await pg.click("[data-go=party]")
+        need = await pg.evaluate("party.need"); said = await pg.evaluate("__said.at(-1)")
+        assert need == 5 and "You have 5 mana" in said, f"odd first party: {need} {said}"
+        assert await pg.locator("#ptMana i").count() == 5
+        for _ in range(30):
+            assert await pg.evaluate("(function any(i, left){ return left === 0 || (i < party.hand.length && (any(i + 1, left) || any(i + 1, left - total(party.hand[i])))); })(0, party.need)"), "a party nobody can finish"
+            await pg.evaluate("newParty()")
+        # over is gently refused, and a friend can be sent home again
+        await pg.evaluate("stats.gxp = {party: 0}; newParty(); party.hand = ['Rootha', 'Muddle', 'Faerie Mastermind', 'Prismari Pianist'].map(n => CARDS.find(c => c.name === n)); renderParty()")
+        s0 = await pg.evaluate("stars"); g = lambda i: pg.click(f"#ptHand button >> nth={i}")
+        await g(0); assert await pg.locator("#ptMana i.got").count() == 4
+        await g(1)
+        assert await pg.locator("#ptMana i.got").count() == 4 and await pg.evaluate("stars") == s0, "too much mana was accepted"
+        assert "too much" in (await pg.evaluate("__said.at(-1)")).lower()
+        await g(0); assert await pg.locator("#ptMana i.got").count() == 0, "couldn't send a friend home"
+        await g(2); await g(3)
+        assert await pg.evaluate("stars") == s0 + 1 and await pg.is_visible("#ptNext"), "exactly 5 didn't start the party"
+        await g(2); assert await pg.locator("#ptMana i.got").count() == 5, "the party changed after it started"
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "scrolls sideways"
+        await dismiss(pg); await pg.click("#ptNext")
+        assert await pg.locator("#ptMana i.got").count() == 0 and not await pg.is_visible("#ptNext")
+        await pg.evaluate("stats.gxp = {party: 100}; newParty()")
+        assert await pg.evaluate("party.need") == 9, "the party doesn't grow with the level"
+    finally:
+        await pg.evaluate("""k => { const [st, ow, s, x, wk, seen] = JSON.parse(k); if (window.__say) say = window.__say;
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
+            Object.keys(seenGames).forEach(i => delete seenGames[i]); Object.assign(seenGames, seen); store('luna_seen', seenGames); renderNewTags();
+            Object.assign(week, wk); store('luna_week', week);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
+        await home(pg)
+
+@test
 async def memory_match(pg, mode):
     await pg.click("[data-go=memory]")
     order = await pg.evaluate("mem.map(m => m.k)")
