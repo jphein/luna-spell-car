@@ -9,6 +9,8 @@
 - 🌫️ Magic Fog: guessing while the fog is still thick earns two stars again (it always gave one), so the Fog Star
   treasure can be won.
 - ⚔️ Who Wins? rocket level: two friends attack together. Add both powers (up to 10) and compare with the toughness.
+- 💰 Treasure Catch rocket level: fill the chest with exactly the number asked, using coins worth 1, 2 or 3. Too many
+  just starts a fresh chest, three chests finish the round, and there's no clock.
 - 🚀 Rocket level (age 6): mini games get a rocket button that switches on a harder way to play, game by game. Rocket wins
   earn prizes on the Star Map (planet stamp, Galaxy colors, a rocket for creatures, shooting-star stamp, a diploma).
 - 💾 Restoring a backup now brings back her game levels too (they were saved but silently skipped).
