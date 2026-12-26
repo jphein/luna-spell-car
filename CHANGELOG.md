@@ -5,6 +5,8 @@
 - 🔢 Count the Mana rocket level: "You have 2. It costs 5. How many more?" with her mana as filled circles and empty
   ones to tap and count.
 - 🚀 Spell Echo rocket: copy the colors backwards, starting with two.
+- 🌫️ Magic Fog: guessing while the fog is still thick earns two stars again (it always gave one), so the Fog Star
+  treasure can be won.
 - 🚀 Rocket level (age 6): mini games get a rocket button that switches on a harder way to play, game by game. Rocket wins
   earn prizes on the Star Map (planet stamp, Galaxy colors, a rocket for creatures, shooting-star stamp, a diploma).
 - 💾 Restoring a backup now brings back her game levels too (they were saved but silently skipped).

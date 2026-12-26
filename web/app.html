@@ -2972,8 +2972,8 @@ function newFog(){
 function fogPick(b, c){
   if (fog.done) return;
   if (c === fog.card){
+    const earned = fog.level < 3 ? 2 : 1;  // how thick the fog was when she guessed
     fog.done = true; clearInterval(fog.timer); fog.level = FOG_STEPS.length - 1; setFog(); b.classList.add("right");
-    const earned = fog.level < 3 ? 2 : 1;
     if (earned > 1 && !fog.missed) bumpStat("fogStreak"); else setStat("fogStreak", 0);
     addStar(earned); chime(); burst(16);
     $("fogExplain").textContent = `It's ${c.name}!${earned > 1 ? " Super fast! +2 stars" : ""}`; $("fogNext").classList.remove("hidden");
