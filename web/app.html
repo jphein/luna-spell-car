@@ -1498,7 +1498,7 @@ function go(id, quiet){
   if (id === "memory") newMemory();
   if (id === "count") newCount(true);
   if (id === "battle") newBattle(true);
-  if (id === "says") say("Rootha says, let's play! Do what Rootha says. But if Rootha doesn't say it, don't move! Tap start.");
+  if (id === "says") saysIntro();
   if (id === "book"){ renderBook(); if (!quiet) bookHello(); }
   if (id === "scene") openScene();
   if (id === "bubbles") newBubbles();
@@ -1856,16 +1856,26 @@ const MOVES = [
 ];
 let saysOn = false, saysTimer = null, pace = "slow", lastMove = null;
 function stopSays(){ saysOn = false; clearTimeout(saysTimer); $("saysPlay").textContent = "Start ▶"; $("saysPlay").classList.remove("stop"); }
+/* 🚀 Rocket: two moves in a row, in order. */
+function saysIntro(){
+  say(rocketOn("says") ? "Rocket! Two moves in a row! Do the first one, then the second one. But only if Rootha says. Tap start."
+    : "Rootha says, let's play! Do what Rootha says. But if Rootha doesn't say it, don't move! Tap start." + rocketInvite("says"));
+}
+ROCKET.says = { restart(){
+  stopSays(); $("saysCmd").innerHTML = '<span class="emo">🗣️</span><span>Listen to Rootha!</span>'; $("saysGotcha").textContent = ""; saysIntro();
+} };
 function saysRound(){
   if (!saysOn) return;
   let m; do { m = rnd(MOVES); } while (m === lastMove); lastMove = m;
+  const two = rocketOn("says"); let n; if (two){ do { n = rnd(MOVES); } while (n === m); lastMove = n; }
   const real = Math.random() < 0.7 - 0.05 * (gameLevel("says") - 1);
   $("saysGotcha").textContent = "";
-  $("saysCmd").innerHTML = `<span class="emo">${m[0]}</span><span>${real ? `Rootha says ${m[1]}!` : m[2]}</span>`;
+  const shown = two ? (real ? `Rootha says, first ${m[1]}, then ${n[1]}!` : `First ${m[1]}, then ${n[1]}!`) : real ? `Rootha says ${m[1]}!` : m[2];
+  $("saysCmd").innerHTML = `<span class="emo">${two ? `${m[0]} ➡️ ${n[0]}` : m[0]}</span><span>${shown}</span>`;
   const f = $("saysFace"); f.classList.remove("talk"); void f.offsetWidth; f.classList.add("talk");
-  say(real ? `Rootha says, ${m[1]}!` : m[2], () => {
+  say(two ? shown : real ? `Rootha says, ${m[1]}!` : m[2], () => {
     if (!saysOn) return;
-    const wait = (pace === "slow" ? 3200 : 1900) * (1 - 0.06 * (gameLevel("says") - 1));
+    const wait = (pace === "slow" ? 3200 : 1900) * (1 - 0.06 * (gameLevel("says") - 1)) * (two ? 1.7 : 1);  // two moves take longer
     saysTimer = setTimeout(() => {
       if (!saysOn) return;
       if (!real){ $("saysGotcha").textContent = "😜 Rootha didn't say it!"; boop(); say("Gotcha! Rootha didn't say it! Did you move?", () => { if (saysOn) saysTimer = setTimeout(saysRound, 1600); }); }

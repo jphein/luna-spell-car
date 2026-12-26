@@ -13,6 +13,7 @@
   just starts a fresh chest, three chests finish the round, and there's no clock.
 - 🚀 Window Magic rocket: Rootha wishes for one card; fill a circle for each mana it needs, then cast it. Her saved
   mana is left alone. Also: Window Magic now shows her saved mana when it opens (the counters read 0).
+- 🚀 Rootha Says rocket: two moves in a row, in order.
 - 🚀 Rocket level (age 6): mini games get a rocket button that switches on a harder way to play, game by game. Rocket wins
   earn prizes on the Star Map (planet stamp, Galaxy colors, a rocket for creatures, shooting-star stamp, a diploma).
 - 💾 Restoring a backup now brings back her game levels too (they were saved but silently skipped).

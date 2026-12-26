@@ -291,6 +291,34 @@ async def rootha_says(pg, mode):
     await home(pg); assert await pg.evaluate("!saysOn"), "Rootha Says kept running"
 
 @test
+async def rootha_says_rocket(pg, mode):
+    # 🚀 Rocket: two moves in a row, in order.
+    keep = await pg.evaluate("JSON.stringify(stats.big || null)")
+    try:
+        await pg.evaluate("delete stats.big; window.__say = say; window.__said = []; say = (t, cb) => { __said.push(t); __say(t, cb); }; true")
+        await pg.click("[data-go=says]")
+        assert "tap the rocket" in await pg.evaluate("__said.at(-1)"), "intro doesn't invite her to the rocket"
+        await pg.click("#rocketBtn")
+        intro = await pg.evaluate("__said.at(-1)")
+        assert intro.startswith("Rocket!") and "Two moves" in intro, f"rocket intro doesn't say what to do: {intro}"
+        await pg.click("#saysPlay")
+        await pg.wait_for_function("__said.some(t => t.includes(', then ') && !t.startsWith('Rocket'))", timeout=8000)
+        spoken = await pg.evaluate("__said.find(t => t.includes(', then ') && !t.startsWith('Rocket'))")
+        moves = await pg.evaluate("t => MOVES.filter(m => t.includes(m[1])).sort((a, b) => t.indexOf(a[1]) - t.indexOf(b[1])).map(m => m[0])", spoken)
+        assert len(moves) == 2 and "irst " in spoken, f"not two moves in order: {spoken}"
+        assert await pg.locator("#saysCmd .emo").inner_text() == " ➡️ ".join(moves), "the pictures don't show the two moves in order"
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "two moves scroll sideways"
+        await pg.click("#rocketBtn")
+        assert await pg.evaluate("!saysOn") and await pg.inner_text("#saysPlay") == "Start ▶", "turning the rocket off didn't start the game afresh"
+        assert "➡️" not in await pg.inner_text("#saysCmd"), "the old two moves stayed on screen"
+        await pg.evaluate("__said.length = 0"); await pg.click("#saysPlay")
+        await pg.wait_for_function("document.querySelector('#saysCmd .emo').textContent !== '🗣️'", timeout=8000)
+        assert await pg.evaluate("__said.every(t => !t.includes(', then '))"), "two moves with the rocket off"
+    finally:
+        await pg.evaluate(f"(() => {{ say = window.__say || say; stats.big = {keep} || {{}}; store('luna_stats', stats); }})()")
+        await home(pg)
+
+@test
 async def story_time(pg, mode):
     if mode != "web": return
     await pg.click("[data-go=story]")
