@@ -773,6 +773,28 @@ async def faerie_pop_rocket(pg, mode):
         await home(pg)
 
 @test
+async def faerie_pop_color_marker(pg, mode):
+    # 🚀 The faerie emoji wears red in every hole, so her color must be on the faerie herself: a ring and a 🔵/🔴 badge.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify(stats)")
+    read = """(() => { popStop(); pop.on = true; for (let n = 0; n < 6; n++) popShow();
+        const out = Object.keys(pop.up).map(i => { const m = $('popGrid').children[i].querySelector('.popwho [data-c]');
+          return { want: pop.up[i].color, got: m && m.dataset.c, badge: m ? m.querySelector('i').textContent : '', ring: m ? getComputedStyle(m).borderTopColor : '',
+                   w: m ? m.offsetWidth / $('popGrid').children[i].offsetWidth : 0 }; });
+        popStop(); return out; })()"""
+    try:
+        await pg.evaluate("stats.big = {pop: true}; go('pop', true)")
+        ring = {"U": "rgb(21, 101, 192)", "R": "rgb(198, 47, 18)"}; badge = {"U": "🔵", "R": "🔴"}
+        for f in await pg.evaluate(read):
+            assert f["got"] == f["want"] and f["badge"] == badge[f["want"]] and f["ring"] == ring[f["want"]], f"faerie's color isn't marked: {f}"
+            assert f["w"] > 0.7, f"marker too small: {f}"
+        await pg.evaluate("stats.big = {}; go('pop', true)")
+        assert all(f["got"] is None for f in await pg.evaluate(read)), "rocket off shows a color marker"
+    finally:
+        await pg.evaluate("k => { popStop(); Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, JSON.parse(k)); store('luna_stats', stats); }", keep)
+        await home(pg)
+
+@test
 async def magic_fog(pg, mode):
     s0 = await pg.evaluate("stars")
     await pg.click("[data-go=fog]")
