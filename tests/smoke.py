@@ -57,6 +57,55 @@ async def window_magic(pg, mode):
     await pg.click("#celOk"); await home(pg)
 
 @test
+async def window_magic_rocket(pg, mode):
+    # 🚀: Rootha wishes for one card. Fill the circles with exactly its mana, then cast it.
+    keep = await pg.evaluate("({ xp, stars, pool: { ...pool }, stats: JSON.stringify(stats), owned: JSON.stringify(owned), week: JSON.stringify(week), cast: JSON.stringify(cast) })")
+    counts = "[+document.getElementById('blueCount').textContent, +document.getElementById('redCount').textContent]"
+    try:
+        await pg.evaluate("delete stats.big; pool.U = 3; pool.R = 1; window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); }; true")
+        await pg.click("[data-go=window]")
+        assert "tap the rocket" in await pg.evaluate("__said.at(-1)"), "no rocket invite"
+        assert await pg.evaluate(counts) == [3, 1], "saved mana not shown on opening"
+        await pg.click("#rocketBtn")
+        line = await pg.evaluate("__said.at(-1)")
+        assert line.startswith("Rocket!") and "tap the rocket" not in line, f"rocket prompt: {line!r}"
+        assert await pg.evaluate(counts) == [0, 0], "the wish should start empty"
+        assert not await pg.is_visible("#shelf"), "shelf shows during a wish"
+        assert await pg.locator("#wishBox .mini").count() == 1
+        # a card with blue, red and any-color mana
+        await pg.evaluate("wish = { name: 'Prismari Command', U: 0, R: 0 }; renderShelf()")
+        c = await pg.evaluate("(c => ({ u: c.u, r: c.r, g: c.g, total: total(c) }))(wishCard())")
+        assert await pg.locator("#wishBox .slot").count() == c["total"], "one circle per mana"
+        card = pg.locator("#wishBox .mini")
+        await card.click(force=True)
+        assert not await pg.is_visible("#celebrate") and "needs" in await pg.evaluate("__said.at(-1)"), "cast before the circles were full"
+        for _ in range(c["total"] - c["r"]): await pg.click("#addBlue")
+        await pg.click("#addBlue")  # no room: the rest has to be red
+        assert await pg.evaluate("[wish.U, wish.R]") == [c["total"] - c["r"], 0], "too much mana was taken, or some was lost"
+        assert "try again" in (await pg.evaluate("__said.at(-1)")).lower()
+        for _ in range(c["r"]): await pg.click("#addRed")
+        assert await pg.locator("#wishBox .slot.full").count() == c["total"]
+        assert await pg.locator("#wishBox .mini.ready").count() == 1, "the full wish card doesn't glow"
+        w0 = await pg.evaluate("(stats.rocket || {}).window || 0")
+        await card.click(force=True)
+        assert await pg.is_visible("#celebrate"), "no celebration after cast"
+        assert await pg.evaluate("stats.rocket.window") == w0 + 1, "no rocket win"
+        assert await pg.evaluate("wish.name !== 'Prismari Command' && wish.U + wish.R === 0"), "no new wish"
+        await dismiss(pg)
+        await pg.click("#addPurple"); await pg.click("#resetPool")
+        assert await pg.evaluate("wish.U + wish.R") == 0
+        assert await pg.evaluate("[pool.U, pool.R]") == [3, 1], "the wish used up her saved mana"
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        await pg.click("#rocketBtn")
+        assert await pg.evaluate(counts) == [3, 1] and await pg.is_visible("#shelf"), "rocket off should be as before"
+        assert await pg.locator("#wishBox .mini").count() == 0
+    finally:
+        await pg.evaluate("""k => { say = window.__say || say; xp = k.xp; stars = k.stars; pool.U = k.pool.U; pool.R = k.pool.R; stats = JSON.parse(k.stats); owned = JSON.parse(k.owned); week = JSON.parse(k.week);
+          Object.keys(cast).forEach(n => delete cast[n]); Object.assign(cast, JSON.parse(k.cast));
+          [['luna_xp', xp], ['luna_stars', stars], ['luna_stats', stats], ['luna_owned', owned], ['luna_week', week], ['luna_cast', cast]].forEach(([n, v]) => store(n, v)); renderPool(); renderStars(); }""", keep)
+        await home(pg)
+
+@test
 async def make_creature_with_drawing(pg, mode):
     n0 = await pg.evaluate("pets.length")
     await pg.click("[data-go=maker]"); await pg.click("#kindRow .pick >> nth=1"); await pg.click("[data-st=p][data-d='1']")
