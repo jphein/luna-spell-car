@@ -28,7 +28,10 @@ a = a[2:]
 if a == ["get-state"]: done("device\n") if S["online"] else done("error: device not found\n", 1)
 cmd = " ".join(a[1:]).replace("-T ", "", 1) if a[0] == "shell" else " ".join(a[1:])
 TILES = [("Window Magic", 0, 300), ("Treasure Catch", 0, 900), ("My Spellbook", 1, 600)]
-if "screencap" in cmd: done("\x89PNG fake " + S["front"] + " " + S["screen"])
+if "screencap" in cmd:
+    S["caps"] += 1
+    if S["caps"] == S["steal_shot"]: S["front"] = "com.android.chrome"
+    done("\x89PNG fake " + S["front"] + " " + S["screen"])
 if "pm install" in cmd or "package install" in cmd:
     n = int(re.search(r"-S (\d+)", cmd).group(1)); assert len(sys.stdin.buffer.read()) == n
     if S["install"] == "ok": S["installed"] = True; done("Success\n")
@@ -84,6 +87,7 @@ for c in [c.strip() for c in cmd.split(";") if c.strip()]:
         else: n.append(("android.widget.TextView", S["screen"], 100))
         out.append("<?xml version='1.0' encoding='UTF-8'?><hierarchy rotation=\"0\">" + "".join(
             '<node text="%s" content-desc="" class="%s" package="%s" bounds="[100,%d][500,%d]"/>' % (t, k, S["front"], y - 40, y + 40) for k, t, y in n) + "</hierarchy>")
+    elif c.startswith("echo"): out.append(c[5:])
     elif c.startswith("logcat"): out.append("\n".join(S["log"]))
     elif c.startswith(("sleep", "rm ", "cat ", "input keyevent")): pass
     else: sys.stderr.write("fake adb: unknown: " + c + "\n"); done(rc=99)
@@ -92,7 +96,7 @@ done("\n".join(out) + "\n")
 
 START = dict(online=True, install="ok", installed=False, fold=3, override=None, awake=True, locked=False, front="com.sec.launcher",
              screen="home", scroll=0, modal=False, pid=0, crash_on=None, crash="", crash_pid=100, steal_on=None, opens={}, missing=[],
-             blank_dumps=1, log=[])
+             blank_dumps=1, log=[], caps=0, steal_shot=0)
 FATAL = ("12-26 18:00:05.000  100  100 E AndroidRuntime: FATAL EXCEPTION: main\n"
          "12-26 18:00:05.000  100  100 E AndroidRuntime: Process: com.jphein.lunaspellcar, PID: 100")
 ANR = "12-26 18:00:05.000  900  950 E ActivityManager: ANR in com.jphein.lunaspellcar (com.jphein.lunaspellcar/.MainActivity)"
@@ -119,7 +123,7 @@ CASES = {
     "good": {}, "fatal": dict(crash_on="Treasure Catch", crash=FATAL, crash_pid=0), "anr": dict(crash_on="Treasure Catch", crash=ANR),
     "js": dict(crash_on="Treasure Catch", crash=JS), "died": dict(crash_on="Treasure Catch", crash="", crash_pid=0),
     "sig": dict(install="INSTALL_FAILED_UPDATE_INCOMPATIBLE: signatures do not match"), "offline": dict(online=False),
-    "busy": dict(front="com.android.chrome"), "steal": dict(steal_on="Treasure Catch"), "locked": dict(locked=True),
+    "busy": dict(front="com.android.chrome"), "steal": dict(steal_on="Treasure Catch"), "locked": dict(locked=True), "steal_shot": dict(steal_shot=2),
     "folded": dict(fold=0, awake=False), "missing": dict(missing=["My Spellbook"]), "wrong": dict(opens={"Window Magic": "Star Map"}),
     "folded_fatal": dict(fold=0, awake=False, crash_on="Window Magic", crash=FATAL, crash_pid=0),
 }
@@ -169,6 +173,9 @@ class DeviceSmoke(unittest.TestCase):
         self.assertNotIn("private message", r.all)
         self.assertEqual(r.state["front"], "com.android.chrome")  # and it stopped touching the phone
 
+    def test_app_that_jumps_in_during_the_capture_is_not_kept(self):
+        r = self.fails("steal_shot", "not kept", rc=3); self.assertEqual(list(r.shots), ["00-home"])
+
     def test_locked_phone(self): self.fails("locked", "unlock", rc=3)
 
     def test_folded_phone_is_opened_and_put_back(self):
@@ -178,4 +185,4 @@ class DeviceSmoke(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    unittest.main(warnings="ignore")
