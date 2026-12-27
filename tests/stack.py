@@ -60,7 +60,17 @@ class FakeAzure(BaseHTTPRequestHandler):
         if "/images/generations" in self.path:
             return self.send(200, {"data": [{"b64_json": base64.b64encode(png()).decode()}]})
         self.send(404, {"error": "nope"})
+    broken = {}   # tests: {"models"|"voices"|"veo": status} makes that free health probe fail
+    def probe(self, name, header, body):
+        if self.headers.get(header) != KEY: return self.send(401, {"error": "key"})
+        if name in FakeAzure.broken: return self.send(FakeAzure.broken[name], {"error": "provider says no, detail-that-must-not-leak"})
+        return self.send(200, body)
     def do_GET(self):
+        if "/openai/models" in self.path or "/voices/list" in self.path or "/v1beta/models/" in self.path:
+            FakeAzure.seen.append((self.path, b""))
+            if "/openai/models" in self.path: return self.probe("models", "api-key", {"data": []})
+            if "/voices/list" in self.path: return self.probe("voices", "Ocp-Apim-Subscription-Key", [])
+            return self.probe("veo", "x-goog-api-key", {"name": "models/veo"})
         if self.headers.get("x-goog-api-key") != KEY: return self.send(401, {"error": {"code": 401}})
         if "/operations/" in self.path:
             op = self.path.rsplit("/", 1)[1]; FakeAzure.polls[op] = FakeAzure.polls.get(op, 0) + 1

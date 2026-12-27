@@ -404,19 +404,11 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .nt-turnbtns button.alt{background:var(--chip);color:var(--ink)}
 /* magic movies */
 .vmedia{position:relative;width:100%;border-radius:20px;overflow:hidden;background:#1E1033;aspect-ratio:16/9}
-.vmedia img,.vmedia video{width:100%;height:100%;object-fit:cover;display:block}
+.vmedia img,.vmedia video,.vmedia canvas{width:100%;height:100%;object-fit:cover;display:block}
 .vmedia .snd{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:20px}
 .vmedia .brew{position:absolute;inset:0;display:grid;place-items:center;background:rgba(43,22,80,.6);color:#fff;font-size:19px;font-weight:700;text-align:center;padding:12px}
-/* a magic movie made on the tablet: the picture comes alive when the server can't make a real one */
+/* a magic movie made on the tablet (playAlive in web/magic.js) */
 .magicmovie{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;padding:0;border:0;background:none}
-.magicmovie img.mmback{position:absolute;inset:0;filter:blur(14px) brightness(.8);transform:scale(1.15)}
-.magicmovie img.mmpic{position:absolute;inset:0;object-fit:contain;animation:mmzoom var(--mm) ease-in-out both}
-.mmsway{position:absolute;inset:0;transform-origin:50% 90%;animation:mmsway calc(var(--mm) / 4) ease-in-out 4}
-.mmspark{position:absolute;pointer-events:none;opacity:0;animation:mmtwinkle 1.7s ease-in-out infinite}
-@keyframes mmzoom{to{transform:scale(1.2)}}
-@keyframes mmsway{25%{transform:translateY(-4%) rotate(-3deg)}50%{transform:translateY(0) scale(1.04)}75%{transform:translateY(-2%) rotate(3deg)}}
-@keyframes mmtwinkle{0%{opacity:0;transform:translateY(10px) scale(.4)}50%{opacity:1;transform:translateY(-6px) scale(1.1) rotate(45deg)}100%{opacity:0;transform:translateY(-26px) scale(.4) rotate(90deg)}}
-@media (prefers-reduced-motion:reduce){.mmsway{animation-duration:calc(var(--mm) / 2);animation-iteration-count:2}.mmspark{animation-duration:3.6s}}
 .celmedia{margin-bottom:4px}
 .bk .mv{position:absolute;bottom:26%;right:6px;background:rgba(0,0,0,.5);color:#fff;font-size:13px;border-radius:99px;padding:2px 7px}
 /* levels, shop, secrets */
@@ -696,7 +688,7 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
     </div>
     <div class="games">
       <button class="game-btn" data-go="window"><div class="ico" data-ico="window"></div><b>Window Magic</b><span>Spot colors outside</span></button>
-      <button class="game-btn hidden" data-go="story" id="storyTile"><div class="ico" data-ico="story"></div><b>Story Time</b><span>Stories with your creatures</span></button>
+      <button class="game-btn" data-go="story" id="storyTile"><div class="ico" data-ico="story"></div><b>Story Time</b><span>Stories with your creatures</span></button>
       <button class="game-btn" data-go="studio"><div class="ico" data-ico="studio"></div><b>Art Studio</b><span>Paint anything!</span></button>
       <button class="game-btn" data-go="maker"><div class="ico" data-ico="maker"></div><b>Make a Creature</b><span>Unicorns, kitties, and more</span></button>
       <button class="game-btn" data-go="echo"><div class="ico" data-ico="echo"></div><b>Spell Echo</b><span>Copy the magic colors</span></button>
@@ -720,7 +712,7 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
       <summary>For grown-ups</summary>
       <p><b>Window Magic:</b> Luna taps blue or red when she spots that color outside; purple gives one of each (blue + red = purple, like her deck). Cards she can afford glow; colored symbols need that color, gray numbers take any color, just like the real game.</p>
       <p><b>Make a Creature:</b> she designs her own creature card. Stronger creatures cost more. Saved creatures appear in Window Magic, Count the Mana, and Who Wins.</p>
-      <p><b>Story Time</b> asks Claude to write a short, gentle story starring the creatures she picks, then reads it aloud (it uses your Claude account, so it asks permission the first time). <b>Memory Match</b> is a flip-and-find pairs game. In <b>My Spellbook</b>, tap one of her creatures to edit it, and use <b>Print my creatures</b> to get a real-card-size PDF to cut out and sleeve.</p>
+      <p><b>Story Time</b> tells a short, gentle story about the creatures she picks and reads it aloud. On the tablet the stories are built in; on claude.ai it asks Claude for a new one (it uses your Claude account, so it asks permission the first time). <b>Memory Match</b> is a flip-and-find pairs game. In <b>My Spellbook</b>, tap one of her creatures to edit it, and use <b>Print my creatures</b> to get a real-card-size PDF to cut out and sleeve.</p>
       <p><b>Rootha Says:</b> Simon Says, read aloud, no screen needed. You're the judge: if she moves when Rootha didn't say it, gotcha! Every correct answer earns a star, and every 10 stars earns a sticker in My Spellbook. Tap any question to hear it again. Everything is saved on this device only.</p>
       <p><b>Spell Words:</b> first reading. She sees a picture, hears the word, and taps letter tiles to spell it. At level 1 faint letters show which to tap; later levels hide them (two misses bring back a hint) and use longer words.</p>
       <p><b>Mana Bubbles:</b> pop bubbles to pay a card's cost; colored slots need that color, gray slots take any. <b>Treasure Catch:</b> slide a basket to catch Goldspan Dragon's falling coins and gems (30 seconds, nothing to lose). <b>Game Night</b> is a life counter (20 or 40 life, 2–4 players) with dice, a coin, and "who goes first." In Make a Creature she can <b>draw her own picture</b>, and <b>Art Studio</b> is free painting with a saved gallery. With a <b>Spell Car server</b> (below), the tablet app also gets Story Time, AI creature pictures, and natural neural voices from your Azure account. <b>Magic movies</b> (Google Veo, via the same server) let her cards and creatures move: tap a card in My Spellbook, or use "Make all deck cards move" below; each clip is made once, shared by all your devices, and plays offline. <b>Magic School</b> turns the printed Spellbook into twelve spoken, tappable lessons (zones, card parts, mana, the turn, combat, prowess and magecraft, Treasure, Rootha's Elemental trick, and a full practice turn), ending in a printable diploma. The <b>Star Map</b> holds twelve harder treasures (long streaks, high scores, collecting every card) that light up a dragon constellation. <b>Levels</b> come from every star she has ever earned, so spending stars in the <b>Star Shop</b> never lowers her level or stickers. There are nine hidden <b>secrets</b>; the ❓ tiles in My Spellbook give hints, and finding them all opens the hidden Secret Garden colors. <b>Backup</b> in My Spellbook moves her creatures and stars between the tablet and the web version.</p>
@@ -769,8 +761,8 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
       <div class="preview-wrap"><div id="petPreview"></div></div>
       <div class="controls">
         <div class="ctrl"><h3>1. Pick a creature</h3><div class="pickrow" id="kindRow"></div></div>
-        <div class="ctrl"><h3>2. Picture</h3><div class="pickrow"><button class="pick txt" id="artMagic"><span style="font-size:24px">✨</span>Magic picture</button><button class="pick txt" id="artDraw"><span style="font-size:24px">🖍️</span>Draw it myself</button><button class="pick txt hidden" id="artAI"><span style="font-size:24px">🪄</span>AI picture</button><button class="pick txt hidden" id="artRemix"><span style="font-size:24px">🌟</span>Make my drawing magic</button><button class="pick txt hidden" id="artUndo"><span style="font-size:24px">↩️</span>My drawing</button></div>
-          <div class="wordbox hidden" id="wordBox"><div class="wb-h">✨ Magic words for the AI picture <small>pick up to 3</small></div><div class="pickrow" id="wordRow"></div>
+        <div class="ctrl"><h3>2. Picture</h3><div class="pickrow"><button class="pick txt" id="artMagic"><span style="font-size:24px">✨</span>Magic picture</button><button class="pick txt" id="artDraw"><span style="font-size:24px">🖍️</span>Draw it myself</button><button class="pick txt" id="artAI"><span style="font-size:24px">🪄</span>Paint it for me</button><button class="pick txt hidden" id="artRemix"><span style="font-size:24px">🌟</span>Make my drawing magic</button><button class="pick txt hidden" id="artUndo"><span style="font-size:24px">↩️</span>My drawing</button></div>
+          <div class="wordbox" id="wordBox"><div class="wb-h">✨ Magic words for the painting <small>pick up to 3</small></div><div class="pickrow" id="wordRow"></div>
           <div class="wb-h">🌍 Where is it?</div><div class="pickrow" id="sceneRow"></div></div></div>
         <div class="ctrl"><h3>3. Pick a color</h3><div class="pickrow" id="colorRow"></div></div>
         <div class="ctrl"><h3>4. How strong?</h3>
@@ -1032,7 +1024,7 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
 </div>
 <div class="pmodal hidden" id="petModal" role="dialog" aria-modal="true">
   <div class="box"><div id="pmCard"></div>
-    <div class="rowbtns"><button id="pmMovie">🎬 Magic movie</button><button id="pmEdit">✏️ Edit</button><button id="pmStory" class="hidden">📖 Story</button><button id="pmSay">🔊</button></div>
+    <div class="rowbtns"><button id="pmMovie">🎬 Magic movie</button><button id="pmEdit">✏️ Edit</button><button id="pmStory">📖 Story</button><button id="pmSay">🔊</button></div>
     <div class="rowbtns"><button id="pmDel" class="danger">Remove</button><button id="pmClose">Close</button></div>
   </div>
 </div>
@@ -1070,7 +1062,7 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
 
 <!--SHIM-->
 <script>
-const CARDS = __CARDS__;
+const CARDS = __CARDS__, PACK = __PACK__;
 
 /* ---------- generated icons ----------
    Home tiles get enamel-badge icons drawn here instead of emoji: a gem in the game's two colors, a sunburst and
@@ -1479,15 +1471,19 @@ function petImg(p){
   if (imgCache[key]) return imgCache[key];
   return (imgCache[key] = petArt(p).toDataURL("image/jpeg", 0.85));
 }
-function petArt(p){
-  const key = p.kind + p.color + (p.acc || "none") + bgOf(p);
+const EMOJI = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+function emoAt(x, e, px, ex, ey, rot = 0){ x.save(); x.translate(ex, ey); x.rotate(rot); x.fillStyle = "#000"; x.font = `${px}px ${EMOJI}`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(e, 0, 0); x.restore(); }
+function newCanvas(w, h){ const cv = document.createElement("canvas"); cv.width = w; cv.height = h; return cv; }
+/* layer: "bg" is only the scene, "body" only the creature (see-through behind), nothing means the whole picture */
+function petArt(p, layer = ""){
+  const key = layer + p.kind + p.color + (p.acc || "none") + bgOf(p);
   if (artCache[key]) return artCache[key];
   const cv = document.createElement("canvas"); cv.width = 480; cv.height = 360; const x = cv.getContext("2d");
   const [c1, c2] = COLORS[p.color].grad, bg = bgOf(p);
-  let seed = key.split("").reduce((a, ch) => a + ch.charCodeAt(0), 7);
+  let seed = key.slice(layer.length).split("").reduce((a, ch) => a + ch.charCodeAt(0), 7);
   const r = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-  const EMOJI = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
-  const emo = (e, px, ex, ey) => { x.save(); x.font = `${px}px ${EMOJI}`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(e, ex, ey); x.restore(); };
+  const emo = (e, px, ex, ey) => emoAt(x, e, px, ex, ey);
+  if (layer !== "body"){
   if (bg){
     const sky = { castle: ["#BFE3FF", "#EADCFF"], beach: ["#8FD3FF", "#E6F6FF"], space: ["#090726", "#2A1F66"], meadow: ["#B7E4FF", "#F2FAFF"] }[bg];
     const g = x.createLinearGradient(0, 0, 0, 360); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]); x.fillStyle = g; x.fillRect(0, 0, 480, 360);
@@ -1508,6 +1504,8 @@ function petArt(p){
     x.quadraticCurveTo(sx, sy, sx - s, sy); x.quadraticCurveTo(sx, sy, sx, sy - s); x.fill();
   }
   x.fillStyle = "rgba(255,255,255,.35)"; x.beginPath(); x.ellipse(240, 316, 150, 26, 0, 0, Math.PI * 2); x.fill();
+  }
+  if (layer === "bg") return (artCache[key] = cv);
   x.fillStyle = "#000"; x.font = "210px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
   x.fillText(KINDS.find(k => k.id === p.kind).emo, 240, 185);
   if (KINDS.find(k => k.id === p.kind).wings) drawWing(x);
@@ -2128,7 +2126,7 @@ function renderBook(){
     const times = cast[c.name] || 0; if (times) n++;
     const d = document.createElement("button"); d.className = "bk" + (times ? "" : " locked");
     d.innerHTML = `<img src="${c.img}" alt="">${times ? `<span class="times">×${times}</span>` : ""}<div class="nm">${times ? c.name : "???"}</div>`;
-    if (times && clipKeys.has(clipKeyFor(c))) d.insertAdjacentHTML("beforeend", '<span class="mv">🎬</span>');
+    if (times && canMove(clipKeyFor(c))) d.insertAdjacentHTML("beforeend", '<span class="mv">🎬</span>');
     d.onclick = () => times ? openViewer(c) : say("Cast this card in Window Magic to unlock it!");
     cb.appendChild(d);
   });
@@ -2162,7 +2160,6 @@ window.__back = () => {
   if (!window.claude || !window.claude.use) return;
   try { sampleCap = await window.claude.use("sample"); } catch (e) {}
   try { downloadsCap = await window.claude.use("downloads"); } catch (e) {}
-  updateStoryAvail();
   if (current === "book") renderBook();
 })();
 
@@ -2198,6 +2195,7 @@ const PLACES = [
   { id: "sea", emo: "🌊", label: "Under the sea", text: "a shimmering kingdom under the sea" },
   { id: "school", emo: "🏫", label: "Magic school", text: "Strixhaven, a school for young wizards" },
   { id: "car", emo: "🚗", label: "Car trip", text: "a family car trip where magic happens outside the window" },
+  { id: "plane", emo: "✈️", label: "Airplane", text: "an airplane high above the clouds", local: true },  // the server doesn't know this one
 ];
 let storyWho = [], storyWhere = "castle", storyCtl = null, stories = load("luna_stories", []), readIdx = -1, reading = false;
 function whoOptions(){
@@ -2283,10 +2281,16 @@ $("storyRead").onclick = readStory;
 $("storyStop").onclick = () => { stopStory(); };
 $("storyNew").onclick = () => { stopStory(); $("storyBox").classList.add("hidden"); $("storyPick").classList.remove("hidden"); scrollTo({ top: 0, behavior: "smooth" }); say("Pick who's in the next story!"); };
 $("storyGo").onclick = async () => {
-  if (!sampleCap && !(cloudCaps && cloudCaps.story)) return;
   stopStory();
   const opts = whoOptions(), chosen = storyWho.map(k => opts.find(o => o.key === k)).filter(Boolean);
   const place = PLACES.find(p => p.id === storyWhere);
+  const finish = p => {
+    $("storyPick").classList.add("hidden"); showStory(p.title, p.body);
+    stories.unshift({ title: p.title, body: p.body, place: storyWhere, who: chosen.map(c => c.name).join(" & "), at: Date.now(), ...(p.plot ? { plot: p.plot } : {}) });
+    stories = stories.slice(0, 20); store("luna_stories", stories); renderStoryList();
+    addStar(); readStory();
+  };
+  if (!sampleCap && (!serverCan("story") || place.local)) return finish(packStory(chosen, opts));
   const prompt = `Write a short story for Luna, a young girl who loves sparkles, spells, the color purple, horses, unicorns, and fairies. It will be read aloud to her in the car.
 Characters: ${chosen.map(c => c.desc).join("; and ")}. Luna is in the story too, as a young apprentice wizard.
 Setting: ${place.text}.
@@ -2295,7 +2299,7 @@ Format: the first line is only the title (no quotes, no "Title:"). Then the stor
   $("storyPick").classList.add("hidden"); $("storyBox").classList.remove("hidden"); $("storyTitle").textContent = "";
   $("storyText").innerHTML = `<div class="thinking"><i>✦</i> Rootha is writing your story…</div>`; $("storyBtns").classList.add("hidden");
   say("Rootha is writing your story. Get cozy!");
-  storyCtl = new AbortController(); let started = false;
+  const ctl = storyCtl = new AbortController(); let started = false;
   try {
     let text;
     if (sampleCap){
@@ -2303,25 +2307,15 @@ Format: the first line is only the title (no quotes, no "Title:"). Then the stor
         if (!text.trim()) return; started = true; const p = parseStory(text); showStory(p.title, p.body, true);
       }}));
     } else {
-      try { ({ text } = await (await cloudFetch("/story", { characters: chosen.map(c => c.desc), place: storyWhere }, storyCtl.signal)).json()); }
-      catch (e) { throw { code: e && e.name === "AbortError" ? "cancelled" : e && e.status === 429 ? "rate_limited" : "upstream_error" }; }
+      ({ text } = await askServer("/story", { characters: chosen.map(c => c.desc), place: storyWhere }, 30000, ctl.signal));
     }
     storyCtl = null;
     const p = parseStory(text); if (!p.body) throw { code: "empty_completion" };
-    showStory(p.title, p.body);
-    stories.unshift({ title: p.title, body: p.body, place: storyWhere, who: chosen.map(c => c.name).join(" & "), at: Date.now() });
-    stories = stories.slice(0, 20); store("luna_stories", stories); renderStoryList();
-    addStar(); readStory();
+    finish(p);
   } catch (e) {
-    storyCtl = null;
-    const code = e && e.code;
-    if (code === "cancelled") return;
-    const msg = code === "not_granted" ? "Story Time needs a grown-up to say yes to asking Claude. Tap New story to try again."
-      : code === "rate_limited" || code === "queue_overflow" ? "Rootha needs a little rest. Try again in a minute!"
-      : "The story got lost on the way. Tap New story to try again.";
-    $("storyText").innerHTML = ""; $("storyTitle").textContent = "Oops!";
-    const pEl = document.createElement("p"); pEl.textContent = msg; $("storyText").appendChild(pEl);
-    $("storyBtns").classList.remove("hidden"); say(msg);
+    if (ctl.signal.aborted || (e && e.code === "cancelled")) return;  // she tapped away
+    storyCtl = null; if (!sampleCap) noteDown("story", e);
+    finish(packStory(chosen, opts));  // no answer from far away: Rootha tells one herself
   }
 };
 
@@ -2613,6 +2607,13 @@ $("artMagic").onclick = () => { delete draft.art; delete draft.artBy; renderMake
 
 /* ---------- SPELL CAR SERVER (Azure) ---------- */
 let cloud = load("luna_cloud", { url: "", token: "", voiceMode: "stories", voice: "en-US-AnaNeural" }), cloudCaps = null;
+/* A feature the server listed but couldn't do. The tablet makes that magic itself until the app is opened again. */
+const magicDown = {}, serverCan = k => !!(cloudCaps && cloudCaps[k]) && !magicDown[k];
+function noteDown(k, e){ if (!(e && e.status) || e.status >= 500 || e.status === 429) magicDown[k] = true; }
+async function askServer(path, body, ms = 60000, stop){  // gives up after ms, or when stop (her tapping away) says so
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms); if (stop) stop.addEventListener("abort", () => ctl.abort());
+  try { return await (await cloudFetch(path, body, ctl.signal)).json(); } finally { clearTimeout(t); }
+}
 if (!cloud.url && window.__SPELLCAR_DEFAULT && window.__SPELLCAR_DEFAULT.url){ cloud.url = window.__SPELLCAR_DEFAULT.url; cloud.token = window.__SPELLCAR_DEFAULT.token; }
 const cloudBase = () => (cloud.url || "").trim().replace(/\/+$/, "");
 async function cloudFetch(path, body, signal){
@@ -2626,29 +2627,24 @@ async function cloudFetch(path, body, signal){
     return r;
   } finally { clearTimeout(t); }
 }
-function updateStoryAvail(){
-  const ok = !!sampleCap || !!(cloudCaps && cloudCaps.story);
-  $("storyTile").classList.toggle("hidden", !ok); $("pmStory").classList.toggle("hidden", !ok); updateHomeGrid();
-}
 function refreshCloudUI(msg){
   if (msg !== undefined) $("cloudStatus").textContent = msg;
-  else if (cloudCaps){ const on = [["story", "stories"], ["image", "pictures"], ["tts", "voices"], ["video", "magic movies"]].filter(([k]) => cloudCaps[k]).map(x => x[1]);
-    $("cloudStatus").textContent = "✅ Connected: " + (on.join(", ") || "nothing enabled yet"); }
+  else if (cloudCaps){ const all = [["story", "stories"], ["image", "pictures"], ["tts", "voices"], ["video", "magic movies"]];
+    const on = all.filter(([k]) => cloudCaps[k]).map(x => x[1]), off = all.filter(([k]) => (cloudCaps.down || {})[k]).map(([k, n]) => `${n}: ${cloudCaps.down[k]}`);
+    $("cloudStatus").textContent = "✅ Connected: " + (on.join(", ") || "nothing enabled yet") + (off.length ? `. ⚠️ Not working right now: ${off.join("; ")}` : ""); }
   else if (!cloudBase()) $("cloudStatus").textContent = "Not set up";
-  $("artAI").classList.toggle("hidden", !(cloudCaps && cloudCaps.image));
   if (typeof draft !== "undefined" && draft) renderMagicWords();
   $("clipRow").classList.toggle("hidden", !(cloudCaps && cloudCaps.video));
   $("cloudVoiceRow").classList.toggle("hidden", !(cloudCaps && cloudCaps.tts));
   $("cloudVoiceSel").parentElement.classList.toggle("hidden", !(cloudCaps && cloudCaps.tts));
   document.querySelectorAll("[data-cv]").forEach(b => b.classList.toggle("on", b.dataset.cv === cloud.voiceMode));
   $("cloudVoiceSel").value = cloud.voice;
-  updateStoryAvail();
 }
 async function cloudConnect(quiet){
   cloudCaps = null;
   if (!cloudBase()){ refreshCloudUI(); return; }
   if (!quiet) refreshCloudUI("Connecting…");
-  try { cloudCaps = await (await cloudFetch("/health")).json(); if (!quiet){ videoDown = false; magicOnly.clear(); } refreshCloudUI(); if (!quiet) say("Connected to the Spell Car server!"); syncClips(); syncShorts(); }
+  try { cloudCaps = await (await cloudFetch("/health")).json(); if (!quiet){ videoDown = false; magicOnly.clear(); Object.keys(magicDown).forEach(k => delete magicDown[k]); } refreshCloudUI(); if (!quiet) say("Connected to the Spell Car server!"); syncClips(); syncShorts(); }
   catch (e) { refreshCloudUI(e && e.status === 401 ? "❌ The token doesn't match the server." : "❌ Can't reach the server. Check the address and that the tablet is online."); }
 }
 if (!window.claude){
@@ -2661,7 +2657,7 @@ if (!window.claude){
   refreshCloudUI(); if (cloudBase()) cloudConnect(true);
 }
 
-/* AI picture for Make a Creature */
+/* A painted picture for Make a Creature: from the server when there is one, or painted on the tablet */
 let aiBusy = false;
 function toCardArt(src){
   return new Promise((res, rej) => {
@@ -2695,29 +2691,26 @@ BGS.forEach(bg => {
   $("sceneRow").appendChild(b);
 });
 function renderMagicWords(){
-  const ai = !!(cloudCaps && cloudCaps.image), w = draft.words || [];
-  $("wordBox").classList.toggle("hidden", !ai);
+  const w = draft.words || [];
   document.querySelectorAll("#wordRow .pick").forEach(b => b.classList.toggle("on", w.includes(b.dataset.w)));
   document.querySelectorAll("#sceneRow .pick").forEach(b => b.classList.toggle("on", b.dataset.bg === (bgOf(draft) || "sparkle")));
-  $("artRemix").classList.toggle("hidden", !(cloudCaps && cloudCaps.remix && draft.art && (draft.artBy === "draw" || !draft.artBy)));
+  $("artRemix").classList.toggle("hidden", !(draft.art && (draft.artBy === "draw" || !draft.artBy || (draft.artOrig && !serverCan("remix")))));  // on the tablet: tap again for the next style
   $("artUndo").classList.toggle("hidden", !(draft.artOrig && draft.artBy === "remix"));
 }
-function remixError(e){
-  boop();
-  if (e && e.status === 501){ cloudCaps.remix = false; renderMaker(); renderStudio(); say("This magic paintbrush can't repaint drawings. Ask a grown-up!"); }
-  else say(e && e.status === 429 ? "The magic paintbrush needs a rest. Try again tomorrow!" : e && e.status === 422 ? "Let's try a different drawing!" : "The magic paint didn't work this time. Try again!");
-}
 $("artRemix").onclick = async () => {
-  if (aiBusy || !(cloudCaps && cloudCaps.remix) || !draft.art) return;
-  aiBusy = true; const wrap = document.querySelector(".preview-wrap"); wrap.classList.add("painting");
-  say("Rootha is turning your drawing into a magic picture. It takes a little while!");
+  if (aiBusy || !draft.art) return;
+  aiBusy = true; const wrap = document.querySelector(".preview-wrap"), mine = draft.artOrig || draft.art; wrap.classList.add("painting"); let got = null;
   try {
-    const { image } = await (await cloudFetch("/remix", { image: draft.art, subject: "creature", kind: draft.kind, color: draft.color,
-                                                         acc: draft.acc || "none", power: draft.power, words: draft.words || [] })).json();
-    draft.artOrig = draft.art; draft.art = await toCardArt(image); draft.artBy = "remix"; renderMaker(); chime(); burst(24);
-    say("Ta-da! Your drawing is magic now! Tap My drawing to see yours again.");
-  } catch (e) { remixError(e); }
-  finally { aiBusy = false; wrap.classList.remove("painting"); }
+    if (serverCan("remix")) try {
+      say("Rootha is turning your drawing into a magic picture. It takes a little while!");
+      const { image } = await askServer("/remix", { image: mine, subject: "creature", kind: draft.kind, color: draft.color,
+                                                           acc: draft.acc || "none", power: draft.power, words: draft.words || [] });
+      got = { img: await toCardArt(image) };
+    } catch (e) { noteDown("remix", e); }
+    got = got || await repaint(mine, 480);
+    draft.artOrig = mine; draft.art = got.img; draft.artBy = "remix"; renderMaker(); chime(); burst(24);
+    say(got.name ? `Ta-da! ${got.name}! Tap again for another kind of magic, or tap My drawing to see yours.` : "Ta-da! Your drawing is magic now! Tap My drawing to see yours again.");
+  } finally { aiBusy = false; wrap.classList.remove("painting"); }
 };
 $("artUndo").onclick = () => { if (!draft.artOrig) return; draft.art = draft.artOrig; delete draft.artOrig; draft.artBy = "draw"; renderMaker(); tick(4); say("Here's your drawing!"); };
 function shrinkImage(src, max){
@@ -2731,30 +2724,33 @@ function shrinkImage(src, max){
 }
 let paintMagicBusy = false;
 async function magicPainting(d){
-  if (paintMagicBusy || !(cloudCaps && cloudCaps.remix)) return;
-  paintMagicBusy = true; say("Rootha is making your painting magic. It takes a little while!");
+  if (paintMagicBusy) return;
+  paintMagicBusy = true; let img = null, name = "";
   const tile = document.querySelector(`[data-magic="${d.id}"]`); if (tile) tile.textContent = "⏳";
   try {
-    const src = await shrinkImage(d.img, 1024);
-    const { image } = await (await cloudFetch("/remix", { image: src, subject: "painting" })).json();
-    const nd = { id: "p" + Date.now().toString(36), img: await shrinkImage(image, 900), at: Date.now(), magic: d.id };
-    drawings.push(nd);
+    if (serverCan("remix")) try {
+      say("Rootha is making your painting magic. It takes a little while!");
+      img = await shrinkImage((await askServer("/remix", { image: await shrinkImage(d.img, 1024), subject: "painting" })).image, 900);
+    } catch (e) { noteDown("remix", e); }
+    if (!img) ({ img, name } = await repaint(d.img, 900));
+    drawings.push({ id: "p" + Date.now().toString(36), img, at: Date.now(), magic: d.id });
     if (!store("luna_drawings", drawings)){ drawings.pop(); boop(); say("Your gallery is too full. Ask a grown-up to remove a painting first."); return; }
     renderStudio(); burst(30); chime();
-    showCelebrate({ img: nd.img, title: "Your painting is magic!", sub: "Your first painting is still in your gallery too.", spoken: "Ta-da! Your painting is magic! And your first painting is still there too." });
-  } catch (e) { remixError(e); }
-  finally { paintMagicBusy = false; renderStudio(); }
+    showCelebrate({ img, title: "Your painting is magic!", sub: "Your first painting is still in your gallery too.", spoken: `Ta-da! ${name ? name + "!" : "Your painting is magic!"} And your first painting is still there too.` });
+  } finally { paintMagicBusy = false; renderStudio(); }
 }
 $("artAI").onclick = async () => {
-  if (aiBusy || !(cloudCaps && cloudCaps.image)) return;
-  aiBusy = true; const wrap = document.querySelector(".preview-wrap"); wrap.classList.add("painting");
-  say("Rootha is painting your creature with magic. This takes a little while!");
+  if (aiBusy) return;
+  aiBusy = true; const wrap = document.querySelector(".preview-wrap"); wrap.classList.add("painting"); let art = null;
   try {
-    const { image } = await (await cloudFetch("/image", { kind: draft.kind, color: draft.color, acc: draft.acc || "none", power: draft.power,
-                                                         words: draft.words || [], scene: bgOf(draft) || "sparkle" })).json();
-    draft.art = await toCardArt(image); draft.artBy = "ai"; renderMaker(); chime(); burst(20); say("Ta-da! Do you like it?");
-  } catch (e) {
-    boop(); say(e && e.status === 429 ? "The magic paintbrush needs a rest. Try again tomorrow!" : e && e.status === 422 ? "Let's try a different creature!" : "The magic paint didn't work this time. Try again!");
+    if (serverCan("image")) try {
+      say("Rootha is painting your creature with magic. This takes a little while!");
+      const { image } = await askServer("/image", { kind: draft.kind, color: draft.color, acc: draft.acc || "none", power: draft.power,
+                                                           words: draft.words || [], scene: bgOf(draft) || "sparkle" });
+      art = await toCardArt(image);
+    } catch (e) { noteDown("image", e); }
+    draft.art = art || paintMagic(draft).toDataURL("image/jpeg", 0.85); draft.artBy = "ai"; delete draft.artOrig; renderMaker(); chime(); burst(20);
+    say(art ? "Ta-da! Do you like it?" : "Ta-da! Do you like it? Tap again for a new one!");
   } finally { aiBusy = false; wrap.classList.remove("painting"); }
 };
 
@@ -2819,6 +2815,7 @@ function frame16x9(src){
 }
 async function clipURL(key){
   if (clipURLs.has(key)) return clipURLs.get(key);
+  if (key.startsWith("short:") && bundled(key.slice(6))) return SHORT_DIR + key.slice(6) + ".mp4";
   const blob = key.startsWith("short:") ? await shortsDB.get("v:" + key.slice(6)) : await clipDB.get(key); if (!blob) return null;
   const u = URL.createObjectURL(blob); clipURLs.set(key, u); return u;
 }
@@ -2847,7 +2844,7 @@ function nameForKey(key){
 }
 async function pollClips(){
   clipTimer = null;
-  const keys = Object.keys(clipJobs); if (!keys.length || !(cloudCaps && cloudCaps.video)) return;
+  const keys = Object.keys(clipJobs); if (!keys.length || !hasClips()) return;
   for (const key of keys){
     const job = clipJobs[key];
     try {
@@ -2859,7 +2856,7 @@ async function pollClips(){
         if (viewerCard && clipKeyFor(viewerCard) === key){ await renderViewer(); playClipIn($("vMedia"), key, viewerCard.img); }
       } else if (st.status === "failed"){
         delete clipJobs[key]; store("luna_clipjobs", clipJobs);
-        if (!useOurMovie(key) && !job.quiet) say(`Rootha's magic is ready for ${nameForKey(key)}! Open the picture and tap make it move.`);
+        if (!useOurMovie(key) && !job.quiet && !alive[key]) say(`Rootha's magic is ready for ${nameForKey(key)}! Open the picture and tap make it move.`);
       }
     } catch (e) {
       // A job we can't ask about may still finish, so only a 404 forgets it (the next sync finds a finished one).
@@ -2870,6 +2867,8 @@ async function pollClips(){
   }
   if (Object.keys(clipJobs).length) clipTimer = setTimeout(pollClips, clipPollMs);
 }
+// A server whose video service is down still hands out the movies it already made.
+const hasClips = () => !!(cloudCaps && (cloudCaps.video || (cloudCaps.down && cloudCaps.down.video)));
 function kickClips(){ if (!clipTimer && Object.keys(clipJobs).length) clipTimer = setTimeout(pollClips, Math.min(clipPollMs, 2000)); }
 async function makeClip(c, quiet, signal){
   const key = clipKeyFor(c), req = clipRequestFor(c);
@@ -2882,7 +2881,7 @@ async function makeClip(c, quiet, signal){
 }
 async function syncClips(){
   // Another device may already have made clips: fetch them without starting new (paid) jobs.
-  if (!(cloudCaps && cloudCaps.video)) return 0;
+  if (!hasClips()) return 0;
   let got = 0;
   for (const c of allCards()){
     const key = clipKeyFor(c), req = clipRequestFor(c);
@@ -2899,27 +2898,25 @@ async function syncClips(){
 let viewerCard = null;
 
 /* ---------- OUR OWN MAGIC MOVIE: for the car, and whenever the server can't make a real one ---------- */
-let videoDown = false, magicMs = 8000, magicGen = 0;   // videoDown: the video service failed, so no more paid tries this session
+let videoDown = false, magicMs = 9000, magicGen = 0;   // videoDown: the video service failed, so no more paid tries this session
 const magicOnly = new Set();                             // movies the server couldn't make: she gets ours instead
 const canServerMovie = () => !!(cloudCaps && cloudCaps.video) && !videoDown;
 function noteVideoFail(e){ if (!(e && e.status) || e.status >= 500) videoDown = true; }  // network, timeout or server trouble
 function playMagic(line){
   const c = viewerCard; if (!c) return;
-  const gen = ++magicGen, box = $("vMedia"), cols = ["#FFC94A", "#fff", "#FF8FD0", "#5AB0FF", "#A27BFF"];
-  const sparks = Array.from({ length: 16 }, (_, i) => `<svg class="mmspark" viewBox="0 0 24 24" width="${14 + i % 4 * 6}" height="${14 + i % 4 * 6}" style="left:${(i * 37 + 5) % 92}%;top:${(i * 53 + 9) % 84}%;animation-delay:${(i * .31 % 1.7).toFixed(2)}s"><path d="M12 0C13 9 15 11 24 12 15 13 13 15 12 24 11 15 9 13 0 12 9 11 11 9 12 0z" fill="${cols[i % cols.length]}"/></svg>`).join("");
-  box.innerHTML = `<button class="magicmovie" aria-label="Watch it again" style="--mm:${magicMs}ms"><img class="mmback" src="${c.img}" alt=""><span class="mmsway"><img class="mmpic" src="${c.img}" alt=""></span>${sparks}</button>`;
-  box.firstChild.onclick = () => playMagic();
+  const gen = ++magicGen, key = clipKeyFor(c), box = $("vMedia"); wake(key);
+  box.innerHTML = '<button class="magicmovie" aria-label="Watch it again"></button>'; box.firstChild.onclick = () => playMagic();
   $("vPlay").classList.add("hidden"); $("vMake").classList.add("hidden"); $("vNote").textContent = "";
-  tone([784, 988, 1319, 1568], 0.2, "sine", 0.16, 0.12);
-  setTimeout(() => { if (gen === magicGen) tone([1319, 1568, 2093], 0.2, "sine", 0.12, 0.08); }, magicMs / 2);
-  setTimeout(() => { if (gen !== magicGen) return; $("vPlay").classList.remove("hidden"); $("vNote").textContent = "Tap to watch it again."; }, magicMs);
+  playAlive(box.firstChild, c);
+  box.querySelector("canvas").addEventListener("ended", () => { if (gen !== magicGen) return;
+    $("vPlay").classList.remove("hidden"); $("vMake").classList.toggle("hidden", !canServerMovie() || magicOnly.has(key) || !!clipJobs[key]); $("vNote").textContent = "Tap to watch it again."; });
   say(line || `${c.say.charAt(0).toUpperCase() + c.say.slice(1)} is moving! Rootha's magic!`);
 }
 // The server gave up on this movie: if she's looking at that picture, play ours. True when it did (or already had).
 function useOurMovie(key){
   const seen = magicOnly.has(key); magicOnly.add(key);
   if (!viewerCard || clipKeyFor(viewerCard) !== key) return false;
-  if (!seen){ renderViewer(); playMagic(); }
+  if (!seen && !$("vMedia").querySelector("canvas")){ renderViewer(); playMagic(); }
   return true;
 }
 async function renderViewer(){
@@ -2938,12 +2935,13 @@ function openViewer(c, play){
   const key = clipKeyFor(c), server = canServerMovie() && !magicOnly.has(key);
   if (clipKeys.has(key)){ playClipIn($("vMedia"), key, c.img); say(`${c.say}!`); }
   else if (clipJobs[key] && server) say("The magic movie is still being made.");
+  else if (alive[key]) playMagic(`${c.say}!`);
   else if (play && !server) playMagic();
   else say(`Want to see ${c.say} move? Tap make it move!`);
 }
 /* ---------- MOVIE NIGHT: every magic movie she has, back to back ---------- */
 const theater = { list: [], i: 0, gen: 0 };
-function theaterList(){ return CARDS.filter(c => cast[c.name]).concat(pets.map(petToCard), drawings.map(paintingCard)).filter(c => clipKeys.has(clipKeyFor(c))); }
+function theaterList(){ return CARDS.filter(c => cast[c.name]).concat(pets.map(petToCard), drawings.map(paintingCard)).filter(c => canMove(clipKeyFor(c))); }
 function theaterAt(i){
   const gen = ++theater.gen, box = $("thMedia"); theater.i = i;
   if (i >= theater.list.length){
@@ -2953,9 +2951,9 @@ function theaterAt(i){
   const c = theater.list[i]; $("thName").textContent = c.name; $("thNext").classList.remove("hidden");
   const next = () => { if (gen === theater.gen) setTimeout(() => { if (gen === theater.gen) theaterAt(i + 1); }, 700); };
   (c.short ? new Promise(r => say(`${c.say}!`, r)) : (say(`${c.say}!`), Promise.resolve()))
-  .then(() => gen === theater.gen ? playClipIn(box, clipKeyFor(c), c.img) : false).then(ok => {
+  .then(() => gen === theater.gen ? playMovie(box, c) : false).then(ok => {
     if (gen !== theater.gen) return;
-    const v = box.querySelector("video"); if (!ok || !v) return next();
+    const v = box.querySelector("video,canvas"); if (!ok || !v) return next();
     v.addEventListener("ended", next, { once: true }); v.addEventListener("error", next, { once: true });  // a broken clip never gets stuck
   });
 }
@@ -2966,19 +2964,15 @@ $("thStop").onclick = () => { closeTheater(); say("Okay!"); };
 $("vPlay").onclick = () => { const key = clipKeyFor(viewerCard); if (clipKeys.has(key)) playClipIn($("vMedia"), key, viewerCard.img); else playMagic(); };
 $("vClose").onclick = () => { magicGen++; $("viewer").classList.add("hidden"); $("vMedia").innerHTML = ""; viewerCard = null; };
 $("vMake").onclick = async () => {
-  const c = viewerCard, key = clipKeyFor(c); $("vMake").classList.add("hidden");
-  if (!canServerMovie() || magicOnly.has(key)) return playMagic();
-  say(`Rootha is making a magic movie of ${c.say}! It takes a few minutes. You can keep playing.`);
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);  // weak signal in the car: don't leave her waiting
-  try { await makeClip(c, false, ctl.signal); if (viewerCard === c) renderViewer(); }
-  catch (e) {
-    noteVideoFail(e); magicOnly.add(key);
-    if (viewerCard !== c) return;
-    renderViewer(); playMagic(e && e.status === 429 ? "We've made lots of movies today. Let's make more tomorrow! Here's some of Rootha's magic." : undefined);
-  } finally { clearTimeout(t); }
+  const c = viewerCard, key = clipKeyFor(c); playMagic();  // at once; a real clip from the server takes over when it's ready
+  if (!canServerMovie() || magicOnly.has(key)) return;
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
+  try { await makeClip(c, false, ctl.signal); }
+  catch (e) { noteVideoFail(e); magicOnly.add(key); }
+  finally { clearTimeout(t); }
 };
 $("pmMovie").onclick = () => { const c = petToCard(modalPet); $("petModal").classList.add("hidden"); openViewer(c, true); };
-$("pmCard").onclick = () => { const c = petToCard(modalPet); if (clipKeys.has(clipKeyFor(c))){ $("petModal").classList.add("hidden"); openViewer(c); } };
+$("pmCard").onclick = () => { const c = petToCard(modalPet); if (canMove(clipKeyFor(c))){ $("petModal").classList.add("hidden"); openViewer(c); } };
 $("clipAll").onclick = async () => {
   const todo = CARDS.filter(c => !clipKeys.has(clipKeyFor(c)) && !clipJobs[clipKeyFor(c)]);
   if (!todo.length){ refreshCloudUI("🎬 All deck cards can already move."); return; }
@@ -2991,7 +2985,10 @@ $("clipAll").onclick = async () => {
   refreshCloudUI(`🎬 Making ${n} movies. They'll appear in My Spellbook over the next few minutes.`);
 };
 
-/* ---------- ROOTHA'S MOVIES: the family's own shorts, kept on the Spell Car server (never in the app) ---------- */
+/* ---------- ROOTHA'S MOVIES: the family's own shorts, from the Spell Car server or packed into the family's own APK ---------- */
+// Packed movies are added by web/build.py only when SPELLCAR_APK_SHORTS is set; they are private, so never in a public build.
+let bundledShorts = window.__BUNDLED_SHORTS || [], SHORT_DIR = "shorts/";
+const bundled = id => bundledShorts.find(s => s.id === id);
 // Each one downloads once and stays on this device, so it plays offline in the car. They can always be fetched again
 // from the server, so (like voice clips) they stay out of backups.
 const shortsDB = idbStore("spellcar-shorts", "shorts"), shortHave = new Set(), shortPics = new Map();
@@ -3003,10 +3000,11 @@ async function loadShorts(){
 }
 async function shortPic(id){
   if (shortPics.has(id)) return shortPics.get(id);
+  if (bundled(id)) return bundled(id).poster ? SHORT_DIR + id + ".jpg" : "";
   const b = await shortsDB.get("p:" + id).catch(() => null), u = b ? URL.createObjectURL(b) : ""; shortPics.set(id, u); return u;
 }
 function renderShorts(){
-  const row = $("shortRow"), vis = shortsIndex.filter(s => shortHave.has("v:" + s.id));
+  const row = $("shortRow"), vis = bundledShorts.concat(shortsIndex.filter(s => shortHave.has("v:" + s.id) && !bundled(s.id)));
   $("shortsSec").classList.toggle("hidden", !vis.length); row.innerHTML = "";
   $("movieTag").classList.toggle("hidden", !vis.some(s => !seenGames["short:" + s.id]));  // a new movie she hasn't watched yet
   vis.forEach((s, i) => {
@@ -3031,6 +3029,7 @@ async function syncShorts(){
       .map(s => ({ id: s.id, title: String(s.title || "").slice(0, 40), poster: !!s.poster }));
     await shortsDB.put("index", idx); shortsIndex = idx; renderShorts();
     for (const s of idx){
+      if (bundled(s.id)) continue;
       if (s.poster && !shortHave.has("p:" + s.id)){ await shortsDB.put("p:" + s.id, await (await cloudFetch(`/shorts/${s.id}.jpg`)).blob()); shortHave.add("p:" + s.id); shortPics.delete(s.id); }
       if (!shortHave.has("v:" + s.id)){ await shortsDB.put("v:" + s.id, await (await cloudFetch(`/shorts/${s.id}.mp4`)).blob()); shortHave.add("v:" + s.id); }
       renderShorts();  // each movie appears as soon as it's on the device
@@ -4124,14 +4123,14 @@ function renderStudio(){
       const mb = document.createElement("button"); mb.className = "mvbtn"; mb.dataset.movie = d.id; mb.setAttribute("aria-label", "Make my painting move"); mb.textContent = "🎬";
       mb.onclick = ev => { ev.stopPropagation(); openViewer(pc_, true); }; el.appendChild(mb);
     }
-    if (cloudCaps && cloudCaps.remix && !d.magic){
+    if (!d.magic){
       const mg = document.createElement("button"); mg.className = "mgbtn"; mg.dataset.magic = d.id; mg.setAttribute("aria-label", "Make my painting magic"); mg.textContent = "🌟";
       mg.onclick = ev => { ev.stopPropagation(); magicPainting(d); }; el.appendChild(mg);
     }
     el.querySelector("img").onclick = () => openStudioPaint(d);
     el.querySelector(".del").onclick = ev => { ev.stopPropagation();
       ask({ emo: "🖼️", q: "Remove this painting?", yes: ["🗑️", "Remove"], no: ["💖", "Keep"] },
-          () => { const k = clipKeyFor(paintingCard(d)); clipDB.del(k).catch(() => {}); clipKeys.delete(k); delete clipJobs[k]; store("luna_clipjobs", clipJobs);
+          () => { const k = clipKeyFor(paintingCard(d)); clipDB.del(k).catch(() => {}); clipKeys.delete(k); delete alive[k]; store("luna_alive", alive); delete clipJobs[k]; store("luna_clipjobs", clipJobs);
                   drawings = drawings.filter(x => x.id !== d.id); store("luna_drawings", drawings); renderStudio(); say("Okay. All done."); }); };
     g.appendChild(el);
   });
@@ -4504,7 +4503,7 @@ $("scOpen").onclick = () => go("scene");
 // Restored ids end up in markup and clip keys: keep only plain ids, give anything else a fresh one.
 const safeId = (v, n) => /^[A-Za-z0-9_-]{1,40}$/.test(String(v ?? "")) ? String(v) : Date.now().toString(36) + "r" + n + Math.random().toString(36).slice(2, 8);
 $("bkSave").onclick = async () => {
-  const data = JSON.stringify({ app: "luna-spell-car", v: 4, at: new Date().toISOString(), stars, xp, owned, eggs, theme, stats, treasures, cast, pets, stories, scene, drawings, seen: seenGames, week, badges, echoBest: echo.best, popBest: pop.best });
+  const data = JSON.stringify({ app: "luna-spell-car", v: 4, at: new Date().toISOString(), stars, xp, owned, eggs, theme, stats, treasures, cast, pets, stories, scene, drawings, alive, seen: seenGames, week, badges, echoBest: echo.best, popBest: pop.best });
   const name = `luna-spellbook-${new Date().toISOString().slice(0, 10)}.json`;
   try {
     if (downloadsCap) await downloadsCap.save({ filename: name, data: new Blob([data], { type: "application/json" }) });
@@ -4556,6 +4555,8 @@ $("bkFile").onchange = () => {
     if (d.eggs && typeof d.eggs === "object") Object.keys(d.eggs).forEach(k => { if (EGGS.some(e => e.id === k)) eggs[k] = eggs[k] || Date.now(); });
     if (d.seen && typeof d.seen === "object") Object.keys(d.seen).forEach(k => { if (screens[k] !== undefined || /^short:[a-z0-9-]{1,32}$/.test(k)) seenGames[k] = seenGames[k] || Date.now(); });
     store("luna_seen", seenGames); renderNewTags();
+    if (d.alive && typeof d.alive === "object") Object.keys(d.alive).forEach(k => { if (k.length < 160 && /^(card|pet|painting):[^<>&"]+$/.test(k)) alive[k] = alive[k] || Date.now(); });
+    store("luna_alive", alive);
     if (d.badges && typeof d.badges === "object") Object.entries(d.badges).forEach(([k, b]) => { const c = b && CHALLENGES.find(x => x.id === b.c);
       if (/^\d+$/.test(k) && c && b.s === c.sticker && !badges[k]) badges[k] = { c: c.id, s: c.sticker }; });
     store("luna_badges", badges);
@@ -4579,6 +4580,7 @@ $("bkFile").onchange = () => {
   fr.readAsText(f);
 };
 
+/*__MAGIC__*/
 renderStars();
 go("home", true);
 setTimeout(() => { if (!window.__noDailyHello) dailyHello(); }, 1200);  // tests opt out and call dailyHello() themselves
