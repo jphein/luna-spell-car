@@ -154,6 +154,10 @@ def main():
         check(page.js("__err.length") == 0, f"no errors in any game {page.js('__err')}")
         page.js("go('home', true)")
         check(page.js("loadScript('vendor/jspdf.umd.min.js').then(() => !!(window.jspdf && window.jspdf.jsPDF))"), "printing loads from the APK")
+        pic = page.js("""new Promise(res => { const p = window.__PICTURE_PACK__ || []; if (!p.length) return res('no pack listed');
+          const i = new Image(); i.onload = () => res(i.naturalWidth + 'x' + i.naturalHeight); i.onerror = () => res('failed: ' + p[0].file);
+          i.src = 'pack/' + p[0].file; setTimeout(() => res('timeout'), 10000); })""")
+        check(pic == "480x360", f"a picture from the offline pack loads from the APK with no internet ({pic})")
         page.js("1"); urls = [e["params"]["request"]["url"] for e in page.events if e.get("method") == "Network.requestWillBeSent"]
         away = [u for u in urls if not u.startswith(("file:", "data:", "blob:"))]
         check(not away and any("jspdf" in u for u in urls), f"nothing tried to leave the tablet ({len(urls)} requests seen)" + (f": {away[:3]}" if away else ""))

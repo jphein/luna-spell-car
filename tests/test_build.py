@@ -16,6 +16,11 @@ with tempfile.TemporaryDirectory() as t:
     r = build(a); ok(r.returncode == 0, "plain build works " + r.stderr[-300:])
     if not r.returncode:
         ok("__BUNDLED_SHORTS = [" not in page(a) and not os.path.exists(os.path.join(a, "android/assets/shorts")), "a plain build carries no family movies")
+        pics = json.load(open(os.path.join(ROOT, "web", "pack", "pictures.json"), encoding="utf-8"))
+        ok(all(os.path.isfile(os.path.join(a, "android/assets/pack", p["file"])) for p in pics) and len(pics) > 100,
+           f"the picture pack is in the tablet build ({len(pics)} pictures)")
+        ok("window.__PICTURE_PACK__ = [" in page(a) and "__PICTURE_PACK__" not in open(os.path.join(a, "dist/web/index.html"), encoding="utf-8").read(),
+           "the tablet page lists the pack; the web build does not")
     r = build(b, SPELLCAR_APK_SHORTS=src); ok(r.returncode == 0, "family build works " + r.stderr[-300:])
     if not r.returncode:
         d = os.path.join(b, "android/assets/shorts")
