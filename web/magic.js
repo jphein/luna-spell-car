@@ -151,7 +151,7 @@ const sky = Object.assign({ f: {}, n: 0, m: 0 }, load("luna_sky", {}));
 const trip = { i: 0, night: false, list: [], q: null, done: false, spins: 0 };
 const TRIP_KINDS = ["next", "sum", "odd", "riddle", "most", "peek"];
 const SKY_PRIZES = [{ at: 8, own: "acc:plane", emo: "✈️", name: "Little airplane", where: "Your creatures can wear it! Find it in Make a Creature." },
-                    { at: 16, own: "theme:sky", emo: "🌤️", name: "Sky colors", where: "Find them in the Star Shop!" },
+                    { at: 16, own: "theme:sky", emo: "🌅", name: "Sunset sky colors", where: "Find them in the Star Shop!" },
                     { at: 24, emo: "🏅", name: "Captain's medal", where: "You found every sky friend, Captain Luna!" }];
 const shuffled = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(q => q[1]);
 const SKY_THINGS = [["☁️", "cloud"], ["⭐", "star"], ["🌙", "moon"], ["🎈", "balloon"], ["🦋", "butterfly"], ["☀️", "sun"], ["🌈", "rainbow"], ["🐦", "bird"]];
@@ -205,9 +205,15 @@ function renderAlbum(){
     b.onclick = () => say(got ? `${f.name}!` : "Somebody is hiding here! Fly to more clouds to find them."); A.appendChild(b); });
   $("tpMoon").classList.toggle("hidden", !sky.n);
 }
-function tripOpen(night = false){
+/* Back from another game in the middle of a flight: carry on where she was. */
+function tripEnter(){ if (trip.q && trip.i){ renderAlbum(); renderPath(); $("tpQ").onclick(); } else tripOpen(); }
+function tripOpen(night = false, found = ""){
   Object.assign(trip, { i: 0, night, done: false, list: shuffled(TRIP_KINDS) }); $("trip").classList.toggle("night", night); renderAlbum();
-  tripCloud(night ? "The Night Flight! Shhh, the stars are out, and the puzzles are trickier. " : "Welcome aboard, Captain Luna! Let's visit six clouds. ");
+  const hello = found + (night ? "The Night Flight! Shhh, the stars are out, and the puzzles are trickier. " : "Welcome aboard, Captain Luna! Let's visit six clouds. ");
+  if (window.__quietCelebrations) return tripCloud(hello);
+  tripCloud(null); const q = trip.q, to = night ? "the moon" : "the clouds";
+  showCelebrate({ emo: night ? "🌙" : "✈️", title: "Your boarding pass!", sub: `Seat 1A. Off to ${to}!`, spoken: `${found}Here is your boarding pass, Captain Luna! Off to ${to}!`,
+    boarding: { name: "Luna", from: "Home", to: night ? "The moon" : "The clouds", gate: "A" + (sky.n + sky.m + 1), seat: "1A" }, then: () => { if (current === "trip" && trip.q === q) say(hello.slice(found.length) + q.say); } });
 }
 function renderPath(){
   $("tpPath").innerHTML = trip.list.map((_, i) => `<i class="${i < trip.i ? "been" : ""}">${i < trip.i ? "⭐" : "☁️"}</i>`).join("") + "<i>🏝️</i>";
@@ -217,7 +223,7 @@ function tripCloud(hello = ""){
   const q = trip.q = tripPuzzle(trip.list[trip.i], gameLevel("trip"), trip.night); trip.done = false; renderPath();
   $("tpNext").classList.add("hidden"); $("tpAns").innerHTML = ""; $("tpQ").textContent = q.say; $("tpShow").innerHTML = q.first || q.show;
   $("tpReady").classList.toggle("hidden", !q.first); if (!q.first) tripAnswers();
-  say(hello + q.say);
+  if (hello !== null) say(hello + q.say);
 }
 function tripAnswers(){
   const q = trip.q, A = $("tpAns"); A.classList.toggle("four", q.opts.length === 4);
@@ -245,7 +251,7 @@ function postcard(){
   const found = shuffled(PACK.friends.filter(f => sky.f[f.id])).slice(0, 2);
   [150, 235, 335].forEach((wx, i) => { const q = i === 2 ? 40 : 28; x.fillStyle = "#DDF3FF"; x.beginPath(); x.arc(wx, 168, q, 0, 7); x.fill(); x.stroke();
     if (i < 2){ if (found[i]) emoAt(x, found[i].e, 36, wx, 170); return; }
-    x.save(); x.beginPath(); x.arc(wx, 168, q - 3, 0, 7); x.clip(); if (p && p.art && isImgData(p.art) && trip.pic) x.drawImage(trip.pic, wx - 54, 128, 108, 81); else x.drawImage(p ? petArt(p, "body") : petArt({ kind: "unicorn", color: "P" }, "body"), wx - 66, 118, 132, 99); x.restore(); });
+    x.save(); x.beginPath(); x.arc(wx, 168, q - 3, 0, 7); x.clip(); x.drawImage(p ? petArt(p, "body") : petArt({ kind: "unicorn", color: "P" }, "body"), wx - 66, 118, 132, 99); x.restore(); });
   x.font = "700 30px Fredoka,sans-serif"; x.textAlign = "center"; x.lineWidth = 6; x.strokeStyle = "#2B1650"; x.fillStyle = "#FFE27A"; const t = n ? "Captain Luna's Night Flight" : "Captain Luna's Sky Trip"; x.strokeText(t, W / 2, 340); x.fillText(t, W / 2, 340);
   return cv.toDataURL("image/jpeg", .85);
 }
@@ -263,7 +269,7 @@ function tripLand(){
 $("tpNext").onclick = () => { if (!trip.q) tripOpen(); else if (trip.i < 6) tripCloud(); else tripLand(); };
 $("tpReady").onclick = () => { const q = trip.q; $("tpReady").classList.add("hidden"); $("tpShow").innerHTML = q.show; $("tpQ").textContent = q.then; tripAnswers(); tick(6); say(q.then); };
 $("tpQ").onclick = () => say(trip.q && !trip.done ? (trip.q.first && !$("tpReady").classList.contains("hidden") ? trip.q.say : trip.q.then || trip.q.say) : $("tpQ").textContent);
-$("tpMoon").onclick = () => { const found = findEgg("moon"); tripOpen(true); if (found) say("You found the secret moon! Welcome to the Night Flight!"); };
+$("tpMoon").onclick = () => { tripOpen(true, findEgg("moon") ? "You found the secret moon! " : ""); };
 $("tpPlane").onclick = () => {
   const b = $("tpPlane"); tick(++trip.spins + 2); b.classList.remove("roll"); void b.offsetWidth; b.classList.add("roll");
   if (trip.spins >= 5){ trip.spins = 0; if (!findEgg("roll")) say("Wheee! A barrel roll!"); }

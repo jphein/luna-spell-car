@@ -3,7 +3,7 @@
 ## Unreleased
 - ✈️ New game Sky Trip: Captain Luna flies to six clouds. Each has a spoken puzzle with picture answers (patterns, sums,
   riddles, what doesn't belong, most and fewest, what's hiding) and a present with one of 24 sky friends. Every landing
-  brings a postcard of her own creature in the plane, and friends earn prizes: an airplane for creatures, Sky colors, and
+  brings a postcard of her own creature in the plane, and friends earn prizes: an airplane for creatures, Sunset sky colors, and
   the captain's medal. It gets trickier with the game's level.
 - 🌙 Three new secrets to find, and a secret level. (No spoilers here: the hints are in My Spellbook.)
 - 🪄 Magic that works with no internet. The tablet now does all of this by itself, at once; a Spell Car server only makes
@@ -14,6 +14,7 @@
   - 🌟 Make my drawing magic: rainbow glitter, stained glass, starry night, and neon lights. Her drawing is always kept.
 - 🍿 A family build can carry Rootha's movies inside the APK (`SPELLCAR_APK_SHORTS`, see DEVELOPMENT.md). Never in
   public builds.
+- ✈️ Plane adventure colors (Star Shop → App colors, free): a sky with drifting clouds and a little plane, airport-ticket game cards, a window-seat scene on Window Magic, and a boarding-pass reward card (`showCelebrate({ boarding: { name, from, to, gate, seat } })`). Light and dark; nothing in any game changes.
 - 🔵🔴 Faerie Pop rocket: each faerie now wears a thick ring and badge in her color, so blue and red are easy to tell apart.
 - 🚀 Memory Match rocket: pair each card with its magic signs. Every cost on the board is different.
 - 🔢 Count the Mana rocket level: "You have 2. It costs 5. How many more?" with her mana as filled circles and empty

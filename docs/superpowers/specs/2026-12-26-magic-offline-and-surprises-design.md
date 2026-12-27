@@ -39,7 +39,7 @@ next, how many altogether, which is different, who am I (riddles), which is the 
 opens a present with a **sky friend** she doesn't have yet. Wrong answers say "try again"; nothing is lost; no timer.
 - **Album:** 24 sky friends, shown as ❓ until found, each says its name.
 - **End-of-flight surprise:** landing party with a postcard of her own creature on the plane, kept in Art Studio.†
-- **Prizes:** 8 friends → a little airplane for creatures; 16 → Sky app colors; 24 → captain's medal.
+- **Prizes:** 8 friends → a little airplane for creatures; 16 → Sunset sky app colors; 24 → captain's medal.
 - **Secret level:** a quiet moon appears in the sky after the first landing. Tapping it opens the Night Flight, with
   harder puzzles (two-step sums, longer patterns) and two presents at the end.
 - **Three new secrets** in My Spellbook: the little plane that crosses the home screen, the moon, and a barrel roll

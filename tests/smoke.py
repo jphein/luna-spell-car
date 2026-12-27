@@ -1644,6 +1644,35 @@ async def button_contrast(pg, mode):
         await pg.emulate_media(color_scheme="light")
 
 @test
+async def plane_adventure_theme(pg, mode):
+    # Plane adventure colors for a flight: sky/clouds decor, a window-seat scene on Window Magic, and a boarding-pass
+    # reward card. Visual only: free to pick, no gameplay change, readable in light and dark.
+    try:
+        await pg.evaluate("go('shop', true)")
+        await pg.click('[data-item="theme:plane"] button')
+        assert await pg.evaluate("theme === 'plane' && document.body.classList.contains('theme-plane')"), "plane theme not applied"
+        assert await pg.locator("#planeDecor svg").count() >= 1, "no sky/clouds decor with the plane theme"
+        await pg.evaluate("go('window', true)")
+        assert await pg.locator("#seatScene svg").is_visible(), "no window-seat scene on Window Magic"
+        box = await pg.locator("#seatScene").bounding_box()
+        assert box and box["height"] <= 150, f"window-seat scene is too tall ({box}), it would push the game down"
+        await pg.evaluate("showCelebrate({ emo: '✈️', title: 'Boarding pass!', sub: 'Luna, gate A1', spoken: 'Your boarding pass!', boarding: { name: 'Luna', from: 'Home', to: 'Adventure', gate: 'A1', seat: '1A' } })")
+        bp = pg.locator("#celebrate .box.boarding svg")
+        assert await bp.count() == 1, "no boarding-pass card"
+        txt = await bp.inner_text() if False else await pg.evaluate("document.querySelector('#celebrate .box.boarding svg').textContent")
+        assert "Luna" in txt and "A1" in txt and "1A" in txt, f"boarding pass is missing her details: {txt!r}"
+        r = await pg.evaluate("(() => { const b = document.querySelector('#celebrate .box').getBoundingClientRect(); return [b.left, b.right, innerWidth]; })()")
+        assert r[0] >= 0 and r[1] <= r[2], f"boarding pass overflows the screen {r}"
+        await dismiss(pg)
+        await pg.evaluate("go('home', true)")
+        assert await pg.locator("#seatScene").count() == 0 or not await pg.locator("#seatScene").is_visible(), "window-seat scene shows outside Window Magic"
+        await pg.evaluate("theme = 'night'; applyTheme(); go('window', true)")
+        assert not await pg.locator("#seatScene").is_visible(), "window-seat scene shows without the plane theme"
+        assert await pg.locator("#planeDecor").count() == 0, "plane decor left behind after switching theme"
+    finally:
+        await pg.evaluate("theme = 'night'; store('luna_theme', theme); applyTheme(); go('home', true)")
+
+@test
 async def pegasus(pg, mode):
     # Pegasus: a Star Shop creature drawn as a horse with real feathered wings (no pegasus emoji on older tablets).
     k = await pg.evaluate("KINDS.find(k => k.id === 'pegasus')")
@@ -2135,6 +2164,21 @@ async def magic_movies(pg, mode):
 
 
 @test
+async def video_down_keeps_made_movies(pg, mode):
+    # /health says the video service is down: the server still hands out movies it already made, and grown-ups see why.
+    if mode != "android": return
+    keep = await pg.evaluate("window.__caps = cloudCaps; JSON.stringify(cloudCaps)")
+    try:
+        await pg.evaluate("cloudCaps = { ...cloudCaps, video: false, down: { video: 'not found (404)' } }; refreshCloudUI()")
+        assert "magic movies: not found (404)" in await pg.text_content("#cloudStatus"), await pg.text_content("#cloudStatus")
+        await pg.evaluate("clipDB.del('card:Goldspan Dragon').then(() => clipKeys.delete('card:Goldspan Dragon'))")
+        assert await pg.evaluate("syncClips()") >= 1, "a movie the server already made didn't come back"
+    finally:
+        await pg.evaluate("k => { cloudCaps = JSON.parse(k); refreshCloudUI(); }", keep)
+        await home(pg)
+
+
+@test
 async def movie_night_plays(pg, mode):
     # With a real clip (made by the fake Veo in magic_movies), Movie night plays it to the end and then moves on.
     if mode != "android": return
@@ -2536,7 +2580,7 @@ async def sky_trip(pg, mode):
     # ✈️ Six clouds, six kinds of puzzle, a new sky friend at each, and a landing party. Then the secret moon and its Night Flight.
     keep = await pg.evaluate(TRIP_KEEP)
     try:
-        await pg.evaluate(HEAR + "sky.f = {}; sky.n = 0; sky.m = 0; delete eggs.moon; delete eggs.roll; delete (stats.gxp || {}).trip; true"); await home(pg)
+        await pg.evaluate(HEAR + "trip.i = 0; sky.f = {}; sky.n = 0; sky.m = 0; delete eggs.moon; delete eggs.roll; delete (stats.gxp || {}).trip; true"); await home(pg)
         await pg.click("[data-go=trip]")
         said = await pg.evaluate("__said.at(-1)"); assert "Captain Luna" in said and await pg.evaluate("trip.q.say") in said, f"the flight opens without its puzzle: {said}"
         assert await pg.locator("#tpAlbum button").count() == 24 and not await pg.is_visible("#tpMoon"), "album or moon wrong at the start"
@@ -2554,6 +2598,25 @@ async def sky_trip(pg, mode):
         assert await pg.evaluate("!!eggs.roll"), "barrel roll secret not found"
     finally:
         await dismiss(pg); await pg.evaluate(TRIP_BACK, keep); await home(pg)
+
+@test
+async def sky_trip_boarding_and_pause(pg, mode):
+    # Every flight starts with a boarding pass, and going Home in the middle never loses the flight.
+    keep = await pg.evaluate(TRIP_KEEP)
+    try:
+        await pg.evaluate(HEAR + "sky.f = {}; sky.n = 2; sky.m = 0; trip.i = 0; window.__quietCelebrations = false; true"); await home(pg)
+        await pg.click("[data-go=trip]")
+        txt = await pg.evaluate("document.querySelector('#celebrate .box.boarding svg').textContent"); assert "Luna" in txt and "A3" in txt, f"no boarding pass: {txt}"
+        await pg.click("#celOk"); assert await pg.evaluate("trip.q.say") in await pg.evaluate("__said.at(-1)"), "the first puzzle isn't read out after the pass"
+        await pg.evaluate("window.__quietCelebrations = true")
+        if await pg.is_visible("#tpReady"): await pg.click("#tpReady")
+        await pg.click(f"#tpAns .ans >> nth={await pg.evaluate('trip.q.right')}"); await pg.click("#tpNext"); q = await pg.evaluate("trip.q.say")
+        await home(pg); await pg.click("[data-go=trip]")
+        assert await pg.evaluate("trip.i === 1") and await pg.evaluate("trip.q.say") == q, "going Home lost the flight"
+        assert q in await pg.evaluate("__said.at(-1)"), "the puzzle isn't read again on coming back"
+        assert not await pg.is_visible("#celebrate"), "a second boarding pass in the middle of a flight"
+    finally:
+        await pg.evaluate("window.__quietCelebrations = true; trip.i = 0; trip.q = null; true"); await dismiss(pg); await pg.evaluate(TRIP_BACK, keep); await home(pg)
 
 @test
 async def sky_trip_puzzles(pg, mode):
