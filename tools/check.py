@@ -24,6 +24,13 @@ _used = {k for s in pack["stories"] for k in re.findall(r"\{(\w+)!?\}", s["title
 check(set(pack["fills"]) == _places and len({frozenset(f) for f in pack["fills"].values()}) == 1 and _used <= _slots,
       f"pack.json: {len(pack['stories'])} stories work in all {len(_places)} places")
 
+# An older tablet draws an emoji newer than its Android as an empty box, and a child who can't read has only the picture.
+# Android 11 stops at Emoji 13.1, so nothing from Unicode 14, 15 or 16 (🫶, 🫧, 🫥 were in the app).
+_new = "[\U0001F6DC-\U0001F6DF\U0001F7F0\U0001F979\U0001F9CC\U0001FA75-\U0001FA77\U0001FA7B\U0001FA7C\U0001FA87-\U0001FA8F\U0001FAA9-\U0001FAAF" \
+       "\U0001FAB7-\U0001FABF\U0001FAC3-\U0001FACF\U0001FAD7-\U0001FADF\U0001FAE0-\U0001FAE9\U0001FAF0-\U0001FAF8]"
+_boxes = re.findall(_new, src + json.dumps([cards, pack], ensure_ascii=False))
+check(not _boxes, "every emoji exists on Android 11" + (f": {_boxes}" if _boxes else ""))
+
 script = src[src.index("<script>\nconst CARDS"):]
 names = re.findall(r"^(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)", script, re.M)
 dupes = [n for n, k in Counter(names).items() if k > 1]
