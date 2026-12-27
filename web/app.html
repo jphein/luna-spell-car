@@ -2458,7 +2458,7 @@ Format: the first line is only the title (no quotes, no "Title:"). Then the stor
 let mem = [], memOpen = [], memLock = false, memTries = 0, memMisses = 0, memRound = 0;
 const costKey = c => [c.g, c.u, c.r].join("-");
 function newMemory(){
-  const big = rocketOn("memory"), pairs = gameLevel("memory") >= 3 ? 8 : 6;
+  const dg = dragonOn("memory"), big = rocketOn("memory") && !dg, pairs = gameLevel("memory") >= 3 && !dg ? 8 : 6;
   const shuffled = a => a.sort(() => Math.random() - 0.5);
   const all = allCards(), petsAll = shuffled(all.filter(c => c.pet)), others = shuffled(all.filter(c => !c.pet));
   // 🚀 every cost on the board is different, so each set of signs has exactly one picture
@@ -2466,12 +2466,17 @@ function newMemory(){
   const petsIn = petsAll.filter(fresh).slice(0, 2);
   costs.clear(); petsIn.forEach(c => costs.add(costKey(c)));
   const picks = petsIn.concat(others.filter(fresh).slice(0, pairs - petsIn.length));
-  mem = picks.concat(picks).map((c, i) => ({ c, k: big ? costKey(c) : c.name, cost: big && i >= picks.length, done: false, id: i })).sort(() => Math.random() - 0.5);
+  mem = (dg ? sevenPairs(all, pairs) : picks.concat(picks)).map((c, i) => ({ c, k: big ? costKey(c) : c.name, cost: big && i >= picks.length, done: false, id: i })).sort(() => Math.random() - 0.5);
   memRound++; memOpen = []; memLock = false; memTries = 0; memMisses = 0; $("memAgain").classList.add("hidden"); renderMemory();
-  say(big ? "Rocket! Find each picture and its magic signs. Flip two cards. The round signs must be the same!"
+  say(dg ? "Dragon level! Find two friends whose magic makes seven. Count their circles!" : big ? "Rocket! Find each picture and its magic signs. Flip two cards. The round signs must be the same!" + dragonInvite("memory")
           : "Memory match! Flip two cards. Can you find the pairs?" + rocketInvite("memory"));
 }
-ROCKET.memory = { restart(){ newMemory(); } };
+ROCKET.memory = DRAGON.memory = { restart(){ newMemory(); } };
+/* 🐉 each pair costs 2 and 5, or 3 and 4; a picture may come twice when a cost has few cards */
+function sevenPairs(all, pairs){
+  const used = new Set(), take = n => { const of = all.filter(c => total(c) === n), fresh = of.filter(c => !used.has(c.name)), c = rnd(fresh.length ? fresh : of); used.add(c.name); return c; };
+  return Array.from({ length: pairs }, () => rnd([[2, 5], [3, 4]]).map(take)).flat();
+}
 function renderMemory(){
   const g = $("memGrid"); g.innerHTML = ""; g.classList.toggle("many", mem.length > 12);
   mem.forEach((m, i) => {
@@ -2483,7 +2488,8 @@ function renderMemory(){
     b.onclick = () => flipMem(i); g.appendChild(b);
   });
   $("memTries").textContent = `Tries: ${memTries}`;
-  const left = mem.filter(m => !m.done).length / 2; $("memLeft").textContent = left ? `${left} pair${left > 1 ? "s" : ""} to find` : "All found!";
+  const seven = dragonOn("memory") ? "Make 7 ●●●●●●● · " : "";
+  const left = mem.filter(m => !m.done).length / 2; $("memLeft").textContent = seven + (left ? `${left} pair${left > 1 ? "s" : ""} to find` : "All found!");
 }
 function flipMem(i){
   if (memLock || mem[i].done || memOpen.includes(i)) return;
@@ -2492,14 +2498,15 @@ function flipMem(i){
   if (memOpen.length < 2) return;
   memTries++; memLock = true; const [a, b] = memOpen;
   const round = memRound;
-  if (mem[a].k === mem[b].k){
+  const dg = dragonOn("memory");
+  if (dg ? total(mem[a].c) + total(mem[b].c) === 7 : mem[a].k === mem[b].k){
     setTimeout(() => {
       if (round !== memRound) return;
       mem[a].done = mem[b].done = true; memOpen = []; memLock = false; chime(); burst(10); renderMemory();
       if (mem.every(m => m.done)){
         addStar(2); chal("memory"); $("memAgain").classList.remove("hidden");
         setTimeout(() => showCelebrate({ emo: "🎉", title: "You found them all!", sub: `${memTries} tries. Two stars!`, spoken: `You found them all in ${memTries} tries! Two stars for you!` }), 500);
-      } else say(rocketOn("memory") ? `${total(mem[a].c)} mana for ${mem[a].c.say}! A match!` : `${mem[a].c.say}! A match!`);
+      } else say(dg ? `${total(mem[a].c)} and ${total(mem[b].c)} make seven! A match!` : rocketOn("memory") ? `${total(mem[a].c)} mana for ${mem[a].c.say}! A match!` : `${mem[a].c.say}! A match!`);
     }, 450);
   } else {
     memMisses++; setTimeout(boop, 350); if (memMisses <= 2) say(memMisses === 1 ? "Not a match. Try again!" : "Not those two. Try again!");

@@ -414,6 +414,33 @@ async def even_grids(pg, mode):
     finally:
         await pg.set_viewport_size({"width": 400, "height": 860})
         await pg.evaluate("k => { stats = JSON.parse(k); store('luna_stats', stats); }", keep)
+
+@test
+async def memory_match_dragon(pg, mode):
+    # 🐉: two cards match when their costs make 7 (2 and 5, or 3 and 4).
+    await home(pg)  # the test before it (even_grids) may leave another screen open
+    keep = await pg.evaluate("({ xp, stars, stats: JSON.stringify(stats), owned: JSON.stringify(owned), week: JSON.stringify(week) })")
+    try:
+        await pg.evaluate("delete stats.big; delete stats.dragon; stats.rocket = { memory: 3 }; window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); }; true")
+        await pg.click("[data-go=memory]"); await pg.click("#rocketBtn")
+        assert "tap the dragon" in await pg.evaluate("__said.at(-1)"), "no dragon invite"
+        await pg.click("#rocketBtn")
+        line = await pg.evaluate("__said.at(-1)")
+        assert line.startswith("Dragon level!") and "seven" in line, line
+        for _ in range(30):
+            assert await pg.evaluate("(newMemory(), mem.length === 12 && mem.filter(m => [2, 5].includes(total(m.c))).length % 2 === 0 && [[2, 5], [3, 4]].every(([a, b]) => mem.filter(m => total(m.c) === a).length === mem.filter(m => total(m.c) === b).length))"), "a board that can't be finished"
+        assert "●●●●●●●" in await pg.inner_text("#memLeft"), "no seven dots"
+        assert await pg.locator("#memGrid .mcost").count() == 12
+        a, bad, b = await pg.evaluate("[0, mem.findIndex((m, i) => i > 0 && total(m.c) + total(mem[0].c) !== 7), mem.findIndex(m => total(m.c) + total(mem[0].c) === 7)]")
+        cards = pg.locator("#memGrid .mcard")
+        await cards.nth(a).click(); await cards.nth(bad).click(); await pg.wait_for_timeout(1400)
+        assert await pg.evaluate("!mem.some(m => m.done)") and "try again" in (await pg.evaluate("__said.at(-1)")).lower(), "a wrong sum was accepted"
+        await cards.nth(a).click(); await cards.nth(b).click(); await pg.wait_for_timeout(700)
+        assert await pg.evaluate("mem.filter(m => m.done).length") == 2 and "make seven" in await pg.evaluate("__said.at(-1)"), "a pair that makes 7 didn't match"
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    finally:
+        await pg.evaluate("""k => { say = window.__say || say; xp = k.xp; stars = k.stars; stats = JSON.parse(k.stats); owned = JSON.parse(k.owned); week = JSON.parse(k.week);
+          [['luna_xp', xp], ['luna_stars', stars], ['luna_stats', stats], ['luna_owned', owned], ['luna_week', week]].forEach(([n, v]) => store(n, v)); memRound++; renderStars(); }""", keep)
         await home(pg)
 
 @test
