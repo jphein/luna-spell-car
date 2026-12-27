@@ -52,46 +52,6 @@ async def home_renders(pg, mode):
     assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "home scrolls sideways"
 
 @test
-async def older_webview_layout(pg, mode):
-    """A tablet that never updated its WebView (before Chrome 87/88/111) has no inset, aspect-ratio or color-mix.
-    The page is served with those three renamed to something no browser knows, so it lays out the way it does there."""
-    old = await pg.context.new_page()
-    try:
-        async def serve(route):
-            html = open((WEB if mode == "web" else AND)[7:], encoding="utf-8").read()
-            for a in ("inset:", "aspect-ratio:", "color-mix("): html = html.replace(a, "x-" + a)
-            await route.fulfill(body=html, content_type="text/html; charset=utf-8")
-        await old.route("**/index.html", serve)
-        await old.goto(WEB if mode == "web" else AND); await old.wait_for_timeout(500); await dismiss(old)
-        assert not await old.evaluate("CSS.supports('x-inset:0')"), "the pretend old WebView isn't old"
-        see = lambda bg: f"getComputedStyle(document.querySelector('{bg}')).backgroundImage + getComputedStyle(document.querySelector('{bg}')).backgroundColor"
-        for sel in (".game-btn", ".celebrate .box"):
-            assert await old.evaluate(see(sel)) != "nonergba(0, 0, 0, 0)", f"{sel} has no background"
-        # the prize covers the screen, wherever the page is, and Yay! can be touched
-        await old.evaluate("showCelebrate({ title: 'Yay!', sub: 'You did it', emo: '⭐' })")
-        assert await old.evaluate("""() => { const c = document.getElementById('celebrate').getBoundingClientRect(), b = document.getElementById('celOk').getBoundingClientRect();
-          return c.top === 0 && Math.round(c.height) === innerHeight && document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.id === 'celOk'; }"""), "Yay! is off the screen"
-        await dismiss(old)
-        # cards, pools and pads keep their shape and can be told apart
-        async def shape(sel, ratio):
-            r = await old.evaluate("s => [...document.querySelectorAll(s)].map(e => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; })", sel)
-            assert len(r) > 1, f"no {sel}"
-            for x, y, w, h in r: assert w > 40 and abs(w - ratio * h) < .06 * w, f"{sel} is {w:.0f} by {h:.0f}"
-            assert len({(round(x), round(y)) for x, y, w, h in r}) == len(r), f"{sel} pile up"
-        for game, sel, ratio in (("memory", ".mcard", 3 / 4), ("memory", ".mcard .b", 3 / 4), ("pop", ".hole", 1), ("echo", ".pad", 1)):
-            await old.evaluate("g => { go('home', true); go(g); }", game); await old.wait_for_timeout(150)
-            await shape(sel, ratio)
-        await old.evaluate("go('home', true); document.getElementById('paint').classList.remove('hidden')")
-        assert await old.evaluate("""() => { const p = document.getElementById('paint').getBoundingClientRect(), w = document.querySelector('.canvaswrap').getBoundingClientRect(), c = document.getElementById('pCanvas').getBoundingClientRect();
-          return p.top === 0 && Math.abs(w.width / w.height - 4 / 3) < .05 && Math.abs(c.height - w.height) < 2; }"""), "the drawing paper lost its shape"
-        await old.evaluate("document.getElementById('paint').classList.add('hidden')")
-        # mana circles are circles, even where a narrow screen lets them shrink
-        await old.evaluate("""document.body.insertAdjacentHTML('beforeend', '<div id="tSlots" class="slots"><span class="slot"></span></div>')""")
-        w, h = await old.evaluate("(() => { const b = document.querySelector('#tSlots .slot').getBoundingClientRect(); return [b.width, b.height]; })()")
-        assert h > 30 and abs(w - h) < 2, f"a mana circle is {w:.0f} by {h:.0f}"
-    finally: await old.close()
-
-@test
 async def window_magic(pg, mode):
     await pg.click("[data-go=window]")
     for b in ["#addBlue", "#addRed", "#addPurple"]: await pg.click(b)
@@ -1546,6 +1506,46 @@ async def parent_stats_game_levels(pg, mode):
         assert "Game levels (1 to 5): none yet" in await pg.inner_text("#parentStats"), "no-games case missing"
     finally:
         await pg.evaluate("stats.gxp = JSON.parse(%s); store('luna_stats', stats); document.querySelector('.grownup').open = false" % json.dumps(keep))
+
+@test
+async def older_webview_layout(pg, mode):
+    """A tablet that never updated its WebView (before Chrome 87/88/111) has no inset, aspect-ratio or color-mix.
+    The page is served with those three renamed to something no browser knows, so it lays out the way it does there."""
+    old = await pg.context.new_page()
+    try:
+        async def serve(route):
+            html = open((WEB if mode == "web" else AND)[7:], encoding="utf-8").read()
+            for a in ("inset:", "aspect-ratio:", "color-mix("): html = html.replace(a, "x-" + a)
+            await route.fulfill(body=html, content_type="text/html; charset=utf-8")
+        await old.route("**/index.html", serve)
+        await old.goto(WEB if mode == "web" else AND); await old.wait_for_timeout(500); await dismiss(old)
+        assert not await old.evaluate("CSS.supports('x-inset:0')"), "the pretend old WebView isn't old"
+        see = lambda bg: f"getComputedStyle(document.querySelector('{bg}')).backgroundImage + getComputedStyle(document.querySelector('{bg}')).backgroundColor"
+        for sel in (".game-btn", ".celebrate .box"):
+            assert await old.evaluate(see(sel)) != "nonergba(0, 0, 0, 0)", f"{sel} has no background"
+        # the prize covers the screen, wherever the page is, and Yay! can be touched
+        await old.evaluate("showCelebrate({ title: 'Yay!', sub: 'You did it', emo: '⭐' })")
+        assert await old.evaluate("""() => { const c = document.getElementById('celebrate').getBoundingClientRect(), b = document.getElementById('celOk').getBoundingClientRect();
+          return c.top === 0 && Math.round(c.height) === innerHeight && document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.id === 'celOk'; }"""), "Yay! is off the screen"
+        await dismiss(old)
+        # cards, pools and pads keep their shape and can be told apart
+        async def shape(sel, ratio):
+            r = await old.evaluate("s => [...document.querySelectorAll(s)].map(e => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; })", sel)
+            assert len(r) > 1, f"no {sel}"
+            for x, y, w, h in r: assert w > 40 and abs(w - ratio * h) < .06 * w, f"{sel} is {w:.0f} by {h:.0f}"
+            assert len({(round(x), round(y)) for x, y, w, h in r}) == len(r), f"{sel} pile up"
+        for game, sel, ratio in (("memory", ".mcard", 3 / 4), ("memory", ".mcard .b", 3 / 4), ("pop", ".hole", 1), ("echo", ".pad", 1)):
+            await old.evaluate("g => { go('home', true); go(g); }", game); await old.wait_for_timeout(150)
+            await shape(sel, ratio)
+        await old.evaluate("go('home', true); document.getElementById('paint').classList.remove('hidden')")
+        assert await old.evaluate("""() => { const p = document.getElementById('paint').getBoundingClientRect(), w = document.querySelector('.canvaswrap').getBoundingClientRect(), c = document.getElementById('pCanvas').getBoundingClientRect();
+          return p.top === 0 && Math.abs(w.width / w.height - 4 / 3) < .05 && Math.abs(c.height - w.height) < 2; }"""), "the drawing paper lost its shape"
+        await old.evaluate("document.getElementById('paint').classList.add('hidden')")
+        # mana circles are circles, even where a narrow screen lets them shrink
+        await old.evaluate("""document.body.insertAdjacentHTML('beforeend', '<div id="tSlots" class="slots"><span class="slot"></span></div>')""")
+        w, h = await old.evaluate("(() => { const b = document.querySelector('#tSlots .slot').getBoundingClientRect(); return [b.width, b.height]; })()")
+        assert h > 30 and abs(w - h) < 2, f"a mana circle is {w:.0f} by {h:.0f}"
+    finally: await old.close()
 
 @test
 async def movie_night(pg, mode):
