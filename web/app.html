@@ -4495,6 +4495,7 @@ function changeLife(i, d){
   const delta = $("ntBoard").children[i].querySelector(".delta"); delta.textContent = (sp.sum > 0 ? "+" : "") + sp.sum;
   sp.t = setTimeout(() => {
     sp.sum = 0; const el = $("ntBoard").children[i]; if (el) el.querySelector(".delta").textContent = "";
+    if (current !== "night") return;  // she left: don't talk over the next game
     if (pl.life <= 0 && !wasOut) say(`Oh no! ${pl.name} is out of life!`); else say(`${pl.name}, ${pl.life}.`);
   }, 1300);
 }

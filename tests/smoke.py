@@ -485,6 +485,25 @@ async def game_night(pg, mode):
     await home(pg)
 
 @test
+async def game_night_quiet_after_leaving(pg, mode):
+    # The life total is said 1.3 s after the last tap. Once she has left Game Night it must not talk over the next game.
+    keep = await pg.evaluate("[JSON.stringify(night), localStorage.getItem('luna_night')]")
+    try:
+        await pg.evaluate("window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); }; true")
+        await pg.click("[data-go=night]")
+        if await pg.is_visible("#ntStart"): await pg.click("#ntStart")
+        plus = pg.locator("#ntBoard .nt-p >> nth=0 >> .tap >> nth=1")
+        line = "(n => `${night.players[0].name}, ${night.players[0].life}.`)()"
+        await plus.click(); await pg.wait_for_function(f"__said.includes({line})", timeout=5000)  # still there: it is said
+        await plus.click(); await home(pg)
+        late = await pg.evaluate(line); await pg.wait_for_timeout(1800)
+        assert late not in await pg.evaluate("__said"), f"Game Night still talks after she left: {late}"
+        await pg.evaluate("go('night')"); assert await pg.inner_text("#ntBoard .nt-p >> nth=0 >> .delta") == "", "the +1 is still on the board"
+    finally:
+        await pg.evaluate("k => { say = window.__say || say; const o = JSON.parse(k[0]); Object.keys(night).forEach(i => delete night[i]); Object.assign(night, o); if (k[1] === null) localStorage.removeItem('luna_night'); else localStorage.setItem('luna_night', k[1]); }", keep)
+        await home(pg)
+
+@test
 async def spell_words(pg, mode):
     # First reading: a picture and a spoken word, tap letter tiles to spell it. Level 1 shows faint letters to match.
     keep = await pg.evaluate("JSON.stringify([stats.gxp || null, stars, xp])")
