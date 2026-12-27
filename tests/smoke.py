@@ -154,6 +154,29 @@ async def window_magic_dragon(pg, mode):
         await home(pg)
 
 @test
+async def window_magic_dragon_creature_gone(pg, mode):
+    # Half of a two-card wish can be her own creature. When she says goodbye to it (or it gets a new name), a new wish comes:
+    # the old circles would hold more mana than the one card left needs, and nothing could ever be cast.
+    keep = await pg.evaluate("JSON.stringify([stats, pets])")
+    try:
+        await pg.evaluate("""stats.big = { window: true }; stats.dragon = { window: true }; stats.rocket = { window: 3 }; window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); };
+          pets = [{ id: 'qa', kind: 'unicorn', color: 'P', p: 2, t: 2, power: 'sparkle', name: 'Zuzu', acc: 'crown' }]; true""")
+        for gone in ("pets = []", "pets[0].name = 'Lulu'"):
+            await pg.evaluate("pets = [{ id: 'qa', kind: 'unicorn', color: 'P', p: 2, t: 2, power: 'sparkle', name: 'Zuzu', acc: 'crown' }]; go('window', true)")
+            await pg.evaluate("wish = { name: CARDS.find(c => total(c) === 3).name, more: allCards().find(c => c.pet).name, U: 0, R: 0 }; renderWish()")
+            need = await pg.evaluate("(c => [c.u, total(c) - c.u])(wishCard())")
+            for _ in range(need[0]): await pg.click("#addBlue")
+            for _ in range(need[1]): await pg.click("#addRed")
+            assert await pg.evaluate("wishFull()"), "the wish should be full now"
+            await pg.evaluate(f"go('home', true); {gone}; true"); await pg.click("[data-go=window]")
+            assert await pg.evaluate("wishCards().length === 2 && !wish.U && !wish.R"), f"no new wish after {gone}: {await pg.inner_text('#winHint')}"
+            line = await pg.evaluate("__said.at(-1)"); assert "Zuzu" not in line and "Together they need" in line, line
+    finally:
+        await pg.evaluate("""k => { say = window.__say || say; wish = null; const [st, ps] = JSON.parse(k); pets = ps;
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats); }""", keep)
+        await home(pg)
+
+@test
 async def make_creature_with_drawing(pg, mode):
     n0 = await pg.evaluate("pets.length")
     await pg.click("[data-go=maker]"); await pg.click("#kindRow .pick >> nth=1"); await pg.click("[data-st=p][data-d='1']")
