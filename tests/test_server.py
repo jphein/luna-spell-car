@@ -115,6 +115,74 @@ try:
     s2_drawing = "data:image/png;base64," + _b64.b64encode(_png(20, 20, (1, 2, 3))).decode()
 finally:
     s.close()
+# /health says a feature is up only when its provider answers a free probe, and says why when it doesn't.
+import subprocess, tempfile
+def probes(): return len([x for x in FakeAzure.seen if "/openai/models" in x[0] or "/voices/list" in x[0] or "/v1beta/models/" in x[0]])
+def provider_check(url, token=TOKEN):
+    with tempfile.NamedTemporaryFile("w", suffix=".secrets") as f:
+        f.write(f"# secrets\nSPELLCAR_TOKEN={token}\n"); f.flush()
+        r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "provider_check.py"),
+                            "--url", url, "--secrets", f.name], capture_output=True, text=True, timeout=30)
+    return r.returncode, r.stdout.strip(), r.stdout + r.stderr
+s = Stack()
+try:
+    u = s.url
+    st, _, b = call(u, "/health"); h = json.loads(b)
+    check(all(h.get(k) for k in ("story", "image", "remix", "tts", "video")) and h.get("down") == {}, f"healthy providers: everything up, nothing down ({b[:200]!r})")
+    n = probes(); FakeAzure.broken = {"voices": 503}
+    h = json.loads(call(u, "/health")[2])
+    check(h["tts"] is True and probes() == n, "probe results are cached, not asked on every /health")
+    FakeAzure.broken = {}
+    code, line, _ = provider_check(u)
+    check(code == 0 and line.startswith("CHECK spellcar-providers ok · ") and "down: none" in line and line.endswith("next hourly, owner luna-spellcar") and "\n" not in line, f"provider check ok line: {line!r}")
+finally:
+    FakeAzure.broken = {}; s.close()
+s = Stack(SPELLCAR_HEALTH_TTL=2)
+try:
+    u = s.url
+    FakeAzure.broken = {"models": 401, "veo": 404}
+    st, _, b = call(u, "/health"); h = json.loads(b)
+    check(st == 200 and h["story"] is False and h["image"] is False and h["remix"] is False and h["video"] is False and h["tts"] is True, f"a dead provider turns only its features off ({b[:300]!r})")
+    check(sorted(h["down"]) == ["image", "remix", "story", "video"] and "401" in h["down"]["story"] and "404" in h["down"]["video"], f"down says why ({h.get('down')})")
+    check(b"fake-azure-key" not in b and b"must-not-leak" not in b and b"127.0.0.1" not in b, "no key, provider text or endpoint in /health")
+    code, line, everything = provider_check(u)
+    check(code == 1 and line.startswith("CHECK spellcar-providers warn · voices, ") and "down: " in line and "magic movies (" in line, f"provider check warn line: {line!r}")
+    check(TOKEN not in everything, "the token is never printed")
+    FakeAzure.broken = {"models": 500, "voices": 429, "veo": 403}
+    time.sleep(2.2)
+    code, line, _ = provider_check(u)
+    check(code == 2 and line.startswith("CHECK spellcar-providers fail · "), f"provider check fails when nothing works: {line!r}")
+    code, line, everything = provider_check(u, "wrong-token-000000000000")
+    check(code == 2 and "fail" in line and "token" in line and "wrong-token" not in everything, f"a bad token is a fail: {line!r}")
+    if IMPL == "worker":
+        FakeAzure.broken = {}; time.sleep(2.2); n = probes()
+        urllib.request.urlopen(u + "/__scheduled?cron=*+*+*+*+*", timeout=20).read(); time.sleep(1)
+        check(probes() == n + 3, f"the minute cron refreshes stale probes ({probes() - n})")
+finally:
+    FakeAzure.broken = {}; s.close()
+# A failure is re-checked after the fail TTL; a success stays cached for the full TTL.
+s = Stack(SPELLCAR_HEALTH_FAIL_TTL=1)
+try:
+    u = s.url
+    FakeAzure.broken = {"veo": 503}
+    h = json.loads(call(u, "/health")[2]); check(h["video"] is False and "503" in h["down"].get("video", ""), "a 503 from Veo turns video off")
+    FakeAzure.broken = {}; time.sleep(1.3)
+    h = json.loads(call(u, "/health")[2]); check(h["video"] is True and "video" not in h["down"], "a failure is re-probed after the fail TTL and video comes back")
+    n = probes(); time.sleep(1.3); call(u, "/health")
+    check(probes() == n, "a success stays cached past the fail TTL")
+finally:
+    FakeAzure.broken = {}; s.close()
+# A speech endpoint that isn't .../v1 is never probed (no voices list beside it); a feature with no key is "not configured", a warn.
+s = Stack(AZURE_SPEECH_ENDPOINT="http://127.0.0.1:9/cognitiveservices/v1?format=mp3", GEMINI_API_KEY="")  # probed, it would be unreachable
+try:
+    u = s.url
+    h = json.loads(call(u, "/health")[2]); check(h["tts"] is True and "tts" not in h["down"], f"odd speech URL: not probed, voices stay on ({h.get('down')})")
+    code, line, _ = provider_check(u)
+    check(code == 1 and line.startswith("CHECK spellcar-providers warn · ") and "not configured: magic movies" in line, f"a missing key is a warn: {line!r}")
+finally:
+    FakeAzure.broken = {}; s.close()
+code, line, _ = provider_check("http://127.0.0.1:9")
+check(code == 2 and line.startswith("CHECK spellcar-providers fail · ") and "reach" in line, f"an unreachable server is a fail: {line!r}")
 def tree(pid):  # pid and every descendant, across all threads (node forks from worker threads)
     out, todo = {pid}, [pid]
     while todo:
