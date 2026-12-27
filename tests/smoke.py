@@ -1145,6 +1145,56 @@ async def faerie_pop_color_marker(pg, mode):
         await home(pg)
 
 @test
+async def faerie_pop_dragon(pg, mode):
+    # 🐉: a purple faerie joins, and Rootha calls the one color to leave alone. It changes halfway.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp, week, pop.best])")
+    clear = "Object.keys(pop.up).forEach(k => { clearTimeout(pop.up[k].t); popHide(+k); })"
+    show = "want => { for (let n = 0; n < 300; n++){ popShow(); const i = Object.keys(pop.up).find(k => pop.up[k].color === want); if (i !== undefined) return +i; " + clear + "; } return -1; }"
+    try:
+        await pg.evaluate("window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); }; delete stats.big; delete stats.dragon; stats.rocket = { pop: 3 }")
+        await pg.click("[data-go=pop]"); await pg.click("#rocketBtn")
+        assert "tap the dragon" in await pg.evaluate("__said.at(-1)"), "no dragon invite"
+        await pg.click("#rocketBtn")
+        line = await pg.evaluate("__said.at(-1)")
+        assert line.startswith("Dragon level!") and "leave alone" in line, line
+        await pg.click("#popGo"); await pg.evaluate("clearTimeout(pop.timer); pop.timer = setTimeout(() => {}, 0)")
+        names = {"U": "blue", "R": "red", "P": "purple"}
+        banned = await pg.evaluate("pop.call")
+        assert f"not {names[banned]}" in await pg.evaluate("__said.at(-1)"), "the color to leave alone isn't spoken"
+        assert f"not {names[banned]}" in (await pg.inner_text("#popCall")).lower() and "🚫" in await pg.inner_text("#popCall")
+        await pg.evaluate("popStop(); pop.on = true")
+        i = await pg.evaluate(show, banned); await pg.evaluate("i => popHit(i)", i)
+        assert await pg.evaluate("pop.score") == 0 and "try again" in (await pg.evaluate("__said.at(-1)")).lower(), "the banned color counted"
+        for n, other in enumerate([c for c in "URP" if c != banned], 1):
+            await pg.evaluate(clear)
+            i = await pg.evaluate(show, other)
+            badge = await pg.evaluate("i => $('popGrid').children[i].querySelector('.popwho [data-c] i').textContent", i)
+            assert badge == {"U": "🔵", "R": "🔴", "P": "💜"}[other], f"{other} faerie isn't marked: {badge}"
+            await pg.evaluate("i => popHit(i)", i)
+            assert await pg.evaluate("pop.score") == n, f"{other} should count"
+        await pg.evaluate("popStop(); $('popGo').click()")
+        first = await pg.evaluate("pop.call"); await pg.evaluate("pop.end = Date.now() + pop.dur / 2 - 100")
+        await pg.wait_for_function(f"pop.call !== '{first}'", timeout=3000)
+        said = await pg.evaluate("__said.at(-1)")
+        assert said.startswith("Switch!") and "not " + names[await pg.evaluate("pop.call")] in said, said
+        await pg.evaluate("pop.end = Date.now()"); await pg.wait_for_function("!pop.on", timeout=5000)
+        assert await pg.evaluate("stats.dwins.pop") == 1
+        await dismiss(pg)
+        await pg.set_viewport_size({"width": 360, "height": 800})
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "scrolls sideways at 360"
+        await pg.click("#rocketBtn")
+        assert not await pg.is_visible("#popCall"), "off should be as before"
+    finally:
+        await pg.set_viewport_size({"width": 400, "height": 860})
+        await pg.evaluate("""k => { const [st, ow, s, x, wk, best] = JSON.parse(k); if (window.__say) say = window.__say; popStop(); celebQueue.length = 0;
+            pop.best = best; store('luna_pop_best', best);
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned); Object.assign(week, wk); store('luna_week', week);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); }""", keep)
+        await home(pg)
+
+@test
 async def magic_fog(pg, mode):
     s0 = await pg.evaluate("stars")
     await pg.click("[data-go=fog]")

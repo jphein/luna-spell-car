@@ -482,6 +482,9 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 /* the faerie emoji wears red everywhere, so her color is a thick ring and a 🔵/🔴 badge on her */
 .hole .popwho [data-c]{position:relative;width:82%;height:82%;border-radius:50%;display:grid;place-items:center;background:#fff;border:8px solid #1565C0}
 .hole .popwho [data-c="R"]{border-color:#C62F12}
+.hole.faeP{background:radial-gradient(circle at 50% 60%,#DDB3FF,#6A1B9A 75%)}
+.hole .popwho [data-c="P"]{border-color:#6A1B9A}
+#popCall.pcall{background:#6A1B9A}
 .hole .popwho [data-c] i{position:absolute;right:-6px;bottom:-6px;font-style:normal;font-size:.7em;line-height:1}
 #popCall{display:block;width:100%;min-height:56px;border-radius:99px;margin:0 0 10px;font-size:24px;font-weight:700;color:#fff;background:#1565C0}
 #popCall.red{background:#C62F12}
@@ -3530,28 +3533,31 @@ function popShow(){
   if (!pop.on) return;
   const free = [...Array(9).keys()].filter(i => !pop.up[i]); if (!free.length) return;
   const i = rnd(free), who = pop.rk ? POP_WHO[0] : rnd(POP_WHO), h = $("popGrid").children[i];
-  const color = pop.rk ? rnd(["U", "R"]) : null;  // 🚀: only faeries, blue or red
+  const color = pop.rk ? rnd(pop.dg ? ["U", "R", "P"] : ["U", "R"]) : null;  // 🚀: only faeries, blue or red (🐉 and purple)
   const w = h.querySelector(".popwho"); w.textContent = color ? "" : who[0];
-  if (color) w.innerHTML = `<span data-c="${color}">${who[0]}<i>${color === "U" ? "🔵" : "🔴"}</i></span>`;
-  h.classList.remove("got", "faeU", "faeR"); if (color) h.classList.add("fae" + color); h.classList.add("up");
+  if (color) w.innerHTML = `<span data-c="${color}">${who[0]}<i>${POP_DOT[color]}</i></span>`;
+  h.classList.remove("got", "faeU", "faeR", "faeP"); if (color) h.classList.add("fae" + color); h.classList.add("up");
   const showMs = Math.max(560, (1450 - pop.score * 22) * (1 - 0.08 * (gameLevel("pop") - 1)));
   pop.up[i] = { who, color, t: setTimeout(() => popHide(i), showMs) };
 }
-const popColor = () => pop.call === "U" ? "blue" : "red";
+const POP_DOT = { U: "🔵", R: "🔴", P: "💜" };
+const popColor = () => ({ U: "blue", R: "red", P: "purple" })[pop.call];
 function renderPopCall(){
   const c = $("popCall"); c.classList.toggle("hidden", !pop.rk || !pop.call); if (!pop.call) return;
-  c.textContent = `${pop.call === "U" ? "🔵" : "🔴"} Catch ${popColor().toUpperCase()}!`; c.classList.toggle("red", pop.call === "R");
+  c.textContent = pop.dg ? `🚫 ${POP_DOT[pop.call]} NOT ${popColor().toUpperCase()}!` : `${POP_DOT[pop.call]} Catch ${popColor().toUpperCase()}!`;
+  c.classList.toggle("red", pop.call === "R"); c.classList.toggle("pcall", pop.call === "P");
 }
-$("popCall").onclick = () => say(`Catch only the ${popColor()} faeries!`);
+$("popCall").onclick = () => say(pop.dg ? `Catch the faeries, but not ${popColor()}!` : `Catch only the ${popColor()} faeries!`);
 function openPop(opened){
-  popStop(); pop.rk = rocketOn("pop"); pop.call = null; pop.score = 0; renderPopTop(); renderPopCall(); $("popTime").style.width = "100%";
-  [...$("popGrid").children].forEach(h => h.classList.remove("got", "faeU", "faeR"));
+  popStop(); pop.rk = rocketOn("pop"); pop.dg = dragonOn("pop"); pop.call = null; pop.score = 0; renderPopTop(); renderPopCall(); $("popTime").style.width = "100%";
+  [...$("popGrid").children].forEach(h => h.classList.remove("got", "faeU", "faeR", "faeP"));
   $("popGo").classList.remove("hidden"); $("popGo").textContent = "Start ▶";
-  $("popHint").textContent = pop.rk ? "Catch only the color Rootha calls!" : "Tap the faeries when they peek out! Unicorns are worth 3. Shh, don't wake the owl.";
-  say(pop.rk ? "Rocket! Faerie Pop! I will call a color. Catch only the faeries of that color. Listen, it changes! Tap start!"
+  $("popHint").textContent = pop.dg ? "Catch every color but the one with 🚫!" : pop.rk ? "Catch only the color Rootha calls!" : "Tap the faeries when they peek out! Unicorns are worth 3. Shh, don't wake the owl.";
+  say(pop.dg ? "Dragon level! Purple faeries are here too. I will say one color to leave alone. Catch the other two. Tap start!"
+      : pop.rk ? "Rocket! Faerie Pop! I will call a color. Catch only the faeries of that color. Listen, it changes! Tap start!" + dragonInvite("pop")
              : "Faerie Pop! Catch the faeries when they peek out. Tap start!" + (opened ? rocketInvite("pop") : ""));
 }
-ROCKET.pop = { restart(){ openPop(); } };
+ROCKET.pop = DRAGON.pop = { restart(){ openPop(); } };
 function popLoop(){ if (!pop.on) return; popShow(); pop.timer = setTimeout(popLoop, Math.max(380, (900 - pop.score * 14) * (1 - 0.07 * (gameLevel("pop") - 1)))); }
 function popHit(i){
   const u = pop.up[i]; if (!pop.on || !u) return;
@@ -3559,7 +3565,7 @@ function popHit(i){
   if (u.who[1] === 0){ popHide(i); pop.owl = (pop.owl || 0) + 1;
     if (pop.owl === 3 && !eggs.owl){ pop.owlEgg = true; tone([392, 523], 0.1); say("Hoo hoo! I'm awake!"); } else { boop(); say("Shh! The owl is sleeping."); }
     return; }
-  if (pop.rk && u.color !== pop.call){ boop(); say(`Try again! Catch ${popColor()}.`); return; }
+  if (pop.rk && (u.color === pop.call) === pop.dg){ boop(); say(pop.dg ? `Try again! Not ${popColor()}.` : `Try again! Catch ${popColor()}.`); return; }
   if (h.classList.contains("got")) return;
   pop.score += u.who[1]; h.classList.add("got"); plink(u.who[1] > 1 ? "R" : "U"); if (u.who[1] > 1) burst(10);
   renderPopTop(); setTimeout(() => popHide(i), 120);
@@ -3580,16 +3586,17 @@ function popEnd(){
 }
 $("popGo").onclick = () => {
   pop.on = true; pop.score = 0; pop.up = {}; pop.owl = 0; pop.owlEgg = false; renderPopTop(); $("popGo").classList.add("hidden");
-  pop.rk = rocketOn("pop"); pop.call = pop.rk ? rnd(["U", "R"]) : null; pop.switched = false; renderPopCall();
+  pop.rk = rocketOn("pop"); pop.dg = dragonOn("pop"); pop.call = pop.rk ? rnd(pop.dg ? ["U", "R", "P"] : ["U", "R"]) : null; pop.switched = false; renderPopCall();
   pop.end = Date.now() + pop.dur;
   pop.tick = setInterval(() => {
     const left = Math.max(0, pop.end - Date.now()); $("popTime").style.width = (100 * left / pop.dur) + "%";
     if (!left) return popEnd();
     if (pop.rk && !pop.switched && left <= pop.dur / 2){
-      pop.switched = true; pop.call = pop.call === "U" ? "R" : "U"; renderPopCall(); say(`Switch! Now catch only the ${popColor()} faeries!`);
+      pop.switched = true; pop.call = pop.dg ? rnd(["U", "R", "P"].filter(c => c !== pop.call)) : pop.call === "U" ? "R" : "U";
+      renderPopCall(); say(pop.dg ? `Switch! Now catch the faeries, but not ${popColor()}!` : `Switch! Now catch only the ${popColor()} faeries!`);
     }
   }, 100);
-  say(pop.rk ? `Rocket! Catch only the ${popColor()} faeries!` : "Ready, set, catch!"); setTimeout(popLoop, 700);
+  say(pop.dg ? `Catch the faeries, but not ${popColor()}!` : pop.rk ? `Rocket! Catch only the ${popColor()} faeries!` : "Ready, set, catch!"); setTimeout(popLoop, 700);
 };
 
 /* ---------- MAGIC FOG ---------- */
