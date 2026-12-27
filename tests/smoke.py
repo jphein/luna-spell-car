@@ -2164,6 +2164,21 @@ async def magic_movies(pg, mode):
 
 
 @test
+async def video_down_keeps_made_movies(pg, mode):
+    # /health says the video service is down: the server still hands out movies it already made, and grown-ups see why.
+    if mode != "android": return
+    keep = await pg.evaluate("window.__caps = cloudCaps; JSON.stringify(cloudCaps)")
+    try:
+        await pg.evaluate("cloudCaps = { ...cloudCaps, video: false, down: { video: 'not found (404)' } }; refreshCloudUI()")
+        assert "magic movies: not found (404)" in await pg.text_content("#cloudStatus"), await pg.text_content("#cloudStatus")
+        await pg.evaluate("clipDB.del('card:Goldspan Dragon').then(() => clipKeys.delete('card:Goldspan Dragon'))")
+        assert await pg.evaluate("syncClips()") >= 1, "a movie the server already made didn't come back"
+    finally:
+        await pg.evaluate("k => { cloudCaps = JSON.parse(k); refreshCloudUI(); }", keep)
+        await home(pg)
+
+
+@test
 async def movie_night_plays(pg, mode):
     # With a real clip (made by the fake Veo in magic_movies), Movie night plays it to the end and then moves on.
     if mode != "android": return
