@@ -502,7 +502,25 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .fogopts button img{width:100%;height:100%;object-fit:cover;display:block}
 .fogopts button.right{border-color:var(--good);box-shadow:0 0 0 4px var(--good)}
 .fogopts button.wrong{animation:shake .4s}
+/* sky trip */
+.skypath{position:relative;margin:0 0 6px;padding-top:50px}
+#tpPath{display:flex}#tpPath i{flex:1;font-style:normal;font-size:26px;text-align:center}
+#tpPlane{position:absolute;top:0;left:0;width:14.28%;min-width:52px;height:52px;font-size:38px;line-height:1;transition:left 1s ease-in-out}
+#tpPlane.roll{animation:rspin .8s ease-in-out}
+#tpMoon{position:absolute;top:4px;right:6px;width:56px;height:56px;font-size:34px;opacity:.75;z-index:1}
+#trip .stage{position:relative}#trip.night>:first-child{background:linear-gradient(#141046,#43307F);--ink:#fff;--muted:#D9D2FF;--surface:#2A2166;--line:#5A4BA8;color:#fff}
+#tpShow{min-height:20px;text-align:center}#tpQ{cursor:pointer}
+.skyrow{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;font-size:38px;margin:8px 0}
+.skysum{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-size:26px;margin:8px 0}
+.skysum span{max-width:150px;background:var(--chip);border-radius:16px;padding:6px 8px;word-break:break-all}.skysum b{font-size:34px}.skysum .away{opacity:.6}
+.skydots{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;padding:8px}.skydots i{width:16px;height:16px;border-radius:50%;background:#F2B71F}
+.skygift{font-size:110px;line-height:1.2;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+#tpAns.four{grid-template-columns:repeat(2,1fr)}
+#flyby{position:fixed;top:76px;left:-70px;width:64px;height:64px;font-size:44px;line-height:1;z-index:15;animation:flyby 11s linear both}
+@keyframes flyby{50%{transform:translate(calc(50vw + 35px),26px) rotate(-6deg)}to{transform:translate(calc(100vw + 80px),0)}}
+@media (prefers-reduced-motion:reduce){#flyby{animation:none;left:8px}#tpPlane{transition:none}#tpPlane.roll,.skygift{animation:none}}
 /* themes (bought in the Star Shop) */
+body.theme-sky{--bg:#FFF1E4;--bg2:#FFD5DA;--violet:#A83B66;--line:#F6CDBF;--chip:#FFF4EC}
 body.theme-rainbow{--bg:#FFF1F8;--bg2:#E6F3FF;--violet:#D9418F;--line:#F3CDE3;--chip:#FFF0F7}
 body.theme-ocean{--bg:#E6F7FF;--bg2:#C9EEFF;--violet:#1C7FB8;--line:#BDE3F5;--chip:#E9F7FD}
 body.theme-candy{--bg:#FFF0F5;--bg2:#FFE0EE;--violet:#E05A9A;--line:#F8CADF;--chip:#FFF0F5}
@@ -545,17 +563,18 @@ body.theme-plane #seatScene{display:block}
   body.theme-candy{--bg:#33142A;--bg2:#4A1A3C;--surface:#451E3D;--violet:#FF8CC6;--line:#6A2C58;--chip:#5A2550}
   body.theme-starlight{--bg:#0B0A24;--bg2:#2A1F66;--surface:#1D1747;--violet:#B6A2FF;--line:#3A2F7A;--chip:#2A2263;--gold:#FFD976}
   body.theme-garden{--bg:#13261A;--bg2:#3A1830;--surface:#1E3A27;--violet:#FF8FC4;--line:#2E5A3B;--chip:#244630}
+  body.theme-sky{--bg:#24103A;--bg2:#6B2A48;--surface:#3D1B45;--violet:#FFB39C;--line:#6B3560;--chip:#512855}
   body.theme-galaxy{--bg:#0C0B1F;--bg2:#24104A;--surface:#1A1638;--violet:#A9B4FF;--line:#332B66;--chip:#252052}
   body.theme-forest{--bg:#0F2A1A;--bg2:#18412A;--surface:#183A26;--violet:#5CD68E;--line:#2A5C3D;--chip:#224D33}
 }
 /* Filled buttons with white text use --btn. --violet doubles as a text color (light in dark mode), so buttons get a
    deeper shade where needed: every theme keeps white-on-button contrast at 4.5:1 or better (button_contrast test). */
 body{--btn:var(--violet)}
-body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-candy{--btn:#C23F80} body.theme-forest{--btn:#23804A} body.theme-galaxy{--btn:#4B3AB8}
+body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-candy{--btn:#C23F80} body.theme-forest{--btn:#23804A} body.theme-galaxy{--btn:#4B3AB8} body.theme-sky{--btn:#A83B66}
 @media (prefers-color-scheme:dark){
   body{--btn:#6E44D8}
   body.theme-rainbow{--btn:#B02A78} body.theme-ocean{--btn:#0E6E9E} body.theme-candy{--btn:#B8327A}
-  body.theme-starlight{--btn:#5B3FD6} body.theme-galaxy{--btn:#4B3AB8} body.theme-forest{--btn:#1E7A47} body.theme-garden{--btn:#B23A76}
+  body.theme-starlight{--btn:#5B3FD6} body.theme-sky{--btn:#A83B66} body.theme-galaxy{--btn:#4B3AB8} body.theme-forest{--btn:#1E7A47} body.theme-garden{--btn:#B23A76}
 }
 @media (prefers-reduced-motion:reduce){.season,.starfall{display:none}.rootha.spin{animation:none}}
 /* magic school */
@@ -687,6 +706,7 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
       <button class="chalcard" id="chalCard"><span class="ce" id="chalEmo"></span><span class="ct"><b id="chalTitle">This week's challenge</b><small id="chalText"></small><span class="pbar"><i id="chalBar"></i></span></span></button>
     </div>
     <div class="games">
+      <button class="game-btn wide" data-go="trip"><div class="ico" data-ico="trip"></div><div><b>Sky Trip <span class="newtag">NEW</span></b><span>Fly the plane, solve puzzles, find sky friends</span></div></button>
       <button class="game-btn" data-go="window"><div class="ico" data-ico="window"></div><b>Window Magic</b><span>Spot colors outside</span></button>
       <button class="game-btn" data-go="story" id="storyTile"><div class="ico" data-ico="story"></div><b>Story Time</b><span>Stories with your creatures</span></button>
       <button class="game-btn" data-go="studio"><div class="ico" data-ico="studio"></div><b>Art Studio</b><span>Paint anything!</span></button>
@@ -792,6 +812,21 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
       <div class="explain" id="cExplain"></div>
       <button class="next hidden" id="cNext">Next card</button>
     </div>
+  </section>
+
+  <!-- DRAGON PARTY -->
+  <section id="trip" class="hidden">
+    <div class="stage">
+      <button id="tpMoon" class="hidden" aria-label="The moon">🌙</button>
+      <div class="skypath"><div id="tpPath"></div><button id="tpPlane" aria-label="Your plane">✈️</button></div>
+      <div class="question" id="tpQ"></div>
+      <div id="tpShow"></div>
+      <button class="next hidden" id="tpReady">Ready! 👀</button>
+      <div class="answers" id="tpAns"></div>
+      <button class="next hidden" id="tpNext">Fly on! ✈️</button>
+    </div>
+    <h3 class="sec-h">My sky friends <span id="tpCount"></span></h3>
+    <div class="secrets" id="tpAlbum"></div>
   </section>
 
   <!-- DRAGON PARTY -->
@@ -1092,6 +1127,8 @@ const ICONS = {
     <path d="M30.6 23.7 37.8 7.5 37 25.6z" fill="${GOLD}"/><path d="M32.4 19.6l5 1.3M34.3 15.4l3.3.8" stroke="#E3A615" stroke-width="1.6" stroke-linecap="round"/>
     <circle cx="25.4" cy="31" r="4.6" fill="#FF8CC6"/><circle cx="22.6" cy="39" r="4.6" fill="#B07CFF"/><circle cx="21.6" cy="47.2" r="4.6" fill="#6FC3FF"/><circle cx="28.4" cy="24.6" r="3.6" fill="#FFB0DA"/>
     <circle cx="39.4" cy="31.4" r="2.2" fill="${INK}"/><circle cx="44.6" cy="38.6" r="2.2" fill="#FFB0DA"/>` },
+  trip: { c: ["#6CC4FF", "#3C6FE0"], g: `<circle cx="47" cy="16" r="6.5" fill="${GOLD}"/><path d="M9 47a6 6 0 0 1 3-11 9 9 0 0 1 16-2 7 7 0 0 1 9 13z" fill="#fff" opacity=".85"/>
+    <path d="M52 26c1.6 2 .4 4.6-2 5.4L39 35.2 33 49l-5 1.6 1.6-12.4-9.4 2.9-3.4 5-3.6 1.1.9-7.6-4.6-5.5 3.6-1.1 5 2.4 9.4-3.2-8.7-8 4.8-1.6 13.6 5.6 9.6-3.4c2-.7 4-.4 5.2 1.2z" fill="#fff" stroke="#3C6FE0" stroke-width="1.6" stroke-linejoin="round"/>` },
   words: { c: ["#FFB14A", "#E0662A"], g: `<rect x="10" y="22" width="20" height="22" rx="6" fill="#fff" transform="rotate(-8 20 33)"/><rect x="34" y="19" width="20" height="22" rx="6" fill="#fff" transform="rotate(8 44 30)"/>
     <text x="20" y="40" text-anchor="middle" font-family="Fredoka,Trebuchet MS,sans-serif" font-weight="700" font-size="20" fill="#7B4BE0" transform="rotate(-8 20 33)">a</text>
     <text x="44" y="36" text-anchor="middle" font-family="Fredoka,Trebuchet MS,sans-serif" font-weight="700" font-size="20" fill="#2E8FE0" transform="rotate(8 44 30)">b</text>
@@ -1197,7 +1234,7 @@ function renderStars(){
 }
 // Each mini game levels up from the stars earned while playing it: 1 (🌱) to 5 (🏆). Higher levels make some games trickier.
 const GAME_NAMES = { window: "Window Magic", bubbles: "Mana Bubbles", memory: "Memory Match", count: "Count the Mana", battle: "Who Wins?",
-                     says: "Rootha Says", echo: "Spell Echo", pop: "Faerie Pop", fog: "Magic Fog", catch: "Treasure Catch", party: "Dragon Party", words: "Spell Words" };
+                     says: "Rootha Says", echo: "Spell Echo", pop: "Faerie Pop", fog: "Magic Fog", catch: "Treasure Catch", party: "Dragon Party", words: "Spell Words", trip: "Sky Trip" };
 const GAME_LV = [0, 10, 25, 50, 100], MEDALS = ["🌱", "🥉", "🥈", "🥇", "🏆"];
 function gameXP(g){ return ((typeof stats !== "undefined" && stats.gxp) || {})[g] || 0; }
 function gameLevel(g){ let l = 1; GAME_LV.forEach((t, i) => { if (gameXP(g) >= t) l = i + 1; }); return l; }
@@ -1453,7 +1490,7 @@ const ACCS = [
   { id: "glasses", emo: "🕶️", label: "Sunglasses" }, { id: "rainbow", emo: "🌈", label: "Rainbow" }, { id: "heart", emo: "💖", label: "Heart" },
   { id: "gem", emo: "💎", label: "Gem", shop: 10 }, { id: "wand", emo: "🪄", label: "Wand", shop: 10 }, { id: "balloon", emo: "🎈", label: "Balloon", shop: 10 },
   { id: "lollipop", emo: "🍭", label: "Lollipop", shop: 10 }, { id: "teddy", emo: "🧸", label: "Teddy bear", shop: 10 }, { id: "moon", emo: "🌙", label: "Moon", shop: 10 },
-  { id: "rocket", emo: "🚀", label: "Rocket", shop: 999, prize: true },
+  { id: "rocket", emo: "🚀", label: "Rocket", shop: 999, prize: true }, { id: "plane", emo: "✈️", label: "Airplane", shop: 999, prize: true },
 ];
 const PRE = ["Princess", "Captain", "Sir", "Lady", "Little", "Professor", "Queen", "Duchess", "Twinkle", "Baby"];
 const MID = ["Star", "Moon", "Glitter", "Twinkle", "Rainbow", "Cupcake", "Thunder", "Velvet", "Sparkle", "Bubble", "Velvet", "Sugar", "Comet"];
@@ -1555,7 +1592,9 @@ function burst(n = 18){
     L.appendChild(s); setTimeout(() => s.remove(), 1300);
   }
 }
-function showCelebrate({ img, emo, title, sub, spoken, clip, treasure, boarding }){
+let celThen = null;  // what happens when she closes the card
+function showCelebrate({ img, emo, title, sub, spoken, clip, treasure, boarding, then }){
+  celThen = then || null;
   const bx = document.querySelector("#celebrate .box"); bx.classList.toggle("treasure", treasure !== undefined); bx.classList.toggle("boarding", !!boarding);
   const old = bx.querySelector(".tmap"); if (old) old.remove();
   const bp = bx.querySelector(".bpass"); if (bp) bp.remove();
@@ -1584,11 +1623,12 @@ $("askQ").onclick = () => say($("askQ").dataset.say);
 $("ask").onclick = e => { if (e.target === $("ask")){ askDone(null); say("Okay!"); } };
 $("celOk").onclick = () => {
   $("celebrate").classList.add("hidden"); $("celMedia").innerHTML = ""; const pb = $("celPrint"); if (pb) pb.remove();
+  const then = celThen; celThen = null; if (then) then();
   setTimeout(flushCelebrate, 250);
 };
 
 /* ---------- navigation ---------- */
-const screens = { home: "", school: "Magic School", lesson: "", stars: "Star Map", echo: "Spell Echo", pop: "Faerie Pop", fog: "Magic Fog", catch: "Treasure Catch", shop: "Star Shop", studio: "Art Studio", bubbles: "Mana Bubbles", night: "Game Night", window: "Window Magic", story: "Story Time", memory: "Memory Match", maker: "Make a Creature", count: "Count the Mana", battle: "Who Wins?", says: "Rootha Says", words: "Spell Words", book: "My Spellbook", scene: "Sticker Scene", party: "Dragon Party" };
+const screens = { home: "", school: "Magic School", lesson: "", stars: "Star Map", echo: "Spell Echo", pop: "Faerie Pop", fog: "Magic Fog", catch: "Treasure Catch", shop: "Star Shop", studio: "Art Studio", bubbles: "Mana Bubbles", night: "Game Night", window: "Window Magic", story: "Story Time", memory: "Memory Match", maker: "Make a Creature", count: "Count the Mana", battle: "Who Wins?", says: "Rootha Says", words: "Spell Words", book: "My Spellbook", scene: "Sticker Scene", party: "Dragon Party", trip: "Sky Trip" };
 let current = "home";
 function go(id, quiet){
   if (current === "says" && id !== "says") stopSays();
@@ -1610,6 +1650,8 @@ function go(id, quiet){
   if (id === "memory") newMemory();
   if (id === "count") newCount(true);
   if (id === "party") newParty();
+  if (id === "trip") tripEnter();
+  if (id !== "home" && $("flyby")) $("flyby").remove();
   if (id === "battle") newBattle(true);
   if (id === "says") saysIntro();
   if (id === "book"){ renderBook(); if (!quiet) bookHello(); }
@@ -3051,6 +3093,9 @@ const EGGS = [
   { id: "shower", emo: "🌠", name: "Star shower", hint: "Tap the little sparkle next to the app's name five times fast." },
   { id: "owl", emo: "🦉", name: "Wide-awake owl", hint: "In Faerie Pop, the sleepy owl might wake up if you tap it three times in one game." },
   { id: "gems", emo: "💎", name: "Gem collector", hint: "In Treasure Catch, catch three gems in one game." },
+  { id: "plane", emo: "✈️", name: "Plane catcher", hint: "A little plane sometimes flies across the home screen. Can you catch it?" },
+  { id: "moon", emo: "🌙", name: "The secret moon", hint: "After you land in Sky Trip, look up. Something in the sky wants a tap." },
+  { id: "roll", emo: "🌀", name: "Barrel roll", hint: "In Sky Trip, tap your plane five times." },
   { id: "ears", emo: "🎧", name: "Wise ears", hint: "Finish a Magic School lesson with your eyes closed." },
 ];
 let spellSeq = "";
@@ -3114,7 +3159,7 @@ $("titleSpark").onclick = () => {
 })();
 
 /* ---------- STAR SHOP ---------- */
-const THEMES = { night: "Night sky", rainbow: "Rainbow", ocean: "Ocean", candy: "Candy", forest: "Forest", plane: "Plane adventure", starlight: "Starlight", garden: "Secret Garden", galaxy: "Galaxy" };
+const THEMES = { night: "Night sky", rainbow: "Rainbow", ocean: "Ocean", candy: "Candy", forest: "Forest", plane: "Plane adventure", starlight: "Starlight", garden: "Secret Garden", galaxy: "Galaxy", sky: "Sunset sky" };
 let theme = load("luna_theme", "night");
 function applyTheme(){ Object.keys(THEMES).forEach(t => document.body.classList.toggle("theme-" + t, t === theme && t !== "night")); gardenPetals(theme === "garden"); planeDecor(theme === "plane"); }
 function gardenPetals(on){
@@ -3174,7 +3219,7 @@ const SHOP = [].concat(
   KINDS.filter(k => k.shop).map(k => ({ id: "kind:" + k.id, cat: "New creatures", emo: k.emo, icon: k.icon, name: k.name, price: k.shop })),
   ACCS.filter(a => a.shop).map(a => ({ id: "acc:" + a.id, cat: "Accessories", emo: a.emo, name: a.label, price: a.shop, prize: a.prize })),
   [{ id: "theme:night", emo: "🌙", price: 0 }, { id: "theme:rainbow", emo: "🌈", price: 25 }, { id: "theme:ocean", emo: "🌊", price: 25 },
-   { id: "theme:candy", emo: "🍬", price: 25 }, { id: "theme:forest", emo: "🌳", price: 25 }, { id: "theme:plane", emo: "✈️", price: 0 }, { id: "theme:starlight", emo: "🌌", price: 999 }, { id: "theme:garden", emo: "🌷", price: 999 }, { id: "theme:galaxy", emo: "🌌", price: 999, prize: true }].map(t => ({ ...t, cat: "App colors", name: THEMES[t.id.slice(6)] })),
+   { id: "theme:candy", emo: "🍬", price: 25 }, { id: "theme:forest", emo: "🌳", price: 25 }, { id: "theme:plane", emo: "✈️", price: 0 }, { id: "theme:starlight", emo: "🌌", price: 999 }, { id: "theme:garden", emo: "🌷", price: 999 }, { id: "theme:galaxy", emo: "🌌", price: 999, prize: true }, { id: "theme:sky", emo: "🌅", price: 999, prize: true }].map(t => ({ ...t, cat: "App colors", name: THEMES[t.id.slice(6)] })),
   [{ id: "brush:gold", emo: "🌟", name: "Gold glitter crayon", price: 12 }, { id: "brush:unicorn", emo: "🦄", name: "Unicorn stamp", price: 12 },
    { id: "brush:star", emo: "⭐", name: "Star stamp", price: 12 },
    { id: "brush:planet", emo: "🪐", name: "Planet stamp", price: 999, prize: true }, { id: "brush:comet", emo: "🌠", name: "Shooting star stamp", price: 999, prize: true }].map(b => ({ ...b, cat: "Art Studio" }))
@@ -4503,7 +4548,7 @@ $("scOpen").onclick = () => go("scene");
 // Restored ids end up in markup and clip keys: keep only plain ids, give anything else a fresh one.
 const safeId = (v, n) => /^[A-Za-z0-9_-]{1,40}$/.test(String(v ?? "")) ? String(v) : Date.now().toString(36) + "r" + n + Math.random().toString(36).slice(2, 8);
 $("bkSave").onclick = async () => {
-  const data = JSON.stringify({ app: "luna-spell-car", v: 4, at: new Date().toISOString(), stars, xp, owned, eggs, theme, stats, treasures, cast, pets, stories, scene, drawings, alive, seen: seenGames, week, badges, echoBest: echo.best, popBest: pop.best });
+  const data = JSON.stringify({ app: "luna-spell-car", v: 4, at: new Date().toISOString(), stars, xp, owned, eggs, theme, stats, treasures, cast, pets, stories, scene, drawings, alive, sky, seen: seenGames, week, badges, echoBest: echo.best, popBest: pop.best });
   const name = `luna-spellbook-${new Date().toISOString().slice(0, 10)}.json`;
   try {
     if (downloadsCap) await downloadsCap.save({ filename: name, data: new Blob([data], { type: "application/json" }) });
@@ -4557,6 +4602,10 @@ $("bkFile").onchange = () => {
     store("luna_seen", seenGames); renderNewTags();
     if (d.alive && typeof d.alive === "object") Object.keys(d.alive).forEach(k => { if (k.length < 160 && /^(card|pet|painting):[^<>&"]+$/.test(k)) alive[k] = alive[k] || Date.now(); });
     store("luna_alive", alive);
+    if (d.sky && typeof d.sky === "object"){
+      if (d.sky.f && typeof d.sky.f === "object") Object.keys(d.sky.f).forEach(k => { if (PACK.friends.some(f => f.id === k)) sky.f[k] = sky.f[k] || Date.now(); });
+      ["n", "m"].forEach(k => { if (Number.isFinite(d.sky[k]) && d.sky[k] > sky[k] && d.sky[k] < 1e5) sky[k] = Math.floor(d.sky[k]); }); store("luna_sky", sky);
+    }
     if (d.badges && typeof d.badges === "object") Object.entries(d.badges).forEach(([k, b]) => { const c = b && CHALLENGES.find(x => x.id === b.c);
       if (/^\d+$/.test(k) && c && b.s === c.sticker && !badges[k]) badges[k] = { c: c.id, s: c.sticker }; });
     store("luna_badges", badges);
