@@ -1070,6 +1070,42 @@ async def magic_fog_rocket(pg, mode):
         await pg.evaluate(FOG_RESTORE, keep)
         await home(pg)
 
+@test
+async def magic_fog_dragon(pg, mode):
+    # 🐉 The tiny peek is upside down, with four pictures to choose from.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp, week])")
+    last = lambda: pg.evaluate("__said.at(-1)")
+    try:
+        await pg.evaluate("""window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); };
+            window.__qc = queueCelebrate; queueCelebrate = () => {}; delete stats.big; delete stats.dragon; delete stats.dwins;
+            stats.rocket = { ...stats.rocket, fog: 3 }; true""")
+        await pg.click("[data-go=fog]")
+        await dismiss(pg); await pg.click("#rocketBtn")
+        assert "tap the dragon" in await last(), f"no dragon invite: {await last()}"
+        await dismiss(pg); await pg.click("#rocketBtn")
+        line = await last()
+        assert await pg.evaluate("dragonOn('fog') && rocketOn('fog')") and line.startswith("Dragon") and "tap the" not in line.split("!")[0], f"dragon intro: {line!r}"
+        flip = "(m => m === 'none' ? 1 : new DOMMatrix(m).a)(getComputedStyle(document.querySelector('.fogpic')).transform)"
+        assert await pg.evaluate(flip) < -0.99, "the peek isn't upside down"
+        assert await pg.locator("#fogOpts button").count() == 4, "not four pictures"
+        assert await pg.evaluate("$('fogImg').style.transform.startsWith('scale(4.5')"), "lost the rocket's tiny piece"
+        boxes = await pg.evaluate("[...$('fogOpts').children].map(b => b.getBoundingClientRect().width)")
+        assert min(boxes) >= 52 and await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), boxes
+        await pg.evaluate(FOG_RIGHT)
+        await pg.wait_for_function(f"{flip} === 1", timeout=5000)
+        assert await pg.evaluate("stats.dwins.fog") == 1, "no dragon win"
+        await dismiss(pg); await pg.click("#rocketBtn")
+        assert await pg.evaluate(flip) == 1 and await pg.locator("#fogOpts button").count() < 4 + (await pg.evaluate("gameLevel('fog') >= 3")), "normal game changed"
+    finally:
+        await pg.evaluate("""k => { const [st, ow, s, x, wk] = JSON.parse(k); say = window.__say || say; queueCelebrate = window.__qc || queueCelebrate;
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
+            Object.assign(week, wk); store('luna_week', week);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
+        await home(pg)
+
+
 
 async def solve_page(pg):
     kind = await pg.evaluate("lsn.l.pages[lsn.i].t")
