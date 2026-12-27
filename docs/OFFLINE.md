@@ -27,7 +27,7 @@ something new with AI, or fetch it from the Spell Car server, need the internet,
   each one against a SHA-256. sherpa-onnx stays on 1.x: version 2 removed espeak-ng, which Piper voices need.
 - **On the tablet:** the first start unpacks the model to the app's no-backup folder, so it doesn't use up Android's
   25 MB backup of Luna's own things. A first start therefore takes longer than later ones.
-- **When it can't speak:** the tablet's own voice says the line. If the voice crashes the app twice while loading, the app
+- **When it can't speak:** the tablet's own voice says the line. If the voice crashes the app three times while loading, the app
   stops trying until the next install.
 - **Choosing another voice** still works in For grown-ups, and that choice is kept.
 - **License:** engine-lib and espeak-ng are GPL-3.0, so an APK that contains them is shared under GPL-3.0. This repo's own

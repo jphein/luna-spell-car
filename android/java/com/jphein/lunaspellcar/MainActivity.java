@@ -41,6 +41,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private WebView web;
     private PiperVoice piper;   // Rootha's own voice, in the app
+    private PiperVoice.Listener piperEvents;
     private TextToSpeech tts;   // the tablet's voice: the fallback, or a grown-up's choice
     private volatile boolean ttsReady = false;
     private ValueCallback<Uri[]> fileCallback;
@@ -65,11 +66,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         s.setTextZoom(100);
         web.setBackgroundColor(0xFF1B0F38);
         piper = PiperVoice.get(this);
-        piper.setListener(new PiperVoice.Listener() {
+        piperEvents = new PiperVoice.Listener() {
             @Override public void event(String id, String ev) { MainActivity.this.event(id, ev); }
             @Override public void speakElsewhere(String text, String id, float rate) { tabletSpeak(text, id, rate, 1f, ""); }
             @Override public void changed() { js("window.__ttsReady && window.__ttsReady()"); }
-        });
+        };
+        piper.setListener(piperEvents);
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -273,7 +275,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     @Override
     protected void onDestroy() {
-        piper.stop(); piper.setListener(null);
+        piper.clearListener(piperEvents);
         if (tts != null) tts.shutdown();
         if (web != null) web.destroy();
         super.onDestroy();

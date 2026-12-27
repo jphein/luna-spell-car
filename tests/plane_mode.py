@@ -140,13 +140,13 @@ def main():
         away = [u for u in urls if not u.startswith(("file:", "data:", "blob:"))]
         check(not away and any("jspdf" in u for u in urls), f"nothing tried to leave the tablet ({len(urls)} requests seen)" + (f": {away[:3]}" if away else ""))
 
-        # A native crash while loading takes the app with it. After two of those it must stop trying.
+        # A native crash while loading takes the app with it. After three of those it must stop trying.
         sh(f"am force-stop {PKG}"); prefs = sh(f"run-as {PKG} cat shared_prefs/voice.xml", ok=False)
         check('name="strikes" value="0"' in prefs, "a good load leaves no strikes")
-        bad = base64.b64encode(prefs.replace('name="strikes" value="0"', 'name="strikes" value="2"').encode()).decode()
+        bad = base64.b64encode(prefs.replace('name="strikes" value="0"', 'name="strikes" value="3"').encode()).decode()
         sh(f"run-as {PKG} sh -c 'echo {bad} | base64 -d > shared_prefs/voice.xml'"); sh("logcat -c")
         page = start(); time.sleep(1)
-        check("usable=false" in voice_log() and not page.js("!!(voice && voice.builtin)"), "after two crashed loads the app starts without the built-in voice")
+        check("usable=false" in voice_log() and not page.js("!!(voice && voice.builtin)"), "after three crashed loads the app starts without the built-in voice")
         check(page.js("new Promise(res => { say('Hello', () => res(true)); setTimeout(() => res(false), 15000); })"), "and the game goes on with the tablet's voice (or without one)")
         crashes = sh("logcat -d -b crash", ok=False)
         check(PKG not in crashes, "no crash in the log" + (f": {crashes[-600:]}" if PKG in crashes else ""))
