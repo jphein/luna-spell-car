@@ -20,6 +20,7 @@ class FakeAzure(BaseHTTPRequestHandler):
     seen = []
     polls = {}
     edits_ok = True
+    veo_down = False   # tests: Google's video API is dead, so the server answers /animate with a 502
     def log_message(self, *a): pass
     def send(self, code, body, ctype="application/json"):
         # Connection: close. This is an HTTP/1.0 server, and without the header workerd sometimes reuses a socket we're
@@ -30,6 +31,7 @@ class FakeAzure(BaseHTTPRequestHandler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)); FakeAzure.seen.append((self.path, body))
         if ":predictLongRunning" in self.path:
+            if FakeAzure.veo_down: return self.send(502, {"error": {"code": 502, "message": "bad gateway"}})
             if self.headers.get("x-goog-api-key") != KEY: return self.send(401, {"error": {"code": 401}})
             inst = json.loads(body)["instances"][0]
             assert "inlineData" in inst["image"] and "comes to life" in inst["prompt"]

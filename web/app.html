@@ -407,6 +407,16 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .vmedia img,.vmedia video{width:100%;height:100%;object-fit:cover;display:block}
 .vmedia .snd{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:20px}
 .vmedia .brew{position:absolute;inset:0;display:grid;place-items:center;background:rgba(43,22,80,.6);color:#fff;font-size:19px;font-weight:700;text-align:center;padding:12px}
+/* a magic movie made on the tablet: the picture comes alive when the server can't make a real one */
+.magicmovie{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;padding:0;border:0;background:none}
+.magicmovie img.mmback{position:absolute;inset:0;filter:blur(14px) brightness(.8);transform:scale(1.15)}
+.magicmovie img.mmpic{position:absolute;inset:0;object-fit:contain;animation:mmzoom var(--mm) ease-in-out both}
+.mmsway{position:absolute;inset:0;transform-origin:50% 90%;animation:mmsway calc(var(--mm) / 4) ease-in-out 4}
+.mmspark{position:absolute;pointer-events:none;opacity:0;animation:mmtwinkle 1.7s ease-in-out infinite}
+@keyframes mmzoom{to{transform:scale(1.2)}}
+@keyframes mmsway{25%{transform:translateY(-4%) rotate(-3deg)}50%{transform:translateY(0) scale(1.04)}75%{transform:translateY(-2%) rotate(3deg)}}
+@keyframes mmtwinkle{0%{opacity:0;transform:translateY(10px) scale(.4)}50%{opacity:1;transform:translateY(-6px) scale(1.1) rotate(45deg)}100%{opacity:0;transform:translateY(-26px) scale(.4) rotate(90deg)}}
+@media (prefers-reduced-motion:reduce){.mmsway{animation-duration:calc(var(--mm) / 2);animation-iteration-count:2}.mmspark{animation-duration:3.6s}}
 .celmedia{margin-bottom:4px}
 .bk .mv{position:absolute;bottom:26%;right:6px;background:rgba(0,0,0,.5);color:#fff;font-size:13px;border-radius:99px;padding:2px 7px}
 /* levels, shop, secrets */
@@ -2115,7 +2125,6 @@ window.__back = () => {
 let modalPet = null;
 function openPet(p){
   modalPet = p; $("pmCard").innerHTML = petCardHTML(p); $("petModal").classList.remove("hidden");
-  $("pmMovie").classList.toggle("hidden", !(cloudCaps && cloudCaps.video) && !clipKeys.has(clipKeyFor(petToCard(p))));
   say(`${p.name}. Power ${p.p}, toughness ${p.t}.`);
 }
 $("pmClose").onclick = () => $("petModal").classList.add("hidden");
@@ -2594,7 +2603,7 @@ async function cloudConnect(quiet){
   cloudCaps = null;
   if (!cloudBase()){ refreshCloudUI(); return; }
   if (!quiet) refreshCloudUI("Connecting…");
-  try { cloudCaps = await (await cloudFetch("/health")).json(); refreshCloudUI(); if (!quiet) say("Connected to the Spell Car server!"); syncClips(); syncShorts(); }
+  try { cloudCaps = await (await cloudFetch("/health")).json(); if (!quiet){ videoDown = false; magicOnly.clear(); } refreshCloudUI(); if (!quiet) say("Connected to the Spell Car server!"); syncClips(); syncShorts(); }
   catch (e) { refreshCloudUI(e && e.status === 401 ? "❌ The token doesn't match the server." : "❌ Can't reach the server. Check the address and that the tablet is online."); }
 }
 if (!window.claude){
@@ -2805,19 +2814,23 @@ async function pollClips(){
         if (viewerCard && clipKeyFor(viewerCard) === key){ await renderViewer(); playClipIn($("vMedia"), key, viewerCard.img); }
       } else if (st.status === "failed"){
         delete clipJobs[key]; store("luna_clipjobs", clipJobs);
-        if (!job.quiet) say(`The magic movie for ${nameForKey(key)} didn't work this time. We can try again later.`);
-        if (viewerCard && clipKeyFor(viewerCard) === key) renderViewer();
+        if (!useOurMovie(key) && !job.quiet) say(`Rootha's magic is ready for ${nameForKey(key)}! Open the picture and tap make it move.`);
       }
-    } catch (e) { if (e && e.status === 404){ delete clipJobs[key]; store("luna_clipjobs", clipJobs); } }
+    } catch (e) {
+      // A job we can't ask about may still finish, so only a 404 forgets it (the next sync finds a finished one).
+      if (e && e.status === 404){ delete clipJobs[key]; store("luna_clipjobs", clipJobs); }
+      else noteVideoFail(e);
+      useOurMovie(key);
+    }
   }
   if (Object.keys(clipJobs).length) clipTimer = setTimeout(pollClips, clipPollMs);
 }
 function kickClips(){ if (!clipTimer && Object.keys(clipJobs).length) clipTimer = setTimeout(pollClips, Math.min(clipPollMs, 2000)); }
-async function makeClip(c, quiet){
+async function makeClip(c, quiet, signal){
   const key = clipKeyFor(c), req = clipRequestFor(c);
   if (!key || !req || clipKeys.has(key) || clipJobs[key]) return "skip";
   const image = await frame16x9(c.img);
-  const r = await (await cloudFetch("/animate", Object.assign({ image, ref: key.slice(0, 120) }, req))).json();
+  const r = await (await cloudFetch("/animate", Object.assign({ image, ref: key.slice(0, 120) }, req), signal)).json();
   clipJobs[key] = { id: r.id, at: Date.now(), quiet: !!quiet }; store("luna_clipjobs", clipJobs);
   if (r.status === "done"){ await pollClips(); return "done"; }
   kickClips(); return "started";
@@ -2839,22 +2852,49 @@ async function syncClips(){
   return got;
 }
 let viewerCard = null;
+
+/* ---------- OUR OWN MAGIC MOVIE: for the car, and whenever the server can't make a real one ---------- */
+let videoDown = false, magicMs = 8000, magicGen = 0;   // videoDown: the video service failed, so no more paid tries this session
+const magicOnly = new Set();                             // movies the server couldn't make: she gets ours instead
+const canServerMovie = () => !!(cloudCaps && cloudCaps.video) && !videoDown;
+function noteVideoFail(e){ if (!(e && e.status) || e.status >= 500) videoDown = true; }  // network, timeout or server trouble
+function playMagic(line){
+  const c = viewerCard; if (!c) return;
+  const gen = ++magicGen, box = $("vMedia"), cols = ["#FFC94A", "#fff", "#FF8FD0", "#5AB0FF", "#A27BFF"];
+  const sparks = Array.from({ length: 16 }, (_, i) => `<svg class="mmspark" viewBox="0 0 24 24" width="${14 + i % 4 * 6}" height="${14 + i % 4 * 6}" style="left:${(i * 37 + 5) % 92}%;top:${(i * 53 + 9) % 84}%;animation-delay:${(i * .31 % 1.7).toFixed(2)}s"><path d="M12 0C13 9 15 11 24 12 15 13 13 15 12 24 11 15 9 13 0 12 9 11 11 9 12 0z" fill="${cols[i % cols.length]}"/></svg>`).join("");
+  box.innerHTML = `<button class="magicmovie" aria-label="Watch it again" style="--mm:${magicMs}ms"><img class="mmback" src="${c.img}" alt=""><span class="mmsway"><img class="mmpic" src="${c.img}" alt=""></span>${sparks}</button>`;
+  box.firstChild.onclick = () => playMagic();
+  $("vPlay").classList.add("hidden"); $("vMake").classList.add("hidden"); $("vNote").textContent = "";
+  tone([784, 988, 1319, 1568], 0.2, "sine", 0.16, 0.12);
+  setTimeout(() => { if (gen === magicGen) tone([1319, 1568, 2093], 0.2, "sine", 0.12, 0.08); }, magicMs / 2);
+  setTimeout(() => { if (gen !== magicGen) return; $("vPlay").classList.remove("hidden"); $("vNote").textContent = "Tap to watch it again."; }, magicMs);
+  say(line || `${c.say.charAt(0).toUpperCase() + c.say.slice(1)} is moving! Rootha's magic!`);
+}
+// The server gave up on this movie: if she's looking at that picture, play ours. True when it did (or already had).
+function useOurMovie(key){
+  const seen = magicOnly.has(key); magicOnly.add(key);
+  if (!viewerCard || clipKeyFor(viewerCard) !== key) return false;
+  if (!seen){ renderViewer(); playMagic(); }
+  return true;
+}
 async function renderViewer(){
   const c = viewerCard; if (!c) return;
-  const key = clipKeyFor(c), has = clipKeys.has(key), brewing = !!clipJobs[key], canMake = !!(cloudCaps && cloudCaps.video);
+  const key = clipKeyFor(c), has = clipKeys.has(key), brewing = !has && !!clipJobs[key] && canServerMovie() && !magicOnly.has(key);
+  magicGen++;
   $("vName").textContent = c.name;
   const box = $("vMedia"); box.innerHTML = `<img src="${c.img}" alt="">`;
   if (brewing) box.insertAdjacentHTML("beforeend", '<div class="brew">🪄 Making a magic movie…<br>It takes a few minutes.</div>');
-  $("vPlay").classList.toggle("hidden", !has); $("vMake").classList.toggle("hidden", has || brewing || !canMake);
-  $("vNote").textContent = has ? "Tap the movie to watch it again." : brewing ? "You can keep playing. I'll tell you when it's ready!" : canMake ? "" : "";
+  $("vPlay").classList.toggle("hidden", !has); $("vMake").classList.toggle("hidden", has || brewing);
+  $("vNote").textContent = has ? "Tap the movie to watch it again." : brewing ? "You can keep playing. I'll tell you when it's ready!" : "";
 }
-function openViewer(c){
+// play: she tapped a 🎬 button, so with no server to ask, start our movie straight away.
+function openViewer(c, play){
   viewerCard = c; $("viewer").classList.remove("hidden"); renderViewer();
-  const key = clipKeyFor(c);
+  const key = clipKeyFor(c), server = canServerMovie() && !magicOnly.has(key);
   if (clipKeys.has(key)){ playClipIn($("vMedia"), key, c.img); say(`${c.say}!`); }
-  else if (clipJobs[key]) say("The magic movie is still being made.");
-  else if (cloudCaps && cloudCaps.video) say(`Want to see ${c.say} move? Tap make it move!`);
-  else say(`${c.say}!`);
+  else if (clipJobs[key] && server) say("The magic movie is still being made.");
+  else if (play && !server) playMagic();
+  else say(`Want to see ${c.say} move? Tap make it move!`);
 }
 /* ---------- MOVIE NIGHT: every magic movie she has, back to back ---------- */
 const theater = { list: [], i: 0, gen: 0 };
@@ -2878,15 +2918,21 @@ function closeTheater(){ theater.gen++; $("theater").classList.add("hidden"); $(
 $("theaterBtn").onclick = () => { theater.list = theaterList(); if (!theater.list.length) return; $("theater").classList.remove("hidden"); tick(4); theaterAt(0); };
 $("thNext").onclick = () => theaterAt(theater.i + 1);
 $("thStop").onclick = () => { closeTheater(); say("Okay!"); };
-$("vPlay").onclick = () => { const key = clipKeyFor(viewerCard); playClipIn($("vMedia"), key, viewerCard.img); };
-$("vClose").onclick = () => { $("viewer").classList.add("hidden"); $("vMedia").innerHTML = ""; viewerCard = null; };
+$("vPlay").onclick = () => { const key = clipKeyFor(viewerCard); if (clipKeys.has(key)) playClipIn($("vMedia"), key, viewerCard.img); else playMagic(); };
+$("vClose").onclick = () => { magicGen++; $("viewer").classList.add("hidden"); $("vMedia").innerHTML = ""; viewerCard = null; };
 $("vMake").onclick = async () => {
-  const c = viewerCard; $("vMake").classList.add("hidden");
+  const c = viewerCard, key = clipKeyFor(c); $("vMake").classList.add("hidden");
+  if (!canServerMovie() || magicOnly.has(key)) return playMagic();
   say(`Rootha is making a magic movie of ${c.say}! It takes a few minutes. You can keep playing.`);
-  try { await makeClip(c); renderViewer(); }
-  catch (e) { renderViewer(); boop(); say(e && e.status === 429 ? "We've made lots of movies today. Let's make more tomorrow!" : "The movie magic didn't work. Let's try again later."); }
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);  // weak signal in the car: don't leave her waiting
+  try { await makeClip(c, false, ctl.signal); if (viewerCard === c) renderViewer(); }
+  catch (e) {
+    noteVideoFail(e); magicOnly.add(key);
+    if (viewerCard !== c) return;
+    renderViewer(); playMagic(e && e.status === 429 ? "We've made lots of movies today. Let's make more tomorrow! Here's some of Rootha's magic." : undefined);
+  } finally { clearTimeout(t); }
 };
-$("pmMovie").onclick = () => { const c = petToCard(modalPet); $("petModal").classList.add("hidden"); openViewer(c); };
+$("pmMovie").onclick = () => { const c = petToCard(modalPet); $("petModal").classList.add("hidden"); openViewer(c, true); };
 $("pmCard").onclick = () => { const c = petToCard(modalPet); if (clipKeys.has(clipKeyFor(c))){ $("petModal").classList.add("hidden"); openViewer(c); } };
 $("clipAll").onclick = async () => {
   const todo = CARDS.filter(c => !clipKeys.has(clipKeyFor(c)) && !clipJobs[clipKeyFor(c)]);
@@ -3985,9 +4031,9 @@ function renderStudio(){
     const el = document.createElement("div"); el.className = "bk";
     el.innerHTML = `<img src="${isImgData(d.img) ? d.img : ""}" alt="Painting"><div class="nm">${new Date(d.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</div><button class="del" aria-label="Remove painting">✕</button>`;
     const pc_ = paintingCard(d);
-    if ((cloudCaps && cloudCaps.video) || clipKeys.has(clipKeyFor(pc_)) || clipJobs[clipKeyFor(pc_)]){
+    if (pc_.img){
       const mb = document.createElement("button"); mb.className = "mvbtn"; mb.dataset.movie = d.id; mb.setAttribute("aria-label", "Make my painting move"); mb.textContent = "🎬";
-      mb.onclick = ev => { ev.stopPropagation(); openViewer(pc_); }; el.appendChild(mb);
+      mb.onclick = ev => { ev.stopPropagation(); openViewer(pc_, true); }; el.appendChild(mb);
     }
     if (cloudCaps && cloudCaps.remix && !d.magic){
       const mg = document.createElement("button"); mg.className = "mgbtn"; mg.dataset.magic = d.id; mg.setAttribute("aria-label", "Make my painting magic"); mg.textContent = "🌟";

@@ -2217,6 +2217,82 @@ async def painting_movies(pg, mode):
     await pg.click(f'#stGallery .bk:has([data-movie="{pid}"]) .del'); await pg.click("#askYes")
     assert not await pg.evaluate(f"clipKeys.has({json.dumps(key)})"), "removing the painting left its movie behind"
     await home(pg)
+
+
+@test
+async def movie_magic_server_down(pg, mode):
+    # The server can't make a movie (dead provider, lost network, failed job): the app makes its own, and never says "didn't work".
+    if mode != "android": return
+    keep = await pg.evaluate("JSON.stringify([cloud, clipJobs])")
+    starts = lambda: len([x for x in FakeAzure.seen if "predictLongRunning" in x[0]])
+    movie = "#viewer .magicmovie"
+    try:
+        await pg.evaluate("""([url, token]) => { window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); };
+            cloud.url = url; cloud.token = token; return cloudConnect(true); }""", [STACK.url, TOKEN])
+        FakeAzure.veo_down = True
+        await pg.evaluate("openViewer(CARDS.find(c => c.name === 'Prismari Command'))")
+        await pg.click("#vMake")
+        await pg.wait_for_selector(movie, timeout=15000)
+        said = await pg.evaluate("__said.join(' | ')")
+        assert "didn't work" not in said and "is moving" in said, said
+        await pg.click("#vClose")
+        # one dead answer is enough: no more paid tries this session
+        n = starts()
+        await pg.evaluate("openViewer(CARDS.find(c => c.name === 'Renegade Bull'))")
+        await pg.click("#vMake"); await pg.wait_for_selector(movie, timeout=5000)
+        assert starts() == n, "asked the dead video service again"
+        await pg.click("#vClose")
+        # a job that comes back failed, and a poll the server can't answer, both end in our own movie
+        for answer in ({"status": 200, "body": '{"status":"failed","error":"filtered"}'}, {"status": 502, "body": '{"error":"bad gateway"}'}):
+            await pg.unroute("**/animate/*")
+            def answering(a):
+                async def fake(route): await route.fulfill(content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, **a)
+                return fake
+            await pg.route("**/animate/*", answering(answer))
+            await pg.evaluate("""videoDown = false; magicOnly.clear(); clipPollMs = 300; __said.length = 0;
+                clipJobs[clipKeyFor(CARDS.find(c => c.name === 'Renegade Bull'))] = { id: 'x', at: Date.now() }; openViewer(CARDS.find(c => c.name === 'Renegade Bull')); kickClips()""")
+            await pg.wait_for_selector(movie, timeout=8000)
+            said = await pg.evaluate("__said.join(' | ')")
+            assert "didn't work" not in said and "is moving" in said, said
+            await pg.click("#vClose")
+    finally:
+        FakeAzure.veo_down = False
+        await pg.unroute("**/animate/*")
+        await pg.evaluate("""k => { say = window.__say || say; const [c, j] = JSON.parse(k); Object.assign(cloud, c); Object.keys(clipJobs).forEach(x => delete clipJobs[x]); Object.assign(clipJobs, j);
+            store('luna_clipjobs', clipJobs); videoDown = false; magicOnly.clear(); cloudCaps = null; refreshCloudUI(); }""", keep)
+        await home(pg)
+
+
+@test
+async def movie_magic_offline(pg, mode):
+    # No server at all (in the car): a creature's 🎬 and any card's "Make it move" play a movie made on the tablet.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify(cloudCaps)")
+    try:
+        await pg.evaluate("window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); }; cloudCaps = null; videoDown = false; magicMs = 1200; refreshCloudUI()")
+        await pg.click("[data-go=book]")
+        await pg.click("#petBook .bk >> nth=0")
+        assert await pg.is_visible("#pmMovie"), "no 🎬 button without a server"
+        await pg.click("#pmMovie")
+        await pg.wait_for_selector("#viewer .magicmovie", timeout=3000)
+        assert "is moving" in await pg.evaluate("__said.join(' | ')")
+        assert await pg.locator("#viewer .magicmovie .mmspark").count() >= 8, "no sparkles"
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        # it ends, and she can watch it again with one big tap
+        await pg.wait_for_selector("#vPlay:not(.hidden)", timeout=5000)
+        box = await pg.locator("#vPlay").bounding_box(); assert box["height"] >= 40, box
+        await pg.click("#vPlay"); await pg.wait_for_selector("#viewer .magicmovie", timeout=1000)
+        await pg.click("#vClose")
+        await pg.evaluate("openViewer(CARDS.find(c => c.name === 'Renegade Bull'))")
+        assert await pg.is_visible("#vMake"), "Make it move missing without a server"
+        await pg.click("#vMake"); await pg.wait_for_selector("#viewer .magicmovie", timeout=3000)
+        await pg.click("#vClose")
+        assert await pg.locator("#viewer .magicmovie").count() == 0, "the movie stayed after Close"
+    finally:
+        await pg.evaluate("k => { say = window.__say || say; magicMs = 8000; cloudCaps = JSON.parse(k); refreshCloudUI(); }", keep)
+        await home(pg)
+
+
 @test
 async def generated_icons(pg, mode):
     # Home tiles, the title bar, and the weekly challenge show drawn SVG badges, not emoji (older tablets lack some emoji).
