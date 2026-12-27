@@ -1344,16 +1344,23 @@ function stopSpeech(){
 function deviceSpeak(text, rate, pitch, done){
   if (!("speechSynthesis" in window)){ setTimeout(done, 900 + text.length * 55); return; }
   const u = new SpeechSynthesisUtterance(text); u.rate = rate * rateMul; u.pitch = pitch; if (voice) u.voice = voice;
-  u.onend = done; u.onerror = done; setTimeout(done, 2500 + text.length * 90);
+  // If the voice never says it's done, move on; count from when it starts. The built-in voice always says so, and gets
+  // longer: on an old tablet its first line waits for the model to load.
+  const room = 2500 + text.length * 90 / rateMul + (voice && voice.builtin ? 20000 : 0); let late = setTimeout(done, room);
+  u.onstart = () => { clearTimeout(late); late = setTimeout(done, room); };
+  u.onend = u.onerror = () => { clearTimeout(late); done(); };
   speechSynthesis.speak(u);
 }
-function useCloudVoice(kind){ return !!(cloudCaps && cloudCaps.tts) && (cloud.voiceMode === "all" || (cloud.voiceMode === "stories" && kind === "long")); }
+function useCloudVoice(kind){ return !!(cloudCaps && cloudCaps.tts) && (cloud.voiceMode === "all" || (cloud.voiceMode === "stories" && kind === "long" && !(voice && voice.builtin))); }
+/* In-flight Wi-Fi can swallow a request without ever answering. A line waits VOICE_WAIT at most, then the device says it;
+   for a minute after that, lines go straight to the device (clips already on the tablet still play). */
+const VOICE_WAIT = 4000; let voiceDownUntil = 0;
 const voiceKey = text => cloud.voice + "|" + rateMul + "|" + text;
 /* Cloud voice clips: memory, then the tablet's voice store (works offline in the car), then the server. */
 function cloudAudio(text){
   const key = voiceKey(text);
   if (ttsCache.has(key)) return ttsCache.get(key);
-  const fromServer = () => cloudFetch("/tts", { text, voice: cloud.voice, rate: 0.95 * rateMul }).then(r => r.blob()).then(b => { keepVoice(key, b); return b; });
+  const fromServer = () => Date.now() < voiceDownUntil ? Promise.reject(new Error("voice server is out of reach")) : cloudFetch("/tts", { text, voice: cloud.voice, rate: 0.95 * rateMul }).then(r => r.blob()).then(b => { keepVoice(key, b); return b; });
   const pr = voiceDB.get(key).catch(() => null)
     .then(v => v && v.blob ? (voiceDB.put(key, { blob: v.blob, at: Date.now() }).catch(() => {}), v.blob) : fromServer())
     .then(b => URL.createObjectURL(b));
@@ -1367,9 +1374,11 @@ function speakOne(text, opts, onDone){
   const done = () => { if (!fired && gen === speechGen){ fired = true; onDone && onDone(); } };
   if (!voiceOn){ setTimeout(done, 900 + text.length * 55); return; }
   if (useCloudVoice(opts.kind)){
-    const fallback = () => { if (gen === speechGen) deviceSpeak(text, opts.rate, opts.pitch, done); };
+    let handed = false;
+    const fallback = () => { clearTimeout(slow); if (!handed && gen === speechGen){ handed = true; deviceSpeak(text, opts.rate, opts.pitch, done); } };
+    const slow = setTimeout(() => { voiceDownUntil = Date.now() + 60000; fallback(); }, VOICE_WAIT);
     cloudAudio(text).then(url => {
-      if (gen !== speechGen) return;
+      clearTimeout(slow); if (handed || gen !== speechGen) return;
       const a = new Audio(url); curAudio = a; a.onended = done; a.onerror = fallback;
       a.play().catch(fallback);
     }).catch(fallback);
@@ -2650,7 +2659,7 @@ async function askServer(path, body, ms = 60000, stop){  // gives up after ms, o
 if (!cloud.url && window.__SPELLCAR_DEFAULT && window.__SPELLCAR_DEFAULT.url){ cloud.url = window.__SPELLCAR_DEFAULT.url; cloud.token = window.__SPELLCAR_DEFAULT.token; }
 const cloudBase = () => (cloud.url || "").trim().replace(/\/+$/, "");
 async function cloudFetch(path, body, signal){
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), path === "/image" ? 150000 : 60000);
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), path === "/image" ? 150000 : path === "/tts" || path === "/health" ? 8000 : 60000);
   if (signal) signal.addEventListener("abort", () => ctl.abort());
   try {
     const r = await fetch(cloudBase() + path, { method: body ? "POST" : "GET", signal: ctl.signal,

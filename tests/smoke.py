@@ -33,6 +33,7 @@ SEED_PETS = """localStorage.setItem('luna_pets', JSON.stringify([
  {id:'p1',kind:'unicorn',color:'P',p:4,t:2,power:'sparkle',name:'Princess Starmane',acc:'crown'},
  {id:'p2',kind:'kitty',color:'U',p:2,t:3,power:'fly',name:'Captain Whiskers'}]));"""
 
+LOCAL_ONLY = ("file:", "data:", "blob:", "about:", "http://127.0.0.1:", "http://localhost:", "http://hang.test/")  # hang.test: the dead-network test
 results = []
 SPOKEN, SPOKEN_LOG = set(), os.environ.get("SPOKEN_LOG")  # SPOKEN_LOG=file: save every line the Android run spoke
 ONLY = set(filter(None, os.environ.get("SMOKE_ONLY", "").split(",")))  # e.g. SMOKE_ONLY=home_renders,art_studio
@@ -2410,6 +2411,68 @@ async def rocket_core_and_reward_ladder(pg, mode):
         await home(pg)
 
 @test
+async def voice_never_hangs_on_plane_wifi(pg, mode):
+    # In-flight Wi-Fi accepts a request and never answers. Rootha still has to talk: the device voice takes over in
+    # seconds, and the next lines don't wait at all. (The old code waited 60 s in silence, for every line.)
+    if mode != "android": return
+    await home(pg)
+    held = []
+    async def never(route): held.append(route)
+    await pg.route("http://hang.test/**", never)
+    try:
+        await pg.evaluate("window.__cl = JSON.stringify(cloud); cloud.url = 'http://hang.test'; cloud.voiceMode = 'all'; cloudCaps = { tts: true }; ttsCache.clear(); say('Up in the clouds'); true")
+        try: await pg.wait_for_function("window.__calls.some(c => c.t === 'Up in the clouds')", timeout=8000)
+        except Exception: raise AssertionError("silent for 8 s while the network hangs")
+        await pg.wait_for_timeout(300)
+        assert await pg.evaluate("window.__calls.filter(c => c.t === 'Up in the clouds').length") == 1, "the line was spoken twice"
+        await pg.evaluate("say('Look, a rainbow')")
+        try: await pg.wait_for_function("window.__calls.some(c => c.t === 'Look, a rainbow')", timeout=1000)
+        except Exception: raise AssertionError("the next line waited for the dead network again")
+    finally:
+        await pg.evaluate("stopSpeech(); cloud = JSON.parse(window.__cl); cloudCaps = null; voiceDownUntil = 0; ttsCache.clear(); refreshCloudUI()")
+        for r in held:
+            try: await r.abort()
+            except Exception: pass  # the app gave up on it already
+        await pg.unroute("http://hang.test/**"); await home(pg)
+
+@test
+async def cori_is_rootha_s_voice(pg, mode):
+    # The tablet build carries its own voice (Piper, Cori). It is used from the first start, also when an older version
+    # had saved one of the tablet's voices; a voice a grown-up picks after that is kept; and the slow first line on an
+    # old tablet is never cut off or talked over.
+    if mode != "android": return
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([voicePref, load('luna_cori', false), cloud])")
+    last = "window.__calls.filter(c => c.t).at(-1)"
+    try:
+        await pg.evaluate("""window.__bv = AndroidBridge.voices; window.__bs = AndroidBridge.speak;
+          AndroidBridge.voices = () => JSON.stringify([{ name: 'piper-x', lang: 'en-GB', network: false, builtin: true, label: 'Cori' }].concat(JSON.parse(window.__bv())));
+          voicePref = 'en-us-a'; store('luna_cori', false); window.__ttsReady(); say('Hello from Cori')""")
+        assert await pg.evaluate(last + ".v") == "piper-x", "the built-in voice isn't used"
+        assert await pg.evaluate("[...document.getElementById('voiceSel').options].some(o => o.textContent === 'Cori')"), "Cori isn't in the voice list"
+        # stories: the server's voice only when a grown-up asked for it everywhere
+        assert await pg.evaluate("cloudCaps = { tts: true }, cloud.voiceMode = 'stories', useCloudVoice('long')") is False, "stories leave the built-in voice for the server"
+        assert await pg.evaluate("cloud.voiceMode = 'all', useCloudVoice('long')") is True
+        await pg.evaluate("cloudCaps = null")
+        # a grown-up's later choice wins, also after the list is read again
+        await pg.select_option("#voiceSel", "en-gb-b", force=True)
+        await pg.evaluate("window.__ttsReady(); say('Picked')")
+        assert await pg.evaluate(last + ".v") == "en-gb-b", "her grown-up's choice was overruled"
+        # a line that takes 5 s to start is not given up on, and the wait counts from when it starts
+        await pg.select_option("#voiceSel", "piper-x", force=True)
+        await pg.evaluate("""AndroidBridge.speak = (t, id) => { window.__calls.push({ t, id }); setTimeout(() => window.__ttsEvent(id, 'start'), 4500); setTimeout(() => window.__ttsEvent(id, 'end'), 5500); };
+          window.__t0 = performance.now(); window.__took = 0; say('Slow start', () => { window.__took = performance.now() - window.__t0; })""")
+        await pg.wait_for_function("window.__took > 0", timeout=9000)
+        assert await pg.evaluate("window.__took") > 5400, "the app moved on before Rootha had finished"
+        # Piper drops out: the tablet's voice takes over
+        await pg.evaluate("AndroidBridge.speak = window.__bs; AndroidBridge.voices = window.__bv; window.__ttsReady(); say('Still talking')")
+        assert await pg.evaluate(last + ".v") in ("en-us-a", "en-gb-b"), "no fallback voice"
+    finally:
+        await pg.evaluate("""k => { const [v, c, cl] = JSON.parse(k); AndroidBridge.speak = window.__bs; AndroidBridge.voices = window.__bv; stopSpeech();
+          voicePref = v; store('luna_voicename', v); store('luna_cori', c); cloud = cl; cloudCaps = null; window.__ttsReady(); refreshCloudUI(); }""", keep)
+        await home(pg)
+
+@test
 async def voice_pack_speaks_recorded_lines(pg, mode):
     """A line plays its recordings when all its sentences have one; anything else goes to the tablet's voice."""
     if mode != "android": return
@@ -2757,6 +2820,10 @@ async def run_mode(browser, mode):
     # A young child can't read a browser dialog: any confirm()/alert() a test reaches is a failure.
     pg.on("dialog", lambda d: (errors.append(f"native {d.type} dialog: {d.message}"), asyncio.ensure_future(d.dismiss())))
     pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and "fonts.g" not in m.text and "ERR_" not in m.text and not m.text.startswith("Failed to load resource") else None)
+    # Offline first: across every game below, the tablet build may only touch its own files and the Spell Car server
+    # (here: the fake one on this machine). One request to anywhere else is a failure, whatever the game does with it.
+    if mode == "android":
+        pg.on("request", lambda r: errors.append(f"left the tablet: {r.url[:120]}") if not r.url.startswith(LOCAL_ONLY) else None)
     await pg.goto(WEB if mode == "web" else AND); await pg.wait_for_timeout(700)
     fails = 0
     for fn in results:

@@ -3,6 +3,7 @@ package com.jphein.lunaspellcar;
 import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -39,7 +40,9 @@ import java.util.Set;
 public class MainActivity extends Activity implements TextToSpeech.OnInitListener {
 
     private WebView web;
-    private TextToSpeech tts;
+    private PiperVoice piper;   // Rootha's own voice, in the app
+    private PiperVoice.Listener piperEvents;
+    private TextToSpeech tts;   // the tablet's voice: the fallback, or a grown-up's choice
     private volatile boolean ttsReady = false;
     private ValueCallback<Uri[]> fileCallback;
     private static final int PICK_FILE = 42;
@@ -51,6 +54,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         getWindow().setStatusBarColor(0xFF2B1658);
         getWindow().setNavigationBarColor(0xFF1B0F38);
 
+        // Only a debuggable build (make plane) can be driven from outside; the APK Luna gets isn't debuggable.
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -60,6 +65,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         s.setAllowFileAccess(true);
         s.setTextZoom(100);
         web.setBackgroundColor(0xFF1B0F38);
+        piper = PiperVoice.get(this);
+        piperEvents = new PiperVoice.Listener() {
+            @Override public void event(String id, String ev) { MainActivity.this.event(id, ev); }
+            @Override public void speakElsewhere(String text, String id, float rate) { tabletSpeak(text, id, rate, 1f, ""); }
+            @Override public void changed() { js("window.__ttsReady && window.__ttsReady()"); }
+        };
+        piper.setListener(piperEvents);
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -118,32 +130,40 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         web.post(new Runnable() { @Override public void run() { web.evaluateJavascript(code, null); } });
     }
 
+    private void tabletSpeak(String text, String id, float rate, float pitch, String voiceName) {
+        if (!ttsReady) { event(id, "error"); return; }
+        tts.setSpeechRate(Math.max(0.5f, Math.min(2f, rate)));
+        tts.setPitch(Math.max(0.5f, Math.min(2f, pitch)));
+        if (voiceName != null && voiceName.length() > 0) {
+            try {
+                Set<Voice> vs = tts.getVoices();
+                if (vs != null) for (Voice v : vs) if (v.getName().equals(voiceName)) { tts.setVoice(v); break; }
+            } catch (Exception ignored) { }
+        }
+        tts.speak(text, TextToSpeech.QUEUE_ADD, null, id);
+    }
+
     /** Methods callable from JavaScript as window.AndroidBridge.* */
     class Bridge {
         @JavascriptInterface
-        public boolean ready() { return ttsReady; }
+        public boolean ready() { return ttsReady || piper.usable(); }
 
         @JavascriptInterface
         public void speak(String text, String id, float rate, float pitch, String voiceName) {
-            if (!ttsReady) { event(id, "error"); return; }
-            tts.setSpeechRate(Math.max(0.5f, Math.min(2f, rate)));
-            tts.setPitch(Math.max(0.5f, Math.min(2f, pitch)));
-            if (voiceName != null && voiceName.length() > 0) {
-                try {
-                    Set<Voice> vs = tts.getVoices();
-                    if (vs != null) for (Voice v : vs) if (v.getName().equals(voiceName)) { tts.setVoice(v); break; }
-                } catch (Exception ignored) { }
-            }
-            tts.speak(text, TextToSpeech.QUEUE_ADD, null, id);
+            boolean own = voiceName == null || voiceName.length() == 0 || PiperVoice.NAME.equals(voiceName);
+            if (own && piper.usable()) piper.speak(text, id, Math.max(0.5f, Math.min(2f, rate)));
+            else tabletSpeak(text, id, rate, pitch, voiceName);
         }
 
         @JavascriptInterface
-        public void stop() { if (tts != null) tts.stop(); }
+        public void stop() { piper.stop(); if (tts != null) tts.stop(); }
 
         @JavascriptInterface
         public String voices() {
             JSONArray out = new JSONArray();
             try {
+                if (piper.usable()) out.put(new JSONObject().put("name", PiperVoice.NAME).put("lang", "en-GB").put("network", false)
+                                                            .put("builtin", true).put("label", "Cori, Rootha's own voice (works on a plane)"));
                 Set<Voice> set = ttsReady ? tts.getVoices() : null;
                 if (set != null) {
                     List<Voice> vs = new ArrayList<>(set);
@@ -250,11 +270,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             });
     }
 
-    @Override protected void onPause() { super.onPause(); if (tts != null) tts.stop(); web.onPause(); }
+    @Override protected void onPause() { super.onPause(); piper.stop(); if (tts != null) tts.stop(); web.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }
 
     @Override
     protected void onDestroy() {
+        piper.clearListener(piperEvents);
         if (tts != null) tts.shutdown();
         if (web != null) web.destroy();
         super.onDestroy();
