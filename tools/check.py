@@ -3,7 +3,9 @@
 import json, os, re, sys
 from collections import Counter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-src = open(os.path.join(ROOT, "web", "app.html"), encoding="utf-8").read()
+app = open(os.path.join(ROOT, "web", "app.html"), encoding="utf-8").read()
+magic = open(os.path.join(ROOT, "web", "magic.js"), encoding="utf-8").read()  # built into the same script, so checked as one
+src = app.replace("/*__MAGIC__*/", magic)
 fails = []
 def check(ok, msg):
     print(("  ok   " if ok else "  FAIL ") + msg); ok or fails.append(msg)
@@ -14,6 +16,13 @@ cards = json.load(open(os.path.join(ROOT, "web", "cards.json"), encoding="utf-8"
 need = {"name", "full", "say", "g", "u", "r", "p", "t", "artist", "img"}
 check(all(need <= set(c) for c in cards), f"cards.json: {len(cards)} cards have all fields")
 check(all(c["img"].startswith("data:image/jpeg;base64,") for c in cards), "cards.json: art is embedded")
+
+pack = json.load(open(os.path.join(ROOT, "web", "pack.json"), encoding="utf-8"))
+_places = set(re.findall(r'\{ id: "(\w+)"', src[src.index("const PLACES"):src.index("];", src.index("const PLACES"))]))
+_slots = {k for f in pack["fills"].values() for k in f} | {"A", "B", "u", "r", "sum"}
+_used = {k for s in pack["stories"] for k in re.findall(r"\{(\w+)!?\}", s["title"] + s["body"])}
+check(set(pack["fills"]) == _places and len({frozenset(f) for f in pack["fills"].values()}) == 1 and _used <= _slots,
+      f"pack.json: {len(pack['stories'])} stories work in all {len(_places)} places")
 
 script = src[src.index("<script>\nconst CARDS"):]
 names = re.findall(r"^(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)", script, re.M)
@@ -60,7 +69,7 @@ check(not clash, "no CSS class is styled both on its own and as a nested class (
 native = [l.strip()[:60] for l in script.splitlines() if re.search(r"\b(confirm|alert|prompt)\(", l) and "grown-ups only" not in l]
 check(not native, "no browser dialogs in Luna's games (use ask())" + (f": {native}" if native else ""))
 check("background:var(--violet);color:#fff" not in css, "filled buttons use --btn (readable with white text in every theme), not --violet")
-check(src.count("__CARDS__") == 1 and "__VERSION__" in src, "build placeholders present")
+check(src.count("__CARDS__") == 1 and src.count("__PACK__") == 1 and "__VERSION__" in src, "build placeholders present")
 # Released CHANGELOG sections never change: `merge=union` once slid a lane's Unreleased line into 1.8.0 during a rebase.
 import subprocess
 def _git(*a): return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=True).stdout
@@ -74,13 +83,15 @@ _smoke = open(os.path.join(ROOT, "tests", "smoke.py"), encoding="utf-8").read()
 _undecorated = re.findall(r"(?<!@test\n)^async def (\w+)\(pg, mode\)", _smoke, re.M)  # a lost @test silently stops a test
 check(not _undecorated, "every smoke test has @test" + (f": {_undecorated}" if _undecorated else ""))
 vdir = os.path.join(ROOT, "web", "voice")
-pack = json.load(open(os.path.join(vdir, "index.json"), encoding="utf-8"))
-check(pack["voice"] == "en_GB-cori-high", f"voice pack is one voice ({pack['voice']})")
-clips, on_disk = set(pack["clips"].values()), set(os.listdir(vdir)) - {"index.json"}
+vpack = json.load(open(os.path.join(vdir, "index.json"), encoding="utf-8"))
+check(vpack["voice"] == "en_GB-cori-high", f"voice pack is one voice ({vpack['voice']})")
+clips, on_disk = set(vpack["clips"].values()), set(os.listdir(vdir)) - {"index.json"}
 check(clips == on_disk, f"voice pack: {len(clips)} recordings match the index" + (f": {len(clips - on_disk)} missing, {len(on_disk - clips)} unused" if clips != on_disk else ""))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import build_voice_pack  # noqa: E402
-stale = sorted(s for s, f in pack["clips"].items() if f != build_voice_pack.filename(s))
+stale = sorted(s for s, f in vpack["clips"].items() if f != build_voice_pack.filename(s))
 check(not stale, "voice pack: every recording was made with the current voice and reading rules" + (f": {len(stale)} stale, e.g. {stale[:3]}" if stale else ""))
-check(len(src) < 400_000, f"app.html source size {len(src)//1024} KB")
+check(app.count("/*__MAGIC__*/") == 1 and "</script" not in magic, "magic.js is built in")
+check(len(app) < 400_000, f"app.html source size {len(app)//1024} KB")
+check(len(magic) < 60_000, f"magic.js source size {len(magic)//1024} KB")
 print("\n" + ("All checks passed." if not fails else f"{len(fails)} check(s) failed.")); sys.exit(1 if fails else 0)

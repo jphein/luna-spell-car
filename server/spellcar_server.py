@@ -56,6 +56,9 @@ LIMITS = {"remix": int(E("REMIXES_PER_DAY", "20")), "story": int(E("STORIES_PER_
 CAPS = {"remix": bool(AOAI[0] and AOAI[1] and IMG_DEP), "story": bool(AOAI[0] and AOAI[1] and CHAT_DEP), "image": bool(AOAI[0] and AOAI[1] and IMG_DEP), "tts": bool(SPEECH_KEY and SPEECH_URL),
         "video": bool(GEMINI_KEY)}
 
+HEALTH_TTL = float(E("SPELLCAR_HEALTH_TTL", "600"))
+HEALTH_FAIL_TTL = float(E("SPELLCAR_HEALTH_FAIL_TTL", "60"))
+
 PLACES = {
     "castle": "a sparkly castle on a hill", "meadow": "a rainbow meadow full of flowers and butterflies",
     "sky": "the night sky, floating among friendly stars", "sea": "a shimmering kingdom under the sea",
@@ -358,6 +361,39 @@ def do_remix(b):
     omime = "image/png" if out[:4] == b"\x89PNG" else "image/webp" if out[8:12] == b"WEBP" else "image/jpeg"
     return {"image": f"data:{omime};base64," + base64.b64encode(out).decode()}
 
+# ---------- Is each provider really there? Free calls only (nothing is generated), cached, and no provider text kept. ----------
+health_cache, health_lock = {"at": None, "down": {}}, threading.Lock()
+
+def probe(url, headers):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "spellcar/1", **headers}), timeout=6): return None
+    except urllib.error.HTTPError as e:
+        named = {401: "key rejected", 403: "not allowed", 404: "not found", 429: "out of quota"}
+        return f"{named.get(e.code, 'error')} ({e.code})"
+    except Exception: return "unreachable"
+
+def providers_down():
+    """{feature: reason} for every configured feature whose provider fails its probe."""
+    with health_lock:
+        # a failure is re-checked after HEALTH_FAIL_TTL (60 s), so one blip doesn't hide a feature for the whole TTL
+        ttl = min(HEALTH_TTL, HEALTH_FAIL_TTL) if health_cache["down"] else HEALTH_TTL
+        if health_cache["at"] is not None and time.monotonic() - health_cache["at"] < ttl: return health_cache["down"]
+        # only a standard .../v1 synthesis URL has a voices list next to it; any other override is left unprobed (assumed up)
+        tts_url = re.sub(r"/v1/?$", "/voices/list", SPEECH_URL) if re.search(r"/v1/?$", SPEECH_URL) else None
+        asks = ((("story", "image", "remix"), f"{AOAI[0]}/openai/models?api-version={API_VER}", {"api-key": AOAI[1]}),
+                (("tts",), tts_url, {"Ocp-Apim-Subscription-Key": SPEECH_KEY}),
+                (("video",), f"{VEO_BASE}/models/{VEO_MODEL}", {"x-goog-api-key": GEMINI_KEY}))
+        down = {}
+        def ask(features, url, headers):
+            on = [f for f in features if CAPS[f]]
+            bad = on and url and probe(url, headers)
+            if bad: down.update({f: bad for f in on})
+        threads = [threading.Thread(target=ask, args=a) for a in asks]
+        for t in threads: t.start()
+        for t in threads: t.join()
+        health_cache.update(at=time.monotonic(), down=down)
+        return down
+
 ROUTES = {"/remix": ("remix", do_remix), "/animate": ("video", do_animate), "/story": ("story", do_story), "/image": ("image", do_image), "/tts": ("tts", do_tts)}
 
 class Handler(BaseHTTPRequestHandler):
@@ -381,7 +417,10 @@ class Handler(BaseHTTPRequestHandler):
         sm = re.match(r"^/shorts(?:/([a-z0-9-]{1,32})\.(mp4|jpg))?$", self.path)
         if self.path != "/health" and not m and not sm: return self.reply(404, {"error": "not found"})
         if not self.authed(): return self.reply(401, {"error": "bad token"})
-        if self.path == "/health": return self.reply(200, {**CAPS, "shorts": bool(shorts_list()), "kid": KID, "voices": sorted(VOICES)})
+        if self.path == "/health":
+            down = providers_down()
+            up = {k: v and k not in down for k, v in CAPS.items()}
+            return self.reply(200, {**up, "down": down, "shorts": bool(shorts_list()), "kid": KID, "voices": sorted(VOICES)})
         if sm:
             if not sm.group(1): return self.reply(200, {"shorts": shorts_list()})
             it = next((x for x in shorts_list() if x["id"] == sm.group(1)), None)

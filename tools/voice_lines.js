@@ -2,7 +2,7 @@
    tools/voice_lines.py (Playwright) and by tests/smoke.py, so a new card, lesson or shop item is picked up by itself.
    Returns whole lines; the pack stores them sentence by sentence (see voice_lines.py).
    Plain strings passed to say() are found by voice_lines.py in the source; this file covers lines with a value in them.
-   Left out on purpose (the device voice speaks them): names she types or that Make a Creature invents, AI stories, and
+   Left out on purpose (the device voice speaks them): names she types or that Make a Creature invents (in stories too), AI stories, and
    the "N more stars for level L" lines above level 2. */
 (() => {
   const L = new Set(), add = (...a) => a.forEach(t => t && L.add(t));
@@ -137,5 +137,16 @@
   NT_STEPS.forEach(s => add(s[1])); [20, 40].forEach(n => add(`Let's play! Everyone starts with ${n} life.`)); range(1, 20).forEach(n => add(`You rolled ${n}!`));
   Object.values(SCENES).forEach(s => add(s.say)); Object.values(BUB_SPEEDS).forEach(s => add(s.say)); PLACES.forEach(p => add(`${p.label}!`));
   CARDS.forEach(c => add(c.name)); ["Crayon!", "Rainbow!", "Sparkles!", "Hearts!", "Eraser!", "Paint bucket! Tap a space to fill it with color.", "Remove this painting?"].forEach(t => add(t));
+
+  // Built-in stories (web/pack.json) about the card friends, in every place, with every pair of mana numbers; read aloud piece by piece
+  const friends = CARDS.filter(c => STAR_DESC[c.name]).map(c => c.name), real = Math.random;
+  try {
+    PACK.stories.forEach(s => PLACES.forEach(p => friends.forEach(a => friends.forEach(b => { if (a === b) return;
+      const sums = a === friends[0] && b === friends[1] ? range(0, 24) : [0];  // the numbers never share a sentence with a name
+      sums.forEach(k => { const draws = [k % 5, Math.floor(k / 5)]; Math.random = () => (draws.shift() + .5) / 5;
+        const t = tellStory(s, p.id, [a, b]); add(t.title); t.body.split(/\n+/).forEach(par => add(...splitSentences(par))); }); }))));
+  } finally { Math.random = real; }
+  STYLES.forEach(([n]) => add(`Ta-da! ${n}! Tap again for another kind of magic, or tap My drawing to see yours.`, `Ta-da! ${n}! And your first painting is still there too.`));
+  add("Your painting is magic!");
   return [...L];
 })()
