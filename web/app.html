@@ -2578,8 +2578,9 @@ function updateStoryAvail(){
 }
 function refreshCloudUI(msg){
   if (msg !== undefined) $("cloudStatus").textContent = msg;
-  else if (cloudCaps){ const on = [["story", "stories"], ["image", "pictures"], ["tts", "voices"], ["video", "magic movies"]].filter(([k]) => cloudCaps[k]).map(x => x[1]);
-    $("cloudStatus").textContent = "✅ Connected: " + (on.join(", ") || "nothing enabled yet"); }
+  else if (cloudCaps){ const all = [["story", "stories"], ["image", "pictures"], ["tts", "voices"], ["video", "magic movies"]];
+    const on = all.filter(([k]) => cloudCaps[k]).map(x => x[1]), off = all.filter(([k]) => (cloudCaps.down || {})[k]).map(([k, n]) => `${n}: ${cloudCaps.down[k]}`);
+    $("cloudStatus").textContent = "✅ Connected: " + (on.join(", ") || "nothing enabled yet") + (off.length ? `. ⚠️ Not working right now: ${off.join("; ")}` : ""); }
   else if (!cloudBase()) $("cloudStatus").textContent = "Not set up";
   $("artAI").classList.toggle("hidden", !(cloudCaps && cloudCaps.image));
   if (typeof draft !== "undefined" && draft) renderMagicWords();
@@ -2793,7 +2794,7 @@ function nameForKey(key){
 }
 async function pollClips(){
   clipTimer = null;
-  const keys = Object.keys(clipJobs); if (!keys.length || !(cloudCaps && cloudCaps.video)) return;
+  const keys = Object.keys(clipJobs); if (!keys.length || !hasClips()) return;
   for (const key of keys){
     const job = clipJobs[key];
     try {
@@ -2812,6 +2813,8 @@ async function pollClips(){
   }
   if (Object.keys(clipJobs).length) clipTimer = setTimeout(pollClips, clipPollMs);
 }
+// A server whose video service is down still hands out the movies it already made.
+const hasClips = () => !!(cloudCaps && (cloudCaps.video || (cloudCaps.down && cloudCaps.down.video)));
 function kickClips(){ if (!clipTimer && Object.keys(clipJobs).length) clipTimer = setTimeout(pollClips, Math.min(clipPollMs, 2000)); }
 async function makeClip(c, quiet){
   const key = clipKeyFor(c), req = clipRequestFor(c);
@@ -2824,7 +2827,7 @@ async function makeClip(c, quiet){
 }
 async function syncClips(){
   // Another device may already have made clips: fetch them without starting new (paid) jobs.
-  if (!(cloudCaps && cloudCaps.video)) return 0;
+  if (!hasClips()) return 0;
   let got = 0;
   for (const c of allCards()){
     const key = clipKeyFor(c), req = clipRequestFor(c);

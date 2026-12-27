@@ -77,6 +77,7 @@ function cfg(env) {
     gemini: env.GEMINI_API_KEY || "", veoModel: env.VEO_MODEL || "veo-3.1-lite-generate-preview",
     veoBase: (env.VEO_BASE || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, ""),
     kid: (env.KID_NAME || "Luna").replace(/[^A-Za-z \-']/g, "").slice(0, 20) || "Luna",
+    healthTtl: Number.isFinite(+env.SPELLCAR_HEALTH_TTL) && env.SPELLCAR_HEALTH_TTL ? +env.SPELLCAR_HEALTH_TTL : 600,
     limits: { remix: +(env.REMIXES_PER_DAY || 20), story: +(env.STORIES_PER_DAY || 40), image: +(env.IMAGES_PER_DAY || 20), tts: +(env.TTS_CHARS_PER_DAY || 60000), video: +(env.VIDEOS_PER_DAY || 16) },
   };
   c.caps = { remix: !!(c.aoai && c.aoaiKey && c.imgDep && env.STATE), story: !!(c.aoai && c.aoaiKey && c.chatDep), image: !!(c.aoai && c.aoaiKey && c.imgDep), tts: !!(c.speechKey && c.speechUrl),
@@ -98,6 +99,37 @@ function b64ToBytes(b64) { const s = atob(b64), out = new Uint8Array(s.length); 
 function bytesToB64(bytes) { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); }
 async function sha32(bytes) { const h = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)); return [...h].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32); }
 function concat(...parts) { const n = parts.reduce((a, p) => a + p.length, 0), out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; }
+
+// ---------- Is each provider really there? Free calls only (nothing is generated), cached, and no provider text kept. ----------
+const why = s => s === 401 ? "key rejected (401)" : s === 403 ? "not allowed (403)" : s === 404 ? "not found (404)" : s === 429 ? "out of quota (429)" : `error (${s})`;
+async function probe(url, headers) {
+  try {
+    const r = await fetch(url, { headers: { "User-Agent": "spellcar/1", ...headers }, signal: AbortSignal.timeout(6000) });
+    if (r.body) await r.body.cancel();
+    return r.ok ? null : why(r.status);
+  } catch { return "unreachable"; }
+}
+// {feature: reason} for every configured feature whose provider fails its probe.
+async function runProbes(c) {
+  const asks = [
+    [["story", "image", "remix"], () => probe(`${c.aoai}/openai/models?api-version=${c.apiVer}`, { "api-key": c.aoaiKey })],
+    [["tts"], () => probe(c.speechUrl.replace(/\/v1\/?$/, "/voices/list"), { "Ocp-Apim-Subscription-Key": c.speechKey })],
+    [["video"], () => probe(`${c.veoBase}/models/${c.veoModel}`, { "x-goog-api-key": c.gemini })],
+  ];
+  const down = {};
+  await Promise.all(asks.map(async ([features, ask]) => {
+    const on = features.filter(f => c.caps[f]); if (!on.length) return;
+    const bad = await ask(); if (bad) on.forEach(f => { down[f] = bad; });
+  }));
+  return down;
+}
+async function providersDown(env, c, maxAge = c.healthTtl) {
+  const saved = env.STATE && JSON.parse(await env.STATE.get("health:probes") || "null");
+  if (saved && Date.now() - saved.at < maxAge * 1000) return saved.down;
+  const down = await runProbes(c);
+  if (env.STATE) await env.STATE.put("health:probes", JSON.stringify({ at: Date.now(), down }));
+  return down;
+}
 
 async function post(url, payload, headers, raw = false) {
   let r;
@@ -316,8 +348,12 @@ export default {
         const m = /^\/(animate|video)\/([0-9a-f]{32})(\.mp4)?$/.exec(path), sm = /^\/shorts(?:\/([a-z0-9-]{1,32})\.(mp4|jpg))?$/.exec(path);
         if (path !== "/health" && !m && !sm) return json(404, { error: "not found" });
         if (!(await authed(req, c))) return json(401, { error: "bad token" });
-        if (path === "/health") return json(200, { ...c.caps, remix: c.caps.remix && !(await env.STATE.get("remix:unsupported")),
-                                                    shorts: !!(env.CLIPS && await env.CLIPS.head("shorts/index.json")), kid: c.kid, voices: [...VOICES].sort() });
+        if (path === "/health") {
+          const down = await providersDown(env, c), up = {};
+          for (const k in c.caps) up[k] = c.caps[k] && !down[k];
+          return json(200, { ...up, remix: up.remix && !(await env.STATE.get("remix:unsupported")), down,
+                             shorts: !!(env.CLIPS && await env.CLIPS.head("shorts/index.json")), kid: c.kid, voices: [...VOICES].sort() });
+        }
         if (sm) {
           if (!sm[1]) return json(200, { shorts: await shortsList(env) });
           const it = (await shortsList(env)).find(x => x.id === sm[1]);
@@ -351,9 +387,12 @@ export default {
       console.log(`error: ${f && f.stack || f}`); return json(500, { error: "server error" });
     }
   },
-  // Every minute: finish any Veo clips still rendering, so they land in R2 even if no device is asking.
+  // Every minute: refresh the provider probes before they go stale, and finish any Veo clips still rendering,
+  // so they land in R2 even if no device is asking.
   async scheduled(event, env, ctx) {
-    const c = cfg(env); if (!c.caps.video) return;
+    const c = cfg(env);
+    if (env.STATE) ctx.waitUntil(providersDown(env, c, c.healthTtl - Math.min(60, c.healthTtl / 10)));
+    if (!c.caps.video) return;
     let cursor;
     do {
       const page = await env.STATE.list({ prefix: "job:", cursor });
