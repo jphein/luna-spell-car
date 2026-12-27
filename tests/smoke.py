@@ -1644,6 +1644,35 @@ async def button_contrast(pg, mode):
         await pg.emulate_media(color_scheme="light")
 
 @test
+async def plane_adventure_theme(pg, mode):
+    # Plane adventure colors for a flight: sky/clouds decor, a window-seat scene on Window Magic, and a boarding-pass
+    # reward card. Visual only: free to pick, no gameplay change, readable in light and dark.
+    try:
+        await pg.evaluate("go('shop', true)")
+        await pg.click('[data-item="theme:plane"] button')
+        assert await pg.evaluate("theme === 'plane' && document.body.classList.contains('theme-plane')"), "plane theme not applied"
+        assert await pg.locator("#planeDecor svg").count() >= 1, "no sky/clouds decor with the plane theme"
+        await pg.evaluate("go('window', true)")
+        assert await pg.locator("#seatScene svg").is_visible(), "no window-seat scene on Window Magic"
+        box = await pg.locator("#seatScene").bounding_box()
+        assert box and box["height"] <= 150, f"window-seat scene is too tall ({box}), it would push the game down"
+        await pg.evaluate("showCelebrate({ emo: '✈️', title: 'Boarding pass!', sub: 'Luna, gate A1', spoken: 'Your boarding pass!', boarding: { name: 'Luna', from: 'Home', to: 'Adventure', gate: 'A1', seat: '1A' } })")
+        bp = pg.locator("#celebrate .box.boarding svg")
+        assert await bp.count() == 1, "no boarding-pass card"
+        txt = await bp.inner_text() if False else await pg.evaluate("document.querySelector('#celebrate .box.boarding svg').textContent")
+        assert "Luna" in txt and "A1" in txt and "1A" in txt, f"boarding pass is missing her details: {txt!r}"
+        r = await pg.evaluate("(() => { const b = document.querySelector('#celebrate .box').getBoundingClientRect(); return [b.left, b.right, innerWidth]; })()")
+        assert r[0] >= 0 and r[1] <= r[2], f"boarding pass overflows the screen {r}"
+        await dismiss(pg)
+        await pg.evaluate("go('home', true)")
+        assert await pg.locator("#seatScene").count() == 0 or not await pg.locator("#seatScene").is_visible(), "window-seat scene shows outside Window Magic"
+        await pg.evaluate("theme = 'night'; applyTheme(); go('window', true)")
+        assert not await pg.locator("#seatScene").is_visible(), "window-seat scene shows without the plane theme"
+        assert await pg.locator("#planeDecor").count() == 0, "plane decor left behind after switching theme"
+    finally:
+        await pg.evaluate("theme = 'night'; store('luna_theme', theme); applyTheme(); go('home', true)")
+
+@test
 async def pegasus(pg, mode):
     # Pegasus: a Star Shop creature drawn as a horse with real feathered wings (no pegasus emoji on older tablets).
     k = await pg.evaluate("KINDS.find(k => k.id === 'pegasus')")
