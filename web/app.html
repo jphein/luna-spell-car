@@ -503,6 +503,8 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 #catchPips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 0 6px}
 #catchPips i{width:22px;height:22px;border-radius:50%;border:3px solid var(--violet)}
 #catchPips i.got{background:var(--gold);border-color:var(--gold)}
+#catchPips.back{animation:chestback 1.2s ease-in-out}
+@keyframes chestback{40%{opacity:.35}}
 .basket{position:absolute;bottom:8px;left:50%;width:clamp(110px,24%,180px);transform:translateX(-50%);text-align:center;font-size:clamp(64px,10vmin,104px);line-height:1;pointer-events:none}
 .basket.got{animation:pop .3s cubic-bezier(.2,1.6,.4,1)}
 @media (prefers-reduced-motion:reduce){.catchdragon{animation:none;left:calc(50% - 40px)}}
@@ -3628,13 +3630,15 @@ function renderCatchTop(){
   $("catchPips").classList.toggle("hidden", !tc.rk);
 }
 function placeBasket(){ $("catchBasket").style.left = (tc.x * 100) + "%"; }
-function newChests(){ tc.rk = rocketOn("catch"); tc.need = tc.rk ? chestNeed() : 0; tc.sum = 0; tc.chests = 0; tc.total = 0; }
+/* 🐉 make ten: every chest holds 10 and starts partly full */
+function fillChest(){ tc.need = tc.dg ? 10 : chestNeed(); tc.start = tc.dg ? 2 + Math.floor(Math.random() * 6) : 0; tc.sum = tc.start; }
+function newChests(){ tc.rk = rocketOn("catch"); tc.dg = dragonOn("catch"); tc.need = tc.sum = tc.start = tc.chests = tc.total = 0; if (tc.rk) fillChest(); }
 function openCatch(opened){ catchStop(); newChests(); tc.score = 0; tc.x = 0.5; placeBasket(); renderCatchTop(); $("catchTime").style.width = "100%"; $("catchGo").textContent = "Start ▶"; $("catchGo").classList.remove("hidden");
   $("catchTime").parentNode.classList.toggle("hidden", tc.rk);
-  $("catchHint").textContent = tc.rk ? "Fill the chest with exactly the number! Coins are worth 1, 2 or 3." : "Slide the basket to catch the treasure! Gems are worth 3.";
-  say(tc.rk ? "Rocket! Fill the treasure chest with exactly the number I say. Each coin is worth 1, 2 or 3. Slide the basket to catch them. Tap start!"
+  $("catchHint").textContent = tc.dg ? "Make ten! Coins are worth 1 to 5." : tc.rk ? "Fill the chest with exactly the number! Coins are worth 1, 2 or 3." : "Slide the basket to catch the treasure! Gems are worth 3.";
+  say(tc.dg ? "Dragon level! Every chest holds ten, and some treasure is inside already. Catch coins to make ten. Tap start!" : tc.rk ? "Rocket! Fill the treasure chest with exactly the number I say. Each coin is worth 1, 2 or 3. Slide the basket to catch them. Tap start!" + dragonInvite("catch")
             : "Treasure catch! Goldspan Dragon is dropping treasure. Slide the basket to catch it. Tap start!" + (opened ? rocketInvite("catch") : "")); }
-ROCKET.catch = { restart(){ openCatch(); } };
+ROCKET.catch = DRAGON.catch = { restart(){ openCatch(); } };
 function catchAim(e){ const r = $("catchField").getBoundingClientRect(); tc.x = Math.max(0.08, Math.min(0.92, (e.clientX - r.left) / r.width)); placeBasket(); }
 $("catchField").addEventListener("pointerdown", e => { e.preventDefault(); catchAim(e); });
 $("catchField").addEventListener("pointermove", e => { if (e.pointerType !== "mouse" || e.buttons) catchAim(e); });
@@ -3642,7 +3646,7 @@ function catchSpawn(worth){  // worth: a 🚀 coin's value (picked here when not
   const f = $("catchField").getBoundingClientRect(), d = $("catchDragon").getBoundingClientRect(), gem = !tc.rk && Math.random() < 0.15;
   const el = document.createElement("div"); el.className = "tcoin";
   // half the coins still fit in the chest, so she isn't waiting long for the one she needs
-  const fits = Math.max(1, Math.min(3, tc.need - tc.sum)), v = worth || 1 + Math.floor(Math.random() * (Math.random() < 0.5 ? fits : 3));
+  const top = tc.dg ? 5 : 3, fits = Math.max(1, Math.min(top, tc.need - tc.sum)), v = worth || 1 + Math.floor(Math.random() * (Math.random() < 0.5 ? fits : top));
   if (tc.rk){ el.classList.add("tval"); el.innerHTML = `<b>${v}</b><small>${"●".repeat(v)}</small>`; }
   else el.textContent = gem ? "💎" : "💰";
   $("catchField").appendChild(el);
@@ -3650,11 +3654,16 @@ function catchSpawn(worth){  // worth: a 🚀 coin's value (picked here when not
   tc.items.push({ el, x, y: 0.12, v: 0.24 + Math.random() * 0.08 + Math.min(0.2, tc.score * 0.004) + 0.03 * (gameLevel("catch") - 1), pts: tc.rk ? v : gem ? 3 : 1 });
 }
 function chestGot(n){
-  if (tc.sum + n > tc.need){ tc.sum = 0; say(`Too many! Here's a fresh chest. We need exactly ${tc.need}.`); return; }
+  if (tc.sum + n > tc.need){
+    tc.sum = tc.start;
+    if (!tc.dg){ say(`Too many! Here's a fresh chest. We need exactly ${tc.need}.`); return; }
+    const p = $("catchPips"); p.classList.remove("back"); void p.offsetWidth; p.classList.add("back");
+    say(`That's more than ten. The chest goes back to ${tc.start}. Try again!`); return;
+  }
   tc.sum += n;
   if (tc.sum < tc.need){ say(`${tc.sum}!`); return; }
   tc.chests++; tc.total += tc.need; addStar(); burst(16); chime();
-  if (tc.chests < CHESTS){ tc.sum = 0; tc.need = chestNeed(); say(`Chest full! Now fill the next one with exactly ${tc.need}.`); }
+  if (tc.chests < CHESTS){ fillChest(); say(tc.dg ? `Ten! Chest full! The next one already has ${tc.start}.` : `Chest full! Now fill the next one with exactly ${tc.need}.`); }
 }
 function catchGot(it){
   if (tc.rk){
@@ -3704,7 +3713,7 @@ function catchEnd(){
 $("catchGo").onclick = () => {
   catchStop(); if (tc.chests >= CHESTS) newChests();
   tc.on = true; tc.score = 0; tc.gems = 0; tc.last = 0; tc.spawnIn = 0.6; tc.end = Date.now() + tc.dur; renderCatchTop(); $("catchGo").classList.add("hidden");
-  say(tc.rk ? `Rocket! Fill the chest with exactly ${tc.need}. Count the coins!` : "Ready, set, catch!"); tc.raf = requestAnimationFrame(catchStep);
+  say(tc.dg ? `Make ten! The chest already has ${tc.start}.` : tc.rk ? `Rocket! Fill the chest with exactly ${tc.need}. Count the coins!` : "Ready, set, catch!"); tc.raf = requestAnimationFrame(catchStep);
 };
 
 /* ---------- WEEKLY CHALLENGE ---------- */
