@@ -2949,6 +2949,22 @@ async def voice_cache(pg, mode):
     await home(pg)
 
 @test
+async def window_wish_holds_prize(pg, mode):
+    # A prize card waits while Luna is filling Rootha's wish, so it can't swallow a mana tap (dragon QA 12-27).
+    hidden = "document.getElementById('celebrate').classList.contains('hidden')"
+    was = await pg.evaluate("!!(stats.big || {}).window")
+    try:
+        await pg.evaluate("stats.big = { ...stats.big, window: true }; wish = null; go('window', true); addMana(wishCard().u ? 'U' : 'R')")
+        await pg.evaluate("window.__quietCelebrations = false; celebQueue.length = 0; queueCelebrate({ emo: '🏅', title: 'Later', sub: 'x', spoken: 'x' })")
+        await pg.wait_for_timeout(2000)
+        assert await pg.evaluate(hidden), "a prize card opened in the middle of a wish"
+        await pg.click("#resetPool")  # no wish under way: the card may come
+        await pg.wait_for_function("!" + hidden, timeout=4000)
+    finally:
+        await pg.evaluate(f"window.__quietCelebrations = true; stats.big = {{ ...stats.big, window: {str(was).lower()} }}; wish = null")
+    await home(pg)
+
+@test
 async def magic_movies(pg, mode):
     if mode != "android": return
     await pg.evaluate("clipPollMs = 300")
