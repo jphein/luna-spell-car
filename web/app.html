@@ -506,9 +506,9 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .basket.got{animation:pop .3s cubic-bezier(.2,1.6,.4,1)}
 @media (prefers-reduced-motion:reduce){.catchdragon{animation:none;left:calc(50% - 40px)}}
 /* magic fog */
-.fogpic{border-radius:18px;overflow:hidden;aspect-ratio:4/3;background:#ddd}
+.fogpic{border-radius:18px;overflow:hidden;aspect-ratio:4/3;background:#ddd;transition:transform .8s}
 #fogImg{width:100%;height:100%;object-fit:cover;display:block;transition:filter 1.6s linear,transform 1.6s ease-in-out}
-@media (prefers-reduced-motion:reduce){#fogImg{transition:filter 1.6s linear}}
+@media (prefers-reduced-motion:reduce){#fogImg{transition:filter 1.6s linear}.fogpic{transition:none}}
 [data-pad].skip::after{content:"🚫";font-size:38px}
 .fogopts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .fogopts.four{grid-template-columns:repeat(4,1fr);gap:8px}
@@ -3531,17 +3531,20 @@ function setFog(){
   const big = rocketOn("fog"), blur = big ? 0 : FOG_STEPS[fog.level];
   $("fogImg").style.filter = blur ? `blur(${blur}px) saturate(.75) brightness(1.08)` : "none";
   $("fogImg").style.transform = big ? `scale(${FOG_ZOOM[fog.level]})` : "none";
+  $("fogImg").parentNode.style.transform = dragonOn("fog") && !fog.done ? "rotate(180deg)" : "";  // 🐉 upside down until she finds it
 }
-ROCKET.fog = { restart(){ newFog(); } };
+ROCKET.fog = DRAGON.fog = { restart(){ newFog(); } };
 function newFog(){
   clearInterval(fog.timer); fog.done = false; fog.level = 0; fog.missed = false;
   const pool_ = allCards(); do { fog.card = rnd(pool_); } while (fog.card === fog.last && pool_.length > 1); fog.last = fog.card;
-  const others = pool_.filter(c => c !== fog.card).sort(() => Math.random() - 0.5).slice(0, gameLevel("fog") >= 3 ? 3 : 2);
+  const others = pool_.filter(c => c !== fog.card).sort(() => Math.random() - 0.5).slice(0, dragonOn("fog") || gameLevel("fog") >= 3 ? 3 : 2);
+  $("fogOpts").style.gridTemplateColumns = dragonOn("fog") ? "repeat(2,1fr)" : "";
   const opts = [fog.card, ...others].sort(() => Math.random() - 0.5);
   const spot = () => 20 + Math.round(Math.random() * 60);
   $("fogImg").style.transformOrigin = `${spot()}% ${spot()}%`;
-  $("fogQ").textContent = rocketOn("fog") ? "Whose picture is this tiny piece from?" : "Who's hiding in the magic fog?";
-  $("fogImg").style.transition = "none"; setFog(); $("fogImg").src = fog.card.img; void $("fogImg").offsetWidth; $("fogImg").style.transition = "";
+  $("fogQ").textContent = dragonOn("fog") ? "It's upside down! Whose picture is it?" : rocketOn("fog") ? "Whose picture is this tiny piece from?" : "Who's hiding in the magic fog?";
+  const pic = $("fogImg").parentNode;
+  $("fogImg").style.transition = pic.style.transition = "none"; setFog(); $("fogImg").src = fog.card.img; void $("fogImg").offsetWidth; $("fogImg").style.transition = pic.style.transition = "";
   const box = $("fogOpts"); box.innerHTML = ""; box.classList.toggle("four", opts.length === 4);
   opts.forEach(c => {
     const b = document.createElement("button"); b.dataset.name = c.name; b.setAttribute("aria-label", c.name);
@@ -3549,7 +3552,8 @@ function newFog(){
   });
   $("fogExplain").textContent = ""; $("fogNext").classList.add("hidden");
   fog.timer = setInterval(() => { if (fog.level < FOG_STEPS.length - 1){ fog.level++; setFog(); } else clearInterval(fog.timer); }, gameLevel("fog") >= 4 ? 2700 : 2000);
-  say(rocketOn("fog") ? "Rocket! Look at the tiny piece. It slowly gets bigger. Tap the picture it comes from!"
+  say(dragonOn("fog") ? "Dragon level! This tiny piece is upside down. Turn it around in your head, and tap the picture it comes from!"
+    : rocketOn("fog") ? "Rocket! Look at the tiny piece. It slowly gets bigger. Tap the picture it comes from!" + dragonInvite("fog")
                       : "Who's hiding in the magic fog? Tap the picture that matches!" + rocketInvite("fog"));
 }
 function fogPick(b, c){
