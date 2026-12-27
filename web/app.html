@@ -3481,7 +3481,7 @@ function echoOpen(){
 }
 ROCKET.echo = DRAGON.echo = { restart(){ echoStop(); echoOpen(); } };
 $("echoGo").onclick = () => {
-  echoStop(); echo.on = true; echo.seq = []; echo.done = 0; echo.back = rocketOn("echo"); echo.skip = dragonOn("echo"); echo.startBest = echo.best; $("echoGo").classList.add("hidden"); renderEchoTop();
+  echoStop(); echo.on = true; echo.busy = true; echo.seq = []; echo.pos = 0; echo.misses = 0; echo.done = 0; echo.back = rocketOn("echo"); echo.skip = dragonOn("echo"); echo.startBest = echo.best; $("echoGo").classList.add("hidden"); renderEchoTop();
   const lv = gameLevel("echo"); if (echo.skip) echo.seq.push(...[rnd(["U", "R", "P"]), "G"].sort(() => Math.random() - 0.5));
   else for (let i = 0; i < (echo.back ? 1 : lv >= 5 ? 2 : lv >= 3 ? 1 : 0); i++) echo.seq.push(rnd(["U", "R", "P", "G"]));  // higher levels start longer
   say(echo.skip ? "Backwards, and skip the gold!" : echo.back ? "Rocket! Watch the colors, then tap them backwards!" : "Watch the magic colors, then copy them!"); echoLater(echoNext, 1500);
