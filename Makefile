@@ -20,6 +20,7 @@ check: build
 test: check
 	$(PY) tests/test_server.py
 	if [ -d worker/node_modules ]; then SPELLCAR_IMPL=worker $(PY) tests/test_server.py; fi
+	if command -v node >/dev/null; then node tests/test_worker_health.mjs; fi
 	$(PY) tests/smoke.py
 apk:
 	./build_apk.sh

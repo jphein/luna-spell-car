@@ -33,8 +33,10 @@ def check(url, secrets):
     if not isinstance(health, dict) or "down" not in health: return "warn", "this server is too old to report provider health"
     up = [n for k, n in NAMES if health.get(k)]
     down = [f"{n} ({health['down'][k]})" for k, n in NAMES if k in health["down"]]
-    status = "fail" if down and not up else "warn" if down or not up else "ok"
-    return status, f"{', '.join(up) or 'nothing up'}, down: {', '.join(down) or 'none'}"
+    # off with no probe failure: its key is missing on the server (a lost secret reads the same), so it is never "ok"
+    unset = [n for k, n in NAMES if not health.get(k) and k not in health["down"]]
+    status = "fail" if down and not up else "warn" if down or unset or not up else "ok"
+    return status, f"{', '.join(up) or 'nothing up'}, down: {', '.join(down) or 'none'}" + (f", not configured: {', '.join(unset)}" if unset else "")
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])

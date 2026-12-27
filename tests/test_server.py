@@ -160,6 +160,27 @@ try:
         check(probes() == n + 3, f"the minute cron refreshes stale probes ({probes() - n})")
 finally:
     FakeAzure.broken = {}; s.close()
+# A failure is re-checked after the fail TTL; a success stays cached for the full TTL.
+s = Stack(SPELLCAR_HEALTH_FAIL_TTL=1)
+try:
+    u = s.url
+    FakeAzure.broken = {"veo": 503}
+    h = json.loads(call(u, "/health")[2]); check(h["video"] is False and "503" in h["down"].get("video", ""), "a 503 from Veo turns video off")
+    FakeAzure.broken = {}; time.sleep(1.3)
+    h = json.loads(call(u, "/health")[2]); check(h["video"] is True and "video" not in h["down"], "a failure is re-probed after the fail TTL and video comes back")
+    n = probes(); time.sleep(1.3); call(u, "/health")
+    check(probes() == n, "a success stays cached past the fail TTL")
+finally:
+    FakeAzure.broken = {}; s.close()
+# A speech endpoint that isn't .../v1 is never probed (no voices list beside it); a feature with no key is "not configured", a warn.
+s = Stack(AZURE_SPEECH_ENDPOINT="http://127.0.0.1:9/cognitiveservices/v1?format=mp3", GEMINI_API_KEY="")  # probed, it would be unreachable
+try:
+    u = s.url
+    h = json.loads(call(u, "/health")[2]); check(h["tts"] is True and "tts" not in h["down"], f"odd speech URL: not probed, voices stay on ({h.get('down')})")
+    code, line, _ = provider_check(u)
+    check(code == 1 and line.startswith("CHECK spellcar-providers warn · ") and "not configured: magic movies" in line, f"a missing key is a warn: {line!r}")
+finally:
+    FakeAzure.broken = {}; s.close()
 code, line, _ = provider_check("http://127.0.0.1:9")
 check(code == 2 and line.startswith("CHECK spellcar-providers fail · ") and "reach" in line, f"an unreachable server is a fail: {line!r}")
 def tree(pid):  # pid and every descendant, across all threads (node forks from worker threads)

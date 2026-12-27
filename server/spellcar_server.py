@@ -57,6 +57,7 @@ CAPS = {"remix": bool(AOAI[0] and AOAI[1] and IMG_DEP), "story": bool(AOAI[0] an
         "video": bool(GEMINI_KEY)}
 
 HEALTH_TTL = float(E("SPELLCAR_HEALTH_TTL", "600"))
+HEALTH_FAIL_TTL = float(E("SPELLCAR_HEALTH_FAIL_TTL", "60"))
 
 PLACES = {
     "castle": "a sparkly castle on a hill", "meadow": "a rainbow meadow full of flowers and butterflies",
@@ -374,14 +375,18 @@ def probe(url, headers):
 def providers_down():
     """{feature: reason} for every configured feature whose provider fails its probe."""
     with health_lock:
-        if health_cache["at"] is not None and time.monotonic() - health_cache["at"] < HEALTH_TTL: return health_cache["down"]
+        # a failure is re-checked after HEALTH_FAIL_TTL (60 s), so one blip doesn't hide a feature for the whole TTL
+        ttl = min(HEALTH_TTL, HEALTH_FAIL_TTL) if health_cache["down"] else HEALTH_TTL
+        if health_cache["at"] is not None and time.monotonic() - health_cache["at"] < ttl: return health_cache["down"]
+        # only a standard .../v1 synthesis URL has a voices list next to it; any other override is left unprobed (assumed up)
+        tts_url = re.sub(r"/v1/?$", "/voices/list", SPEECH_URL) if re.search(r"/v1/?$", SPEECH_URL) else None
         asks = ((("story", "image", "remix"), f"{AOAI[0]}/openai/models?api-version={API_VER}", {"api-key": AOAI[1]}),
-                (("tts",), re.sub(r"/v1/?$", "/voices/list", SPEECH_URL), {"Ocp-Apim-Subscription-Key": SPEECH_KEY}),
+                (("tts",), tts_url, {"Ocp-Apim-Subscription-Key": SPEECH_KEY}),
                 (("video",), f"{VEO_BASE}/models/{VEO_MODEL}", {"x-goog-api-key": GEMINI_KEY}))
         down = {}
         def ask(features, url, headers):
             on = [f for f in features if CAPS[f]]
-            bad = on and probe(url, headers)
+            bad = on and url and probe(url, headers)
             if bad: down.update({f: bad for f in on})
         threads = [threading.Thread(target=ask, args=a) for a in asks]
         for t in threads: t.start()

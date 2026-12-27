@@ -78,6 +78,7 @@ function cfg(env) {
     veoBase: (env.VEO_BASE || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, ""),
     kid: (env.KID_NAME || "Luna").replace(/[^A-Za-z \-']/g, "").slice(0, 20) || "Luna",
     healthTtl: Number.isFinite(+env.SPELLCAR_HEALTH_TTL) && env.SPELLCAR_HEALTH_TTL ? +env.SPELLCAR_HEALTH_TTL : 600,
+    healthFailTtl: Number.isFinite(+env.SPELLCAR_HEALTH_FAIL_TTL) && env.SPELLCAR_HEALTH_FAIL_TTL ? +env.SPELLCAR_HEALTH_FAIL_TTL : 60,
     limits: { remix: +(env.REMIXES_PER_DAY || 20), story: +(env.STORIES_PER_DAY || 40), image: +(env.IMAGES_PER_DAY || 20), tts: +(env.TTS_CHARS_PER_DAY || 60000), video: +(env.VIDEOS_PER_DAY || 16) },
   };
   c.caps = { remix: !!(c.aoai && c.aoaiKey && c.imgDep && env.STATE), story: !!(c.aoai && c.aoaiKey && c.chatDep), image: !!(c.aoai && c.aoaiKey && c.imgDep), tts: !!(c.speechKey && c.speechUrl),
@@ -113,7 +114,8 @@ async function probe(url, headers) {
 async function runProbes(c) {
   const asks = [
     [["story", "image", "remix"], () => probe(`${c.aoai}/openai/models?api-version=${c.apiVer}`, { "api-key": c.aoaiKey })],
-    [["tts"], () => probe(c.speechUrl.replace(/\/v1\/?$/, "/voices/list"), { "Ocp-Apim-Subscription-Key": c.speechKey })],
+    // Only a standard .../v1 synthesis URL has a voices list next to it; any other override is left unprobed (assumed up).
+    [["tts"], () => /\/v1\/?$/.test(c.speechUrl) ? probe(c.speechUrl.replace(/\/v1\/?$/, "/voices/list"), { "Ocp-Apim-Subscription-Key": c.speechKey }) : null],
     [["video"], () => probe(`${c.veoBase}/models/${c.veoModel}`, { "x-goog-api-key": c.gemini })],
   ];
   const down = {};
@@ -123,11 +125,17 @@ async function runProbes(c) {
   }));
   return down;
 }
+// A failure is cached for at most healthFailTtl seconds (60), so one blip doesn't hide a feature for the whole TTL.
+// KV trouble (a corrupt value, a refused read or write) never breaks /health: the fresh answer is returned anyway.
 async function providersDown(env, c, maxAge = c.healthTtl) {
-  const saved = env.STATE && JSON.parse(await env.STATE.get("health:probes") || "null");
-  if (saved && Date.now() - saved.at < maxAge * 1000) return saved.down;
+  let saved = null;
+  try { saved = env.STATE && JSON.parse(await env.STATE.get("health:probes") || "null"); } catch { saved = null; }
+  if (saved && typeof saved.at === "number" && saved.down && typeof saved.down === "object") {
+    const ttl = Object.keys(saved.down).length ? Math.min(maxAge, c.healthFailTtl) : maxAge;
+    if (Date.now() - saved.at < ttl * 1000) return saved.down;
+  }
   const down = await runProbes(c);
-  if (env.STATE) await env.STATE.put("health:probes", JSON.stringify({ at: Date.now(), down }));
+  try { if (env.STATE) await env.STATE.put("health:probes", JSON.stringify({ at: Date.now(), down })); } catch {}
   return down;
 }
 
@@ -351,7 +359,7 @@ export default {
         if (path === "/health") {
           const down = await providersDown(env, c), up = {};
           for (const k in c.caps) up[k] = c.caps[k] && !down[k];
-          return json(200, { ...up, remix: up.remix && !(await env.STATE.get("remix:unsupported")), down,
+          return json(200, { ...up, remix: up.remix && !(await env.STATE.get("remix:unsupported").catch(() => null)), down,
                              shorts: !!(env.CLIPS && await env.CLIPS.head("shorts/index.json")), kid: c.kid, voices: [...VOICES].sort() });
         }
         if (sm) {
