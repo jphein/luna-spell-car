@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- 🪄 Magic that works with no internet. The tablet now does all of this by itself, at once; a Spell Car server only makes
+  it fancier, and if the server fails she still gets her magic instead of "it didn't work":
+  - 🎬 Make it move: her creatures hop and dance, and cards and paintings sway and sparkle. They all join Movie night.
+  - 📖 Story Time: eight built-in stories about the friends she picks, in seven places (new: ✈️ Airplane).
+  - 🪄 Paint it for me: a painting of her creature that follows her magic words, new with every tap.
+  - 🌟 Make my drawing magic: rainbow glitter, stained glass, starry night, and neon lights. Her drawing is always kept.
+- 🍿 A family build can carry Rootha's movies inside the APK (`SPELLCAR_APK_SHORTS`, see DEVELOPMENT.md). Never in
+  public builds.
 - ✈️ Plane adventure colors (Star Shop → App colors, free): a sky with drifting clouds and a little plane, airport-ticket game cards, a window-seat scene on Window Magic, and a boarding-pass reward card (`showCelebrate({ boarding: { name, from, to, gate, seat } })`). Light and dark; nothing in any game changes.
 - 🔵🔴 Faerie Pop rocket: each faerie now wears a thick ring and badge in her color, so blue and red are easy to tell apart.
 - 🚀 Memory Match rocket: pair each card with its magic signs. Every cost on the board is different.

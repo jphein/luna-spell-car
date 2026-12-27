@@ -1,0 +1,109 @@
+{
+ "fills": {
+  "castle": {
+   "at": "in the sparkly castle on the hill",
+   "thing": "a tiny silver bell",
+   "it": "the silver bell",
+   "pal": "a baby dragon",
+   "thepal": "the baby dragon",
+   "snack": "strawberry tarts",
+   "spot": "the tallest tower"
+  },
+  "meadow": {
+   "at": "in the rainbow meadow",
+   "thing": "a glowing seed",
+   "it": "the glowing seed",
+   "pal": "a dizzy bumblebee",
+   "thepal": "the bumblebee",
+   "snack": "honey cakes",
+   "spot": "the roundest hill"
+  },
+  "sky": {
+   "at": "up in the night sky",
+   "thing": "a fallen star",
+   "it": "the little star",
+   "pal": "a sleepy cloud",
+   "thepal": "the sleepy cloud",
+   "snack": "moon cookies",
+   "spot": "the edge of the moon"
+  },
+  "sea": {
+   "at": "in the shimmering kingdom under the sea",
+   "thing": "a humming pearl",
+   "it": "the humming pearl",
+   "pal": "a baby whale",
+   "thepal": "the baby whale",
+   "snack": "seashell crackers",
+   "spot": "the coral garden"
+  },
+  "school": {
+   "at": "at Strixhaven, the school for young wizards",
+   "thing": "a giggling book",
+   "it": "the giggling book",
+   "pal": "a brand new student",
+   "thepal": "the new student",
+   "snack": "warm cinnamon rolls",
+   "spot": "the library window"
+  },
+  "car": {
+   "at": "on a long car trip",
+   "thing": "a glittery map",
+   "it": "the glittery map",
+   "pal": "a lost little cloud",
+   "thepal": "the little cloud",
+   "snack": "apple slices",
+   "spot": "the very next hill"
+  },
+  "plane": {
+   "at": "on an airplane, high above the clouds",
+   "thing": "a golden ticket",
+   "it": "the golden ticket",
+   "pal": "a baby cloud",
+   "thepal": "the baby cloud",
+   "snack": "tiny pretzels",
+   "spot": "the window seat"
+  }
+ },
+ "stories": [
+  {
+   "id": "lost",
+   "title": "{A} and the Little Surprise",
+   "body": "One bright morning, Luna and {A} were playing {at}. Something twinkled near their toes. It was {thing}!\n\n\"Somebody must miss this,\" said Luna. {B} came hurrying over to help. They looked high. They looked low. They even looked under {A}, who giggled.\n\nThen they heard a tiny sniffle. It was {pal}. \"That's mine!\" said {thepal}. \"But it stopped shining.\"\n\nLuna knew what to do. She counted {u} blue mana and {r} red mana. \"That makes {sum}!\" she said. Whoosh! Purple sparkles danced all around, and {it} shone brighter than ever.\n\n{thepal!} hugged everyone twice. Then they all shared {snack}, and {A} ate the most. It was a very good day."
+  },
+  {
+   "id": "band",
+   "title": "The Very Silly Band",
+   "body": "It was quiet {at}. \"Too quiet!\" said {A}. \"Let's make a band!\"\n\nLuna tapped a drum. {B} hummed a tune. {A} tried to play {thing}, and it went BOING! Everybody laughed so hard they had to sit down.\n\nSoon {pal} peeked in. \"I would love to play,\" said {thepal}, \"but I only know one note.\" \"One note is perfect,\" said Luna. \"We need that one!\"\n\nTo light up the stage, Luna counted her mana. She had {u} blue and {r} red. \"{sum!} mana!\" she cheered. Up went the lights, purple and gold.\n\nThey played boing, hum, tap, and one perfect note, all the way to bedtime. And {A} took nine bows."
+  },
+  {
+   "id": "race",
+   "title": "The Slowest Race Ever",
+   "body": "\"Let's have a race to {spot}!\" said {A}. \"Ready, steady, go!\" So off they went {at}.\n\nBut Luna stopped to look at {thing}. {B} stopped to smell the air. And {A} stopped because everybody else had stopped.\n\nThey found {pal}, going the wrong way. \"Is the race over?\" asked {thepal}. \"It has hardly begun,\" said Luna. \"Come with us!\"\n\nA gate stood in the path, and only a spell could open it. Luna counted {u} blue mana. Then she counted {r} red mana. \"{sum!}!\" said everyone together. Click! The gate swung open, trailing sparkles.\n\nThey all stepped over the finish line at the very same time. So everybody won, and everybody got {snack}."
+  },
+  {
+   "id": "nap",
+   "title": "Shhh! Somebody Is Sleeping",
+   "body": "Luna and {A} were tiptoeing {at}. \"Why are we tiptoeing?\" whispered {A}. \"Because of the snoring,\" whispered Luna.\n\nSnore. Whistle. Snore. It was {pal}, fast asleep in the middle of the path! {B} yawned. {A} yawned too. Yawns are catching.\n\n\"I bet {thepal} is chilly,\" said Luna. She counted {u} blue mana and {r} red mana. \"{sum!} mana makes one cozy blanket.\" Poof! A soft purple blanket floated down.\n\n{thepal!} opened one eye. \"Thank you,\" came a sleepy voice. \"I was dreaming about {snack}.\" And do you know what? {A} had some to share.\n\nThey ate them very, very quietly. Then everyone snuggled up for a little nap, and the whole world went shhh."
+  },
+  {
+   "id": "wish",
+   "title": "The Wish That Went Sideways",
+   "body": "Luna found {thing} {at}. A little note said: Good for one wish!\n\n\"I wish for hats!\" said {A}, much too fast. Plop! Plop! Plop! Hats fell everywhere. Tall hats. Tiny hats. A hat landed on {B}, and then a hat landed on that hat.\n\n\"That is a lot of hats,\" said Luna. Just then {pal} wandered by. \"I have always wanted a hat,\" said {thepal}. That gave Luna an idea.\n\nShe counted {u} blue mana and {r} red mana. \"{sum!}! That's enough for a hat parade!\" The hats twirled into a long, sparkling line, one for every friend they knew.\n\nThey marched all the way to {spot}. {A} wore three hats at once. And nobody made any more wishes until after lunch."
+  },
+  {
+   "id": "paint",
+   "title": "The Day the Colors Mixed",
+   "body": "Everything {at} had turned plain white. \"Who took the colors?\" asked {A}.\n\n\"Oops,\" said {pal}, holding an empty paint bucket. \"I washed everything. I wanted it to be extra clean.\" {B} tried not to laugh, and then laughed anyway.\n\n\"We can fix it together,\" said Luna. She had {u} blue mana. She had {r} red mana. \"That's {sum}, and blue and red make purple!\" Splash! Purple ran in ribbons, over and under and all around.\n\n{A} added yellow spots. {thepal!} added one green stripe, very carefully. Even {it} got a pink bow.\n\n\"It's better than before,\" said {thepal}. And it was, because they had all painted it."
+  },
+  {
+   "id": "door",
+   "title": "The Tiny Door",
+   "body": "{A} saw it first: a tiny door {at}, no bigger than a cookie.\n\nLuna knocked with one finger. \"Password, please,\" said a small voice. \"Please?\" said Luna. \"Correct!\" said the voice. But the door was much too small.\n\nLuna counted her mana. {u!} blue. {r!} red. \"{sum!} altogether!\" The sparkles tickled, and whoosh, Luna and {A} and {B} were as small as buttons!\n\nInside, {pal} was setting a table. \"You came to my party!\" said {thepal}. There were {snack}, each one as big as a bed. {A} bounced on one. {B} took a bite of the pillow.\n\nWhen the clock went ding, they grew big again. The tiny door is still there. If you say please, it opens."
+  },
+  {
+   "id": "lantern",
+   "title": "Goodnight, Little Lights",
+   "body": "The sky was turning purple {at}. \"It's time to light the lanterns,\" said Luna. \"Who wants to help?\" \"Me!\" said {A}. \"Me too!\" said {B}.\n\nFor the first lights, Luna used {u} blue mana. For the next lights, she used {r} red mana. \"How many is that?\" asked {A}. They counted together. \"{sum!}!\"\n\nOne lantern would not glow. Inside it sat {pal}, all curled up. \"Is this your house?\" Luna asked softly. {thepal!} nodded. \"Then we will hang our lights around you.\"\n\nBlue, red, purple. Soon {spot} twinkled from top to bottom.\n\n\"Goodnight, little lights,\" said {A}. \"Goodnight, Luna,\" said the lights. At least, that is what it sounded like. And everyone went home smiling."
+  }
+ ]
+}
