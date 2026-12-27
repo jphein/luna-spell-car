@@ -46,6 +46,8 @@ jobs:
   plane-mode:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      ANDROID_AVD_HOME: ${{ github.workspace }}/.cache/avd  # runners differ in where they put it
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -58,8 +60,9 @@ jobs:
         run: |
           S="$ANDROID_HOME/cmdline-tools/latest/bin"
           yes | "$S/sdkmanager" "platforms;android-34" "build-tools;34.0.0" platform-tools emulator "system-images;android-30;default;x86_64" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$S/avdmanager" create avd -n luna-plane -k "system-images;android-30;default;x86_64"
-          printf 'disk.dataPartition.size=2G\nhw.ramSize=2048\nhw.cpu.ncore=4\nhw.lcd.width=800\nhw.lcd.height=1280\nhw.lcd.density=213\n' >> "${ANDROID_AVD_HOME:-$HOME/.android/avd}/luna-plane.avd/config.ini"
+          printf 'disk.dataPartition.size=2G\nhw.ramSize=2048\nhw.cpu.ncore=4\nhw.lcd.width=800\nhw.lcd.height=1280\nhw.lcd.density=213\n' >> "$ANDROID_AVD_HOME/luna-plane.avd/config.ini"
       - uses: actions/cache@v4  # Rootha's voice: downloaded once, checksummed on every build by tools/fetch_voice.py
         with:
           path: .cache/voice
