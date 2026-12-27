@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- ✈️ On plane or hotel Wi-Fi that never answers, Rootha keeps talking: a cloud-voice line waits 4 seconds at most (it
+  was 60, in silence, for every line), then the tablet says it. A new page, docs/OFFLINE.md, lists what works with no
+  internet, and the tests now fail if any game reaches for anything outside the tablet.
 - 🔵🔴 Faerie Pop rocket: each faerie now wears a thick ring and badge in her color, so blue and red are easy to tell apart.
 - 🚀 Memory Match rocket: pair each card with its magic signs. Every cost on the board is different.
 - 🔢 Count the Mana rocket level: "You have 2. It costs 5. How many more?" with her mana as filled circles and empty

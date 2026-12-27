@@ -31,6 +31,7 @@ SEED_PETS = """localStorage.setItem('luna_pets', JSON.stringify([
  {id:'p1',kind:'unicorn',color:'P',p:4,t:2,power:'sparkle',name:'Princess Starmane',acc:'crown'},
  {id:'p2',kind:'kitty',color:'U',p:2,t:3,power:'fly',name:'Captain Whiskers'}]));"""
 
+LOCAL_ONLY = ("file:", "data:", "blob:", "about:", "http://127.0.0.1:", "http://localhost:", "http://hang.test/")  # hang.test: the dead-network test
 results = []
 ONLY = set(filter(None, os.environ.get("SMOKE_ONLY", "").split(",")))  # e.g. SMOKE_ONLY=home_renders,art_studio
 def test(fn):
@@ -2281,6 +2282,31 @@ async def rocket_core_and_reward_ladder(pg, mode):
             stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
         await home(pg)
 
+@test
+async def voice_never_hangs_on_plane_wifi(pg, mode):
+    # In-flight Wi-Fi accepts a request and never answers. Rootha still has to talk: the device voice takes over in
+    # seconds, and the next lines don't wait at all. (The old code waited 60 s in silence, for every line.)
+    if mode != "android": return
+    await home(pg)
+    held = []
+    async def never(route): held.append(route)
+    await pg.route("http://hang.test/**", never)
+    try:
+        await pg.evaluate("window.__cl = JSON.stringify(cloud); cloud.url = 'http://hang.test'; cloud.voiceMode = 'all'; cloudCaps = { tts: true }; ttsCache.clear(); say('Up in the clouds'); true")
+        try: await pg.wait_for_function("window.__calls.some(c => c.t === 'Up in the clouds')", timeout=8000)
+        except Exception: raise AssertionError("silent for 8 s while the network hangs")
+        await pg.wait_for_timeout(300)
+        assert await pg.evaluate("window.__calls.filter(c => c.t === 'Up in the clouds').length") == 1, "the line was spoken twice"
+        await pg.evaluate("say('Look, a rainbow')")
+        try: await pg.wait_for_function("window.__calls.some(c => c.t === 'Look, a rainbow')", timeout=1000)
+        except Exception: raise AssertionError("the next line waited for the dead network again")
+    finally:
+        await pg.evaluate("stopSpeech(); cloud = JSON.parse(window.__cl); cloudCaps = null; voiceDownUntil = 0; ttsCache.clear(); refreshCloudUI()")
+        for r in held:
+            try: await r.abort()
+            except Exception: pass  # the app gave up on it already
+        await pg.unroute("http://hang.test/**"); await home(pg)
+
 async def run_mode(browser, mode):
     ctx = await browser.new_context(viewport={"width": 400, "height": 860}, has_touch=True)
     await ctx.add_init_script("window.__quietCelebrations = true; window.__noDailyHello = true;" + (FAKE_CLAUDE if mode == "web" else FAKE_ANDROID) + "if(!localStorage.getItem('luna_pets')){" + SEED_PETS + "}")
@@ -2289,6 +2315,10 @@ async def run_mode(browser, mode):
     # A young child can't read a browser dialog: any confirm()/alert() a test reaches is a failure.
     pg.on("dialog", lambda d: (errors.append(f"native {d.type} dialog: {d.message}"), asyncio.ensure_future(d.dismiss())))
     pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and "fonts.g" not in m.text and "ERR_" not in m.text and not m.text.startswith("Failed to load resource") else None)
+    # Offline first: across every game below, the tablet build may only touch its own files and the Spell Car server
+    # (here: the fake one on this machine). One request to anywhere else is a failure, whatever the game does with it.
+    if mode == "android":
+        pg.on("request", lambda r: errors.append(f"left the tablet: {r.url[:120]}") if not r.url.startswith(LOCAL_ONLY) else None)
     await pg.goto(WEB if mode == "web" else AND); await pg.wait_for_timeout(700)
     fails = 0
     for fn in results:
