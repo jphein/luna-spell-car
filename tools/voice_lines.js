@@ -160,5 +160,44 @@
   SKY_PRIZES.forEach(p => add(`${p.at} sky friends! You won the ${p.name}! ${p.where}`));
   STYLES.forEach(([n]) => add(`Ta-da! ${n}! Tap again for another kind of magic, or tap My drawing to see yours.`, `Ta-da! ${n}! And your first painting is still there too.`));
   add("Your painting is magic!");
+  // 🐉 Dragon level, game by game. Long rows ("first ..., then ..., then ...") are recorded in pieces, like Sky Trip's lists.
+  const bits = t => t.split(/(?<=[.!?]) /).flatMap(s => s.split(/(?<=,) /)), pairs = (xs, f) => xs.forEach(a => xs.forEach(b => { if (a !== b) f(a, b); }));
+  const dragon = {}, dg = (g, ...a) => a.forEach(t => (dragon[g] = dragon[g] || new Set()).add(t));
+  ["window", "count", "party", "battle", "says", "words", "memory", "echo", "pop", "fog", "catch", "bubbles"].forEach(g => dg(g, "Dragon level!", "For the Dragon level, tap the dragon!"));
+  pairs(CARDS.filter(c => total(c) >= 1), (a, b) => {  // two wishes, 9 mana at most
+    const u = a.u + b.u, r = a.r + b.r, T = total(a) + total(b); if (T > 9) return;
+    dg("window", `Rootha wishes for ${a.say} and ${b.say}.`, "Next,", `Sparkle! You cast ${a.say} and ${b.say}!`, "Fill every circle, then tap a card!", `${T}! Exactly right! Now tap the card to cast it!`, "All full! Now tap the card to cast it.");
+    for (let U = 0; U <= T; U++) for (let R = 0; R <= T - U; R++){
+      if (Math.max(U, u) + Math.max(R, r) > T) continue;
+      const nu = Math.max(0, u - U), nr = Math.max(0, r - R), w = colorWords(nu, nr, T - U - R - nu - nr, " and "); if (!w) continue;
+      dg("window", `Together they need ${w}.`, `That's too much. Try again! It still needs ${w}.`); if (U + R) dg("window", `${U + R}! It needs ${w} more.`);
+    }
+  });
+  CARDS.map(c => [c, total(c)]).filter(([, t]) => t >= 2 && t <= 8).forEach(([c, t]) => range(t + 1, 9).forEach(n => dg("count", `You have ${n} mana. ${c.say} costs ${t}. How many are left? Tap ${t} circles to spend them, then count the rest.`,
+    `Spend ${num(t)}!`, `Yes! ${num(n)} take away ${num(t)} leaves ${num(n - t)}!`)));
+  range(1, 9).forEach(n => dg("count", `Spend ${num(n)}!`, `${num(n)}!`)); dg("count", "Hmm, try again! Spend them, then count what is left.");
+  [8, 9].forEach(n => dg("party", `You have ${n} mana. Invite exactly three friends, and use it all!`, `Hooray! You used all ${n} mana. It's a dragon party!`));
+  range(1, 8).forEach(n => dg("party", `Three friends, but ${n} mana left. Tap a friend and try another.`));
+  dg("party", "Only three friends fit! Tap a friend to send them home.", "All the mana is used, but the party needs three friends. Tap a friend to send them home.");
+  pairs(fighters, (a, d) => { if (a.p > 0 && d.t - a.p >= 2) dg("battle", `${a.say} has ${a.p} power, but ${d.say} has ${d.t} toughness. One friend is not enough! Tap the helper who makes enough.`);
+    if (a.p > 0 && d.p > 0) dg("battle", `Yes! ${a.p} plus ${d.p} is ${a.p + d.p}. That's enough.`); if (d.t > 2) dg("battle", `${d.say} is defeated!`); });
+  dg("battle", "Try again! Count both friends' red dots, then compare them with the purple dots.");
+  dg("says", "Three moves in a row! Do them in order, but only if Rootha says. Tap start.", "Here we go!", "Gotcha! Rootha didn't say it! Did you move?", "Rootha says, great job!");
+  MOVES.forEach(m => ["first X, then X, then X!", "First X, then X, then X!"].forEach((s, i) => dg("says", ...bits((i ? "" : "Rootha says, ") + s.replaceAll("X", m[1])))));
+  Object.keys(WORDS4).forEach(w => { const sp = [...w].map(letterSay); dg("words", "The dragon is hiding the picture. Listen.", `Spell ${w}. Tap the letters.`, `${sp.join(", ")}. ${w}! You spelled ${w}!`, ...sp); });
+  dg("words", "Try again! Look, a little hint.", "Try again!");
+  [[2, 5], [5, 2], [3, 4], [4, 3]].forEach(([a, b]) => dg("memory", `${a} and ${b} make seven! A match!`));
+  dg("memory", "Find two friends whose magic makes seven. Count their circles!", "Not a match. Try again!", "Not those two. Try again!");
+  dg("echo", "Watch the colors, then tap them backwards, but skip the gold ones! Tap start!", "Backwards, and skip the gold!", "Now backwards!", "Oops! Try again. Watch, then go backwards.");
+  ["blue", "red", "purple"].forEach(c => dg("pop", `Catch the faeries, but not ${c}!`, `Switch! Now catch the faeries, but not ${c}!`, `Try again! Not ${c}.`));
+  dg("pop", "Purple faeries are here too. I will say one color to leave alone. Catch the other two. Tap start!");
+  dg("fog", "This tiny piece is upside down. Turn it around in your head, and tap the picture it comes from!", "Not that one! Look closer.", ...says.map(s => `It's ${s}! You found it!`));
+  dg("catch", "Every chest holds ten, and some treasure is inside already. Catch coins to make ten. Tap start!", "Ten! Chest full!", "You filled three chests with exactly the right treasure! Hooray!");
+  range(2, 7).forEach(n => dg("catch", `Make ten! The chest already has ${n}.`, `Ten! Chest full! The next one already has ${n}.`, `That's more than ten. The chest goes back to ${n}. Try again!`));
+  CARDS.forEach(c => dg("bubbles", `Cast ${c.say}.`, `Pop pop pop! You cast ${c.say}!`)); dg("bubbles", "Remember the colors, then they hide.", "Try again! Tap the circles to peek.");
+  ["blue", "red", "any color"].forEach(w => dg("bubbles", `First ${w}.`, ...bits(`First ${w}, then ${w}, then ${w}.`)));
+  dg("prizes", "Wow! The Dragon level is open! Tap the button at the top when you want to try it.");
+  DRAGON_LADDER.forEach(r => { dg("prizes", `${r.name}! ${r.where}`, `${r.name}! It's yours!`); range(1, r.at).forEach(n => dg("prizes", `${r.name}. Win ${n} more at the Dragon level!`)); });
+  Object.values(dragon).forEach(set => add(...set));
   return [...L];
 })()

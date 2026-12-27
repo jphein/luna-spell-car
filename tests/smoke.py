@@ -3244,6 +3244,61 @@ async def cori_is_rootha_s_voice(pg, mode):
         await home(pg)
 
 @test
+async def dragon_voice_lines_are_recorded(pg, mode):
+    """Plays all 12 Dragon level games with the card friends, many rounds each, right and wrong: every line has a recording."""
+    if mode != "android": return
+    sys.path.insert(0, os.path.join(ROOT, "tools")); import voice_lines
+    ctx = await pg.context.browser.new_context(viewport={"width": 400, "height": 860})
+    try:
+        await ctx.add_init_script(FAKE_ANDROID + "window.__quietCelebrations = true; window.__noDailyHello = true;")
+        p = await ctx.new_page(); await p.goto(AND); await p.wait_for_timeout(500)
+        said = await p.evaluate("""async rounds => {
+          const out = {}, took = {}, nap = ms => new Promise(r => setTimeout(r, ms)), times = (n, f) => { for (let i = 0; i < n; i++) f(i); }, tap = q => document.querySelector(q).click();
+          const star = addStar; addStar = n => { stars = xp = 0; star(n); };  // hundreds of wins in a row: no child has 2000 stars
+          let g = ""; const hear = t => { if (t) out[g].add(String(t)); };
+          say = hear; showCelebrate = o => hear(o.spoken); queueCelebrate = o => hear(o.spoken); pets.length = 0;
+          const all = Object.keys(DRAGON), big = Object.keys(ROCKET);
+          const open = (id, on) => { stats.rocket = Object.fromEntries(big.map(k => [k, 3])); stats.gxp = Object.fromEntries(all.map(k => [k, 10]));
+            stats.big = Object.fromEntries(big.map(k => [k, true])); stats.dragon = on ? Object.fromEntries(all.map(k => [k, true])) : {}; go(id, true); };
+          const play = {
+            window(){ times(40 * rounds, () => { wish = null; openWindow(); times(12, () => { if (Math.random() < .3 || wishFull()) castWish(); else addWishMana(rnd(["U", "R", "P"])); }); }); },
+            count(){ times(25 * rounds, () => { newCount(); sayCountRocket(); document.querySelectorAll("#cCost .mslot").forEach(b => b.click());
+              const n = cHave - total(cCur), a = [...document.querySelectorAll("#cAns .ans")]; a.find(b => +b.textContent !== n).click(); a.find(b => +b.textContent === n).click(); }); },
+            party(){ times(30 * rounds, () => { newParty(); times(8, () => rnd([...document.querySelectorAll("#ptHand button")]).click()); }); },
+            battle(){ times(40 * rounds, () => { newBattle(); document.querySelectorAll("#bHelp button").forEach(b => b.click()); }); },
+            says(){ saysIntro(); times(60 * rounds, () => { saysOn = true; saysRound(); stopSays(); }); },
+            words(){ times(12 * rounds, () => { newWord(); $("wPic").onclick(); times(2, () => wordTap([...document.querySelectorAll("#wTiles .wtile")].find(b => b.dataset.c !== wd.word[0])));
+              while (wd.pos < wd.word.length) wordTap([...document.querySelectorAll("#wTiles .wtile")].find(b => !b.disabled && b.dataset.c === wd.word[wd.pos])); }); },
+            async memory(){ const cost = i => total(mem[i].c); let i = 0;
+              for (const bad of [1, 2]){ const j = mem.findIndex((m, k) => k && cost(k) + cost(0) !== 7); flipMem(0); flipMem(j); await nap(1150); }
+              while ((i = mem.findIndex(m => !m.done)) >= 0){ flipMem(i); flipMem(mem.findIndex((m, k) => k !== i && !m.done && cost(k) + cost(i) === 7)); await nap(480); } await nap(550); },
+            echo(){ for (const seq of ["UG", "GRU", "PGUR", "UGRPG"]) { tap("#echoGo"); echo.seq = [...seq]; echo.busy = false; echoWant().forEach(k => tap(`[data-pad="${k}"]`)); echoStop(); echoPlay(); }
+              tap("#echoGo"); times(2, () => { echo.seq = ["U", "G"]; echo.pos = 0; echo.busy = false; tap('[data-pad="G"]'); }); echoStop(); echoOpen(); },
+            pop(){ times(8 * rounds, () => { tap("#popGo"); $("popCall").onclick(); times(6, () => { popShow(); Object.keys(pop.up).forEach(k => popHit(+k)); }); popEnd(); }); },
+            async popSwitch(){ g = "pop"; for (let i = 0; i < 6; i++){ tap("#popGo"); pop.end = Date.now() + pop.dur / 2 - 1; await nap(130); popStop(); } },
+            fog(){ times(15 * rounds, () => { newFog(); fog.t0 = 0; const b = [...document.querySelectorAll("#fogOpts button")]; b.forEach(x => x.click()); }); },
+            catch(){ times(12 * rounds, () => { openCatch(); tap("#catchGo"); while (tc.chests < 3) chestGot(1 + Math.floor(Math.random() * 5)); catchEnd(); }); },
+            bubbles(){ times(25 * rounds, () => { newBubbles(); bb.on = true; $("bbSlots").onclick(); const pop1 = k => { const b = document.createElement("button"); $("bubField").appendChild(b); popBubble(b, k); };
+              times(30, () => { bb.nagAt = 0; pop1(rnd(["U", "R"])); }); }); },
+          };
+          for (const id of Object.keys(play)){
+            if (id !== "popSwitch"){ g = id; out[g] = new Set(); open(id, false); if (id !== "words" && id !== "party") ROCKET[id].restart(); open(id, true); DRAGON[id].restart(); if (!dragonOn(id)) throw new Error(id + " is not at Dragon level"); }
+            const t0 = performance.now(); await play[id](); took[id] = Math.round(performance.now() - t0);
+          }
+          g = "prizes"; out[g] = new Set(); times(50, () => { dragonWin("count"); }); DRAGON_LADDER.forEach(r => [r.at - 1, r.at].forEach(n => { renderLadder($("dGrid"), DRAGON_LADDER, n, "", "at the Dragon level"); document.querySelectorAll("#dGrid .tcard").forEach(b => b.click()); }));
+          open("count", false); stats.rocket.count = 2; addStar(); console.debug("TOOK " + JSON.stringify(took));
+          return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v]])); }""", int(os.environ.get("DRAGON_ROUNDS", 1)))  # DRAGON_ROUNDS=10: a long look
+        clips = await p.evaluate("(window.__VOICE_PACK__ || {}).clips || {}")
+        assert len(said) == 13 and all(len(v) >= 5 for v in said.values()), {k: len(v) for k, v in said.items()}
+        if os.environ.get("DRAGON_LINES"): json.dump(said, open(os.environ["DRAGON_LINES"], "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+        def gaps(t): return [x for s in voice_lines.sentences(t) for x in ([s] if s in clips else voice_lines.pieces(s)) if x not in clips]
+        missing = {g: sorted({x for t in v for x in gaps(t)}) for g, v in said.items()}
+        missing = {g: v for g, v in missing.items() if v}
+        assert not missing, "no recording for " + "; ".join(f"{g}: {len(v)}, e.g. {v[:4]}" for g, v in missing.items()) + ". See Voice pack in DEVELOPMENT.md"
+    finally:
+        await ctx.close()
+
+@test
 async def voice_pack_speaks_recorded_lines(pg, mode):
     """A line plays its recordings when all its sentences have one; anything else goes to the tablet's voice."""
     if mode != "android": return

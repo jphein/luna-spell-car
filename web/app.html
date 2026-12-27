@@ -1803,7 +1803,7 @@ function addWishMana(k){
 }
 function castWish(){
   const c = wishCard();
-  if (!wishFull()){ boop(); say(`${c.say} needs ${wishWords()}.`); return; }
+  if (!wishFull()){ boop(); say(`${wish.more ? "Together they need" : c.say + " needs"} ${wishWords()}.`); return; }
   const made = wishCards();
   made.forEach(recordCast); addStar(); chal("casts", made.length); newWish(); renderPool(); renderShelf();
   showCelebrate({ img: made[0].img, clip: clipKeyFor(made[0]), title: `You cast ${c.name}!`, sub: "Rootha's wish came true!",

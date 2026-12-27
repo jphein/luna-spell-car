@@ -7,6 +7,7 @@
 - 🐉 Treasure Catch dragon: make ten.
 - 🐉 Mana Bubbles dragon: pop the colors from memory.
 - 🐉 Faerie Pop dragon: pop every faerie except the color Rootha calls.
+- 🗣️ All 12 Dragon games are recorded in Rootha's voice, prompts and praise, like the rest of the app.
 - 🎵 Spell Echo: a tap before the first colors play is no longer a mistake.
 - Mana circles stay in one row on a small phone.
 - Magic Fog and Memory Match grids no longer leave one lonely tile on a row.
