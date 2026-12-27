@@ -542,6 +542,55 @@ async def mana_bubbles_rocket(pg, mode):
             stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
         await home(pg)
 
+
+@test
+async def mana_bubbles_dragon(pg, mode):
+    # 🐉 See the color recipe, then it hides: pop from memory, tap the circles to peek.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp, week, cast])")
+    last = lambda: pg.evaluate("__said.at(-1)")
+    try:
+        await pg.evaluate("""window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); };
+            window.__qc = queueCelebrate; queueCelebrate = () => {}; delete stats.big; delete stats.dragon; delete stats.dwins;
+            stats.rocket = { ...stats.rocket, bubbles: 3 }; true""")
+        await pg.click("[data-go=bubbles]")
+        await dismiss(pg); await pg.click("#rocketBtn")
+        assert "tap the dragon" in await last(), f"no dragon invite: {await last()}"
+        await dismiss(pg); await pg.click("#rocketBtn")
+        line = await last()
+        assert await pg.evaluate("dragonOn('bubbles') && rocketOn('bubbles')") and line.startswith("Dragon") and "tap the" not in line.split("!")[0], f"dragon intro: {line!r}"
+        await pg.evaluate("bbPeekMs = 700; newBubbles()")
+        for _ in range(20):
+            if await pg.evaluate("bb.slots.length >= 3 && bb.slots[0].k !== 'N'"): break
+            await pg.evaluate("newBubbles()")
+        colored = "[...$('bbSlots').children].filter(x => x.classList.contains('U') || x.classList.contains('R')).length"
+        order = await pg.evaluate("bb.slots.map(s => ({ U: 'blue', R: 'red', N: 'any color' })[s.k]).join(', then ')")
+        assert await pg.evaluate(colored) > 0 and f"First {order}." in await last(), f"the recipe isn't shown and said: {await last()}"
+        await pg.wait_for_function(f"{colored} === 0", timeout=5000)
+        assert await pg.evaluate("[...$('bbSlots').children].every(x => x.textContent === '?')"), "the recipe didn't hide"
+        box = await pg.locator("#bbSlots").bounding_box(); assert box["height"] >= 52, f"too small to tap to peek: {box}"
+        await pg.click("#bbSlots"); assert await pg.evaluate(colored) > 0, "no peek"
+        await pg.wait_for_function(f"{colored} === 0", timeout=5000)
+        tap = "k => { const b = document.createElement('button'); $('bubField').appendChild(b); popBubble(b, k); }"
+        first = await pg.evaluate("bb.slots[0].k")
+        await pg.evaluate("bb.nagAt = 0"); await pg.evaluate(tap, "R" if first == "U" else "U")
+        nag = (await last()).lower()
+        assert "try again" in nag and "blue" not in nag and "red" not in nag, f"the nag gives the color away: {nag}"
+        await pg.evaluate("__said.length = 0"); await pg.evaluate(tap, first)
+        assert await pg.evaluate("bb.slots[0].full") and not await pg.evaluate("__said.some(t => t.startsWith('Now '))"), "the next color was told"
+        while await pg.evaluate("bb.on"):
+            await pg.evaluate(tap, await pg.evaluate("(k => k === 'N' ? 'U' : k)(bb.slots.find(s => !s.full).k)"))
+        assert await pg.evaluate("stats.dwins.bubbles") == 1, "no dragon win"
+        await dismiss(pg); await pg.click("#rocketBtn")
+        assert await pg.evaluate("[...$('bbSlots').children].every(x => x.textContent !== '?')"), "dragon off didn't restore the old game"
+    finally:
+        await pg.evaluate("""k => { const [st, ow, s, x, wk, extra] = JSON.parse(k); say = window.__say || say; queueCelebrate = window.__qc || queueCelebrate; bbPeekMs = 0;
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
+            Object.assign(week, wk); store('luna_week', week); Object.keys(cast).forEach(n => delete cast[n]); Object.assign(cast, extra); store('luna_cast', cast);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
+        await home(pg)
+
 @test
 async def mana_circles_one_row(pg, mode):
     # The circles she counts stay in one row on a small phone, even for the biggest spell (7) and the biggest party (9).
