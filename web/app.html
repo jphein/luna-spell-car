@@ -132,6 +132,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 /* 🚀 count: one circle per mana of the cost; hers are filled, the missing ones are empty and tappable */
 .mslot{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:700;border:3px dashed var(--violet);background:var(--surface);color:var(--violet)}
 .mslot.full{border-style:solid;border-color:var(--gold);background:var(--gold)}
+.mslot.spent{opacity:.35}
 .tapnote{font-size:15px;color:var(--muted);min-height:1.3em}
 .runtotal{font-size:28px;font-weight:700;color:var(--violet);min-height:1.2em}
 .answers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
@@ -1960,14 +1961,15 @@ $("savePet").onclick = () => {
 /* ---------- COUNT THE MANA ---------- */
 let cCur = null, cLast = null, cRun = 0;
 const numWords = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
-let cMissed = false, cHave = 0;  // cHave: 🚀 mana she already has (0 when the rocket is off)
+let cMissed = false, cHave = 0;  // cHave: mana she has (🚀 less than the cost, 🐉 more; 0 when both are off)
 function newCount(opened){
-  cMissed = false; const rk = rocketOn("count");
-  const pool_ = allCards().filter(c => !rk || total(c) >= 2); do { cCur = rnd(pool_); } while (cCur === cLast && pool_.length > 1); cLast = cCur; cRun = 0;
-  cHave = rk ? 1 + Math.floor(Math.random() * (total(cCur) - 1)) : 0;
+  cMissed = false; const rk = rocketOn("count"), dg = dragonOn("count");
+  const pool_ = allCards().filter(c => !rk || (total(c) >= 2 && total(c) <= 8)); do { cCur = rnd(pool_); } while (cCur === cLast && pool_.length > 1); cLast = cCur; cRun = 0;
+  cHave = dg ? total(cCur) + 1 + Math.floor(Math.random() * (9 - total(cCur))) : rk ? 1 + Math.floor(Math.random() * (total(cCur) - 1)) : 0;
   $("cArt").src = cCur.img; $("cName").textContent = cCur.name;
   const row = $("cCost"); row.innerHTML = "";
-  if (rk) countSlots(row);
+  if (dg) spendSlots(row);
+  else if (rk) countSlots(row);
   else costParts(cCur).forEach(([k, n]) => {
     const b = document.createElement("button"); b.innerHTML = sym(k, n, true); b.setAttribute("aria-label", k === "N" ? `${n} any color` : k === "U" ? "blue" : "red");
     b.onclick = () => {
@@ -1978,10 +1980,10 @@ function newCount(opened){
     row.appendChild(b);
   });
   $("cRun").textContent = ""; $("cExplain").textContent = ""; $("cNext").classList.add("hidden");
-  const t = total(cCur), ans = t - cHave; const opts = new Set([ans]);  // cHave is 0 with the rocket off
+  const t = total(cCur), ans = dg ? cHave - t : t - cHave; const opts = new Set([ans]);  // cHave is 0 with the rocket off
   while (opts.size < 3){ const o = ans + rnd([-2, -1, 1, 2]); if (o >= 1 && o <= 8) opts.add(o); }
-  $("cTapNote").textContent = rk ? "Tap the empty circles to count!" : "Tap each circle to count!";
-  $("cQ").textContent = rk ? `You have ${cHave}. It costs ${t}. How many more?` : "How many mana in all?";
+  $("cTapNote").textContent = dg ? `Tap ${t} circles to spend them, then count the rest!` : rk ? "Tap the empty circles to count!" : "Tap each circle to count!";
+  $("cQ").textContent = dg ? `You have ${cHave}. It costs ${t}. How many are left?` : rk ? `You have ${cHave}. It costs ${t}. How many more?` : "How many mana in all?";
   const box = $("cAns"); box.innerHTML = "";
   [...opts].sort((a, b) => a - b).forEach(n => {
     const b = document.createElement("button"); b.className = "ans"; b.textContent = n;
@@ -1992,17 +1994,32 @@ function newCount(opened){
         if (!cMissed) bumpStat("countStreak"); cMissed = true; chal("count");
         b.classList.add("right"); addStar(); burst(); chime();
         const parts = []; if (cCur.g) parts.push(`${cCur.g} of any color`); if (cCur.u) parts.push(`${cCur.u} blue`); if (cCur.r) parts.push(`${cCur.r} red`);
-        $("cExplain").textContent = (rk ? `${cHave} + ${ans}` : parts.join(" + ")) + ` = ${t}`; $("cNext").classList.remove("hidden");
-        say(rk ? `Yes! ${numWords[cHave] || cHave} and ${numWords[ans] || ans} more makes ${numWords[t] || t}!` : `Yes! ${parts.join(", plus ")}. That makes ${t}!`);
-      } else { cMissed = true; setStat("countStreak", 0); b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); boop(); say(rk ? "Hmm, try again! Tap the empty circles to count them." : "Hmm, tap the circles to count them."); }
+        $("cExplain").textContent = (dg ? `${cHave} - ${t} = ${ans}` : (rk ? `${cHave} + ${ans}` : parts.join(" + ")) + ` = ${t}`); $("cNext").classList.remove("hidden");
+        say(dg ? `Yes! ${numWords[cHave]} take away ${numWords[t]} leaves ${numWords[ans]}!` : rk ? `Yes! ${numWords[cHave] || cHave} and ${numWords[ans] || ans} more makes ${numWords[t] || t}!` : `Yes! ${parts.join(", plus ")}. That makes ${t}!`);
+      } else { cMissed = true; setStat("countStreak", 0); b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); boop(); say(dg ? "Hmm, try again! Spend them, then count what is left." : rk ? "Hmm, try again! Tap the empty circles to count them." : "Hmm, tap the circles to count them."); }
     };
     box.appendChild(b);
   });
-  if (rk) sayCountRocket();
+  if (rk) sayCountRocket(opened ? dragonInvite("count") : "");
   else say(`${cCur.say}. How many mana in all? Tap the circles to count!` + (opened ? rocketInvite("count") : ""));
 }
-function sayCountRocket(){
-  say(`Rocket! ${cCur.say}. It costs ${total(cCur)}. You have ${cHave}. How many more do you need? Tap the empty circles to count.`);
+function sayCountRocket(extra = ""){
+  const t = total(cCur);
+  say(dragonOn("count") ? `Dragon level! You have ${cHave} mana. ${cCur.say} costs ${t}. How many are left? Tap ${t} circles to spend them, then count the rest.`
+      : `Rocket! ${cCur.say}. It costs ${t}. You have ${cHave}. How many more do you need? Tap the empty circles to count.` + extra);
+}
+/* 🐉 all her mana is full: the first taps spend the cost, the next ones count what is left */
+function spendSlots(row){
+  let spent = 0;
+  for (let i = 0; i < cHave; i++){
+    const b = document.createElement("button"); b.className = "mslot full"; b.textContent = "✨"; b.setAttribute("aria-label", "mana");
+    b.onclick = () => {
+      if (b.classList.contains("spent") || b.classList.contains("counted")) return;
+      if (spent < total(cCur)){ spent++; b.classList.add("spent"); b.textContent = "✖"; tick(spent); say(`Spend ${numWords[spent]}!`); return; }
+      b.classList.add("counted"); cRun++; b.textContent = cRun; $("cRun").textContent = gameLevel("count") >= 3 ? "?" : cRun; tick(cRun); say(`${numWords[cRun]}!`);
+    };
+    row.appendChild(b);
+  }
 }
 function countSlots(row){
   for (let i = 0; i < total(cCur); i++){
@@ -2018,7 +2035,7 @@ function countSlots(row){
 }
 $("cNext").onclick = () => newCount();
 $("cQ").onclick = () => cHave ? sayCountRocket() : say(`How many mana does ${cCur.say} cost?`);
-ROCKET.count = { restart(){ newCount(); } };
+ROCKET.count = DRAGON.count = { restart(){ newCount(); } };
 
 /* ---------- DRAGON PARTY: invite friends until the mana is all used ---------- */
 const party = { need: 5, hand: [], in: [], done: false };

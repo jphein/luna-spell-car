@@ -216,6 +216,38 @@ async def count_the_mana_rocket(pg, mode):
         await home(pg)
 
 @test
+async def count_the_mana_dragon(pg, mode):
+    # 🐉: taking away. "You have 7. It costs 4. How many are left?" Tap circles to spend them, then count the rest.
+    keep = await pg.evaluate("({ xp, stars, stats: JSON.stringify(stats), owned: JSON.stringify(owned), week: JSON.stringify(week) })")
+    try:
+        await pg.evaluate("delete stats.big; delete stats.dragon; stats.rocket = { count: 3 }; window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); }; true")
+        await pg.click("[data-go=count]"); await pg.click("#rocketBtn")
+        await pg.evaluate("newCount(true)")
+        assert "tap the dragon" in await pg.evaluate("__said.at(-1)"), "no dragon invite"
+        await pg.click("#rocketBtn")
+        for _ in range(30):
+            assert await pg.evaluate("(newCount(), cHave > total(cCur) && cHave <= 9 && total(cCur) >= 2)"), "odd numbers"
+        t, have = await pg.evaluate("[total(cCur), cHave]")
+        line = await pg.evaluate("__said.at(-1)")
+        assert line.startswith("Dragon level!") and "left" in line, line
+        assert await pg.locator("#cCost .mslot").count() == have, "A: one circle per mana she has"
+        for i in range(have): await pg.locator("#cCost .mslot").nth(i).click()
+        assert await pg.locator("#cCost .mslot.spent").count() == t, "spent the wrong number"
+        assert await pg.inner_text("#cRun") in (str(have - t), "?"), "B: leftover count"
+        wrong = await pg.evaluate("[...document.querySelectorAll('#cAns .ans')].map(b => +b.textContent).find(n => n !== cHave - total(cCur))")
+        s0 = await pg.evaluate("stars")
+        await pg.click(f"#cAns .ans >> text='{wrong}'")
+        assert await pg.evaluate("stars") == s0 and "try again" in (await pg.evaluate("__said.at(-1)")).lower(), "F: wrong answer"
+        await pg.click(f"#cAns .ans >> text='{have - t}'")
+        assert await pg.inner_text("#cExplain") == f"{have} - {t} = {have - t}", "C: explain"
+        assert await pg.evaluate("stats.dwins.count") == 1, "D: dragon win"
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "E: sideways"
+    finally:
+        await pg.evaluate("""k => { say = window.__say || say; xp = k.xp; stars = k.stars; stats = JSON.parse(k.stats); owned = JSON.parse(k.owned); week = JSON.parse(k.week);
+          [['luna_xp', xp], ['luna_stars', stars], ['luna_stats', stats], ['luna_owned', owned], ['luna_week', week]].forEach(([n, v]) => store(n, v)); renderStars(); }""", keep)
+        await home(pg)
+
+@test
 async def who_wins(pg, mode):
     await pg.click("[data-go=battle]")
     truth = await pg.evaluate("bAtk.p >= bDef.t")
@@ -2528,6 +2560,9 @@ async def rocket_core_and_reward_ladder(pg, mode):
         await pg.evaluate("for (let i = 0; i < 45; i++) rocketWin('count')")
         assert await pg.evaluate("['theme:galaxy','acc:rocket','brush:comet'].every(k => owned[k])"), "upper rewards missing"
         await pg.evaluate("go('count', true)"); await pg.click("#rocketBtn")
+        if await pg.evaluate("dragonOpen('count')"):  # 50 rocket wins earned Count's 🐉 level: the button goes 🚀 → 🐉 → off
+            assert await pg.evaluate("dragonOn('count')"), "an earned dragon level was skipped"
+            await pg.click("#rocketBtn")
         assert await pg.evaluate("!rocketOn('count')"), "second tap didn't switch it off"
         n = await pg.evaluate("rocketWins()"); await pg.evaluate("addStar(1)")
         assert await pg.evaluate("rocketWins()") == n, "a star without the rocket counted as a rocket win"
