@@ -109,6 +109,8 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 /* 🚀 Rootha's wish: one card and a circle for each mana it needs */
 .wish{display:flex;gap:14px;align-items:center;justify-content:center;margin-bottom:12px}
 .wish .mini{flex:none;width:118px;opacity:1;filter:none}
+.wish.two{flex-wrap:wrap}
+.wish.two .side{flex-basis:100%;grid-template-columns:minmax(0,1fr)}
 .wish .side{display:grid;gap:8px;justify-items:center;font-weight:700;font-size:18px;text-align:center}
 #wishBox .slots{justify-self:stretch}
 .wish.long{flex-wrap:wrap}.wish.long .side{flex-basis:100%}
@@ -1744,18 +1746,25 @@ function renderPool(){ const p = rocketOn("window") && wish ? wish : pool; $("bl
 function recordCast(c){ cast[c.name] = (cast[c.name] || 0) + 1; store("luna_cast", cast); }
 /* 🚀 Rootha wishes for one card: fill a circle for each mana it needs, then cast it. The wish has its own
    mana, so what she saved from the window is left alone; a tap that can't fit is refused, never taken. */
-let wish = null;  // { name, U, R }
-const wishCard = () => wish && allCards().find(c => c.name === wish.name);
+let wish = null;  // { name, more, U, R }; more: the 🐉 second card
+const wishCards = () => [wish.name, wish.more].map(n => allCards().find(c => c.name === n)).filter(Boolean);
+function wishCard(){  // two 🐉 wishes add up to one set of circles
+  if (!wish) return;
+  const [a, b] = wishCards(); if (!b) return a;
+  return { name: `${a.name} and ${b.name}`, say: `${a.say} and ${b.say}`, u: a.u + b.u, r: a.r + b.r, g: a.g + b.g };
+}
 const wishFull = () => wish.U + wish.R === total(wishCard());
 function newWish(){
   const list = allCards().filter(c => total(c) >= 1 && total(c) <= 7 && (!wish || c.name !== wish.name));
-  wish = { name: rnd(list).name, U: 0, R: 0 };
+  const a = rnd(list);
+  const b = dragonOn("window") && rnd(allCards().filter(c => c.name !== a.name && total(c) >= 1 && total(a) + total(c) <= 9));
+  wish = { name: a.name, more: b ? b.name : undefined, U: 0, R: 0 };
 }
 function wishWords(){
   const c = wishCard(), u = Math.max(0, c.u - wish.U), r = Math.max(0, c.r - wish.R), any = total(c) - wish.U - wish.R - u - r;
   return [u && `${u} blue`, r && `${r} red`, any && `${any} of any color`].filter(Boolean).join(" and ");
 }
-const wishLine = () => `Rootha wishes for ${wishCard().say}. It needs ${wishWords()}.`;
+const wishLine = () => `Rootha wishes for ${wishCard().say}. ${wish.more ? "Together they need" : "It needs"} ${wishWords()}.`;
 function renderWish(){
   const box = $("wishBox"); box.innerHTML = "";
   const big = rocketOn("window");
@@ -1767,10 +1776,11 @@ function renderWish(){
   const spare = [...Array(Math.max(0, wish.U - c.u)).fill("U"), ...Array(Math.max(0, wish.R - c.r)).fill("R")];
   const slots = [...Array.from({ length: c.u }, (_, i) => ["U", i < wish.U && "U"]), ...Array.from({ length: c.r }, (_, i) => ["R", i < wish.R && "R"]),
                  ...Array.from({ length: c.g }, (_, i) => ["N", spare[i]])];
-  box.innerHTML = `<div class="wish${total(c) > 3 ? " long" : ""}"><button class="mini${full ? " ready" : ""}"><img src="${c.img}" alt="">${c.pet ? '<span class="pettag">💖</span>' : ""}<div class="cost">${costHTML(c)}</div></button>
-    <div class="side">🌟 Rootha's wish<div class="slots">${slots.map(([k, got]) => `<span class="slot ${k}${got ? " full" : ""}">${got ? sym(got, 0) : ""}</span>`).join("")}</div></div></div>`;
-  const b = box.querySelector(".mini"); b.setAttribute("aria-label", `Cast ${c.name}, costs ${total(c)}`); b.onclick = castWish;
-  $("winHint").textContent = full ? "Tap the card to cast it!" : `${wish.U + wish.R} of ${total(c)} mana`;
+  const minis = wishCards().map(w => `<button class="mini${full ? " ready" : ""}"><img src="${w.img}" alt="">${w.pet ? '<span class="pettag">💖</span>' : ""}<div class="cost">${costHTML(w)}</div></button>`).join("");
+  box.innerHTML = `<div class="wish${wish.more ? " two" : ""}${total(c) > 3 ? " long" : ""}">${minis}
+    <div class="side">🌟 Rootha's wish<div class="slots"${wish.more ? ' style="max-width:none"' : ""}>${slots.map(([k, got]) => `<span class="slot ${k}${got ? " full" : ""}">${got ? sym(got, 0) : ""}</span>`).join("")}</div></div></div>`;
+  box.querySelectorAll(".mini").forEach((b, i) => { const w = wishCards()[i]; b.setAttribute("aria-label", `Cast ${w.name}, costs ${total(w)}`); b.onclick = castWish; });
+  $("winHint").textContent = full ? `Tap ${wish.more ? "a" : "the"} card to cast ${wish.more ? "them" : "it"}!` : `${wish.U + wish.R} of ${total(c)} mana`;
 }
 function addWishMana(k){
   const c = wishCard(), U = wish.U + (k !== "R"), R = wish.R + (k !== "U");
@@ -1784,16 +1794,18 @@ function addWishMana(k){
 function castWish(){
   const c = wishCard();
   if (!wishFull()){ boop(); say(`${c.say} needs ${wishWords()}.`); return; }
-  recordCast(c); addStar(); chal("casts"); newWish(); renderPool(); renderShelf();
-  showCelebrate({ img: c.img, clip: clipKeyFor(c), title: `You cast ${c.name}!`, sub: "Rootha's wish came true!",
+  const made = wishCards();
+  made.forEach(recordCast); addStar(); chal("casts", made.length); newWish(); renderPool(); renderShelf();
+  showCelebrate({ img: made[0].img, clip: clipKeyFor(made[0]), title: `You cast ${c.name}!`, sub: "Rootha's wish came true!",
                   spoken: `Sparkle! You cast ${c.say}! Next, ${wishLine()}` });
 }
 function openWindow(){
   renderShelf(); renderPool();
-  say(rocketOn("window") ? `Rocket! ${wishLine()} Tap the colors until every circle is full. Then tap the card!`
+  say(dragonOn("window") ? `Dragon level! ${wishLine()} Fill every circle, then tap a card!`
+      : rocketOn("window") ? `Rocket! ${wishLine()} Tap the colors until every circle is full. Then tap the card!` + dragonInvite("window")
       : "Window magic! Look outside. Tap blue when you see something blue, red for red, and purple for purple!" + rocketInvite("window"));
 }
-ROCKET.window = { restart(){ wish = null; openWindow(); } };
+ROCKET.window = DRAGON.window = { restart(){ wish = null; openWindow(); } };
 function renderShelf(){
   renderWish();
   const sh = $("shelf"); sh.innerHTML = "";

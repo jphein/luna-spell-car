@@ -110,6 +110,50 @@ async def window_magic_rocket(pg, mode):
         await home(pg)
 
 @test
+async def window_magic_dragon(pg, mode):
+    # 🐉: Rootha wishes for two cards. Fill the circles for both (9 mana at most), then cast them together.
+    keep = await pg.evaluate("({ xp, stars, pool: { ...pool }, stats: JSON.stringify(stats), owned: JSON.stringify(owned), week: JSON.stringify(week), cast: JSON.stringify(cast) })")
+    try:
+        await pg.evaluate("delete stats.big; delete stats.dragon; stats.rocket = { window: 3 }; pool.U = 3; pool.R = 1; window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); }; true")
+        await pg.click("[data-go=window]"); await pg.click("#rocketBtn")
+        assert "tap the dragon" in await pg.evaluate("__said.at(-1)"), "no dragon invite"
+        await pg.click("#rocketBtn")
+        line = await pg.evaluate("__said.at(-1)")
+        assert line.startswith("Dragon level!") and " and " in line, f"dragon prompt: {line!r}"
+        for _ in range(30):
+            assert await pg.evaluate("(wish = null, renderShelf(), wishCards().length === 2 && wish.name !== wish.more && total(wishCard()) <= 9)"), "not two wishes of 9 mana at most"
+        # the biggest two-card wish (9 circles) must fit a phone: every circle on screen, no sideways scroll
+        await pg.evaluate("wish = { name: 'Goldspan Dragon', more: 'Rootha', U: 0, R: 0 }; renderShelf()")
+        for w in (390, 360):
+            await pg.set_viewport_size({"width": w, "height": 844})
+            r = await pg.evaluate("""[...document.querySelectorAll('#wishBox .slot')].map(s => s.getBoundingClientRect())
+                .reduce((a, b) => [a[0] + 1, Math.min(a[1], b.left), Math.max(a[2], b.right)], [0, 1e9, -1e9])""")
+            assert r[0] >= 8 and r[1] >= 0 and r[2] <= w and await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f"wish circles off screen at {w}px: {r}"
+        await pg.set_viewport_size({"width": 400, "height": 860})
+        await pg.evaluate("wish = { name: 'Rootha', more: 'Faerie Mastermind', U: 0, R: 0 }; renderShelf()")
+        c = await pg.evaluate("(c => ({ u: c.u, r: c.r, total: total(c) }))(wishCard())")
+        assert await pg.locator("#wishBox .mini").count() == 2 and await pg.locator("#wishBox .slot").count() == c["total"]
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        for _ in range(c["total"] - c["r"]): await pg.click("#addBlue")
+        await pg.click("#addBlue")
+        assert await pg.evaluate("[wish.U, wish.R]") == [c["total"] - c["r"], 0]
+        for _ in range(c["r"]): await pg.click("#addRed")
+        d0 = await pg.evaluate("(stats.dwins || {}).window || 0")
+        await pg.locator("#wishBox .mini").nth(1).click(force=True)
+        assert await pg.is_visible("#celebrate"), "no celebration after casting both"
+        assert await pg.evaluate("stats.dwins.window") == d0 + 1
+        assert await pg.evaluate("cast['Rootha'] > 0 && cast['Faerie Mastermind'] > 0"), "both casts weren't recorded"
+        assert await pg.evaluate("wish.U + wish.R === 0 && wishCards().length === 2"), "no new pair"
+        assert await pg.evaluate("[pool.U, pool.R]") == [3, 1], "the wish used up her saved mana"
+        await dismiss(pg); await pg.click("#rocketBtn")
+        assert await pg.locator("#wishBox .mini").count() == 0 and await pg.is_visible("#shelf"), "off should be as before"
+    finally:
+        await pg.evaluate("""k => { say = window.__say || say; wish = null; xp = k.xp; stars = k.stars; pool.U = k.pool.U; pool.R = k.pool.R; stats = JSON.parse(k.stats); owned = JSON.parse(k.owned); week = JSON.parse(k.week);
+          Object.keys(cast).forEach(n => delete cast[n]); Object.assign(cast, JSON.parse(k.cast));
+          [['luna_xp', xp], ['luna_stars', stars], ['luna_stats', stats], ['luna_owned', owned], ['luna_week', week], ['luna_cast', cast]].forEach(([n, v]) => store(n, v)); renderPool(); renderStars(); }""", keep)
+        await home(pg)
+
+@test
 async def make_creature_with_drawing(pg, mode):
     n0 = await pg.evaluate("pets.length")
     await pg.click("[data-go=maker]"); await pg.click("#kindRow .pick >> nth=1"); await pg.click("[data-st=p][data-d='1']")
