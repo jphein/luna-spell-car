@@ -24,6 +24,7 @@
 | Server | `make server` | Runs the Spell Car server from `server/.env` (see server/README.md). Point the app at `http://<computer-ip>:8787`. |
 | Release | `make release PART=patch\|minor\|major` | Bumps `VERSION`, moves CHANGELOG's Unreleased notes under the new version, runs tests, builds the APK, commits, tags `vX.Y.Z`. |
 | Ship | `make install` | `adb install -r` onto the connected tablet. Her data is kept. |
+| Phone check | `make device-smoke PHONE=<ip>:5555` (add `ADB_SSH=<host>` if adb runs elsewhere) | Installs the built APK on a real phone, opens every game from the home screen, and fails on a crash, ANR, uncaught JavaScript error, or a tile that opens the wrong screen. Her data is kept, but each game counts one play and loses its NEW tag. Stops if someone is using the phone. Screenshots go to `docs/screenshots/device/`: look at them before committing, the repo is public. |
 
 `versionCode` is derived from `VERSION` (1.2.3 → 10203), so every release installs over the last one.
 
