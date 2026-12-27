@@ -680,6 +680,35 @@ async def spell_words(pg, mode):
         await home(pg)
 
 @test
+async def spell_words_dragon(pg, mode):
+    # 🐉: spell a four-letter word by ear, a dragon hides the picture; two misses bring the picture and a faint letter.
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp])")
+    try:
+        await pg.evaluate("delete stats.dragon; delete stats.gxp; window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); }; true")
+        await pg.evaluate("go('words', true)")
+        assert not await pg.is_visible("#rocketBtn"), "a button before it's earned"
+        await pg.evaluate("stats.gxp = { words: 10 }; go('words', true)")
+        assert await pg.inner_text("#rocketBtn") == "🐉" and "tap the dragon" in await pg.evaluate("__said.at(-1)")
+        await pg.click("#rocketBtn")
+        line = await pg.evaluate("__said.at(-1)")
+        assert line.startswith("Dragon level!") and await pg.evaluate("wd.word in WORDS4"), line
+        assert await pg.inner_text("#wPic") == "🐉" and await pg.locator("#wSlots .ghost").count() == 0, "the answer is showing"
+        for _ in range(2):
+            i = await pg.evaluate("[...document.querySelectorAll('#wTiles .wtile')].findIndex(b => b.dataset.c !== wd.word[0])")
+            await pg.locator("#wTiles .wtile").nth(i).click()
+        assert await pg.evaluate("document.getElementById('wPic').textContent === WORDS4[wd.word]") and await pg.locator("#wSlots .ghost").count() == 1, "no help after two misses"
+        for _ in range(4):
+            i = await pg.evaluate("[...document.querySelectorAll('#wTiles .wtile')].findIndex(b => !b.disabled && b.dataset.c === wd.word[wd.pos])")
+            await pg.locator("#wTiles .wtile").nth(i).click()
+        assert await pg.evaluate("stats.dwins && stats.dwins.words") == 1, "no dragon win"
+    finally:
+        await pg.evaluate("""k => { const [st, ow, s, x] = JSON.parse(k); say = window.__say || say; celebQueue.length = 0;
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); }""", keep)
+        await home(pg)
+
+@test
 async def spellbook_print_and_backup(pg, mode):
     await pg.click("[data-go=book]"); await pg.wait_for_timeout(200)
     await pg.click("#printBtn"); await pg.wait_for_timeout(2500)
