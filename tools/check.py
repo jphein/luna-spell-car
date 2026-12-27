@@ -15,6 +15,13 @@ need = {"name", "full", "say", "g", "u", "r", "p", "t", "artist", "img"}
 check(all(need <= set(c) for c in cards), f"cards.json: {len(cards)} cards have all fields")
 check(all(c["img"].startswith("data:image/jpeg;base64,") for c in cards), "cards.json: art is embedded")
 
+pack = json.load(open(os.path.join(ROOT, "web", "pack.json"), encoding="utf-8"))
+_places = set(re.findall(r'\{ id: "(\w+)"', src[src.index("const PLACES"):src.index("];", src.index("const PLACES"))]))
+_slots = {k for f in pack["fills"].values() for k in f} | {"A", "B", "u", "r", "sum"}
+_used = {k for s in pack["stories"] for k in re.findall(r"\{(\w+)!?\}", s["title"] + s["body"])}
+check(set(pack["fills"]) == _places and len({frozenset(f) for f in pack["fills"].values()}) == 1 and _used <= _slots,
+      f"pack.json: {len(pack['stories'])} stories work in all {len(_places)} places")
+
 script = src[src.index("<script>\nconst CARDS"):]
 names = re.findall(r"^(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)", script, re.M)
 dupes = [n for n, k in Counter(names).items() if k > 1]
@@ -60,7 +67,7 @@ check(not clash, "no CSS class is styled both on its own and as a nested class (
 native = [l.strip()[:60] for l in script.splitlines() if re.search(r"\b(confirm|alert|prompt)\(", l) and "grown-ups only" not in l]
 check(not native, "no browser dialogs in Luna's games (use ask())" + (f": {native}" if native else ""))
 check("background:var(--violet);color:#fff" not in css, "filled buttons use --btn (readable with white text in every theme), not --violet")
-check(src.count("__CARDS__") == 1 and "__VERSION__" in src, "build placeholders present")
+check(src.count("__CARDS__") == 1 and src.count("__PACK__") == 1 and "__VERSION__" in src, "build placeholders present")
 # Released CHANGELOG sections never change: `merge=union` once slid a lane's Unreleased line into 1.8.0 during a rebase.
 import subprocess
 def _git(*a): return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=True).stdout

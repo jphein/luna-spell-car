@@ -4,7 +4,7 @@ runtime) and the Android build (fake AndroidBridge), and fails on any assertion 
 Run: make test      Screenshots of failures land in build/test-shots/."""
 import asyncio, json, os, sys, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from stack import Stack, TOKEN, FakeAzure
+from stack import Stack, TOKEN, FakeAzure, CLIP
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = "file://" + os.path.join(ROOT, "dist", "web", "index.html")
@@ -1807,29 +1807,34 @@ async def game_levels_and_trophies(pg, mode):
 async def celebrations_wait_for_the_round(pg, mode):
     # A level-up earned mid-round must not cover Spell Echo's next pattern or talk over Rootha Says.
     shown = "!document.getElementById('celebrate').classList.contains('hidden')"
-    await pg.evaluate("window.__quietCelebrations = false; celebQueue.length = 0; stats.gxp = { echo: 9 }; echo.best = 99")
-    await pg.click("[data-go=echo]"); await pg.click("#echoGo")
-    for n in (1, 2, 3):
-        await pg.wait_for_function(f"echo.on && !echo.busy && echo.seq.length === {n}", timeout=12000)
-        for k in await pg.evaluate("echo.seq"): await pg.click(f'[data-pad="{k}"]')
-    assert await pg.evaluate("gameLevel('echo')") == 2, "round 3's star didn't reach Spell Echo level 2"
-    await pg.wait_for_timeout(1600)  # the queue used to open the overlay after 900 ms, over round 4's pattern
-    assert await pg.evaluate("echo.on") and not await pg.evaluate(shown), "a celebration covered Spell Echo mid-game"
-    await pg.wait_for_function("!echo.busy", timeout=12000)
-    for _ in range(2):
-        wrong = await pg.evaluate("['U','R','P','G'].find(k => k !== echo.seq[echo.pos])")
-        await pg.click(f'[data-pad="{wrong}"]'); await pg.wait_for_timeout(200)
-        if await pg.evaluate("echo.on"): await pg.wait_for_function("!echo.busy", timeout=12000)
-    await pg.wait_for_function(shown, timeout=4000)
-    assert "Spell Echo: level 2" in await pg.inner_text("#celTitle"), "the level-up never came after the game"
-    await pg.click("#celOk")
-    await pg.evaluate("stats.gxp = { says: 9 }; go('says', true)"); await pg.click("#saysPlay")
-    await pg.evaluate("addStar(1)")  # a star for a right move, mid-game
-    await pg.wait_for_timeout(1600)
-    assert await pg.evaluate("saysOn") and not await pg.evaluate(shown), "a celebration interrupted Rootha Says"
-    await pg.click("#saysPlay"); await pg.wait_for_function(shown, timeout=4000)
-    assert "Rootha Says: level 2" in await pg.inner_text("#celTitle"), "Rootha Says level-up lost"
-    await pg.evaluate("window.__quietCelebrations = true; stats.gxp = {}; echo.best = load('luna_echo_best', 0)"); await dismiss(pg); await home(pg)
+    keep = await pg.evaluate("[xp, stars]")  # a fixed star count, so no sticker or level of its own lands in the middle
+    try:
+        await pg.evaluate("xp = 42; stars = 42")
+        await pg.evaluate("window.__quietCelebrations = false; celebQueue.length = 0; stats.gxp = { echo: 9 }; echo.best = 99")
+        await pg.click("[data-go=echo]"); await pg.click("#echoGo")
+        for n in (1, 2, 3):
+            await pg.wait_for_function(f"echo.on && !echo.busy && echo.seq.length === {n}", timeout=12000)
+            for k in await pg.evaluate("echo.seq"): await pg.click(f'[data-pad="{k}"]')
+        assert await pg.evaluate("gameLevel('echo')") == 2, "round 3's star didn't reach Spell Echo level 2"
+        await pg.wait_for_timeout(1600)  # the queue used to open the overlay after 900 ms, over round 4's pattern
+        assert await pg.evaluate("echo.on") and not await pg.evaluate(shown), "a celebration covered Spell Echo mid-game"
+        await pg.wait_for_function("!echo.busy", timeout=12000)
+        for _ in range(2):
+            wrong = await pg.evaluate("['U','R','P','G'].find(k => k !== echo.seq[echo.pos])")
+            await pg.click(f'[data-pad="{wrong}"]'); await pg.wait_for_timeout(200)
+            if await pg.evaluate("echo.on"): await pg.wait_for_function("!echo.busy", timeout=12000)
+        await pg.wait_for_function(shown, timeout=4000)
+        assert "Spell Echo: level 2" in await pg.inner_text("#celTitle"), "the level-up never came after the game"
+        await pg.click("#celOk")
+        await pg.evaluate("stats.gxp = { says: 9 }; go('says', true)"); await pg.click("#saysPlay")
+        await pg.evaluate("addStar(1)")  # a star for a right move, mid-game
+        await pg.wait_for_timeout(1600)
+        assert await pg.evaluate("saysOn") and not await pg.evaluate(shown), "a celebration interrupted Rootha Says"
+        await pg.click("#saysPlay"); await pg.wait_for_function(shown, timeout=4000)
+        assert "Rootha Says: level 2" in await pg.inner_text("#celTitle"), "Rootha Says level-up lost"
+    finally:
+        await pg.evaluate("k => { [xp, stars] = k; store('luna_xp', xp); store('luna_stars', stars); renderStars(); }", keep)
+        await pg.evaluate("window.__quietCelebrations = true; stats.gxp = {}; echo.best = load('luna_echo_best', 0)"); await dismiss(pg); await home(pg)
 
 @test
 async def game_difficulty(pg, mode):
@@ -2280,6 +2285,151 @@ async def rocket_core_and_reward_ladder(pg, mode):
             Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
             stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
         await home(pg)
+
+NO_SERVER = "window.__caps = cloudCaps; cloudCaps = null; Object.keys(magicDown).forEach(k => delete magicDown[k]); refreshCloudUI();"
+BACK_ONLINE = "cloudCaps = window.__caps; Object.keys(magicDown).forEach(k => delete magicDown[k]); refreshCloudUI();"
+
+@test
+async def offline_movies(pg, mode):
+    # No server at all (the plane): "Make it move" makes a living picture on the tablet, for cards, creatures and paintings.
+    keep = await pg.evaluate("JSON.stringify([alive, drawings, cast])")
+    try:
+        await pg.evaluate(NO_SERVER + "Object.keys(alive).forEach(k => delete alive[k]); window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); }; ALIVE_MS = 1500; true")
+        await pg.evaluate("""drawings = [{ id: 'alv1', at: 1, img: (() => { const c = document.createElement('canvas'); c.width = 320; c.height = 240; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 320, 240); x.fillStyle = '#E03'; x.fillRect(90, 60, 120, 120); return c.toDataURL('image/jpeg', .8); })() }]""")
+        frame = "(() => { const c = document.querySelector('#vMedia canvas'); return c.toDataURL('image/jpeg', .5); })()"
+        for who in ["CARDS.find(c => c.name === 'Goldspan Dragon')", "petToCard(pets[0])", "paintingCard(drawings[0])"]:
+            fresh = await pg.evaluate(f"!clipKeys.has(clipKeyFor({who}))")
+            if not fresh: continue  # android already has a real clip of this card from the server tests
+            await pg.evaluate(f"openViewer({who})")
+            assert await pg.is_visible("#vMake"), f"no Make it move for {who}"
+            await pg.click("#vMake"); await pg.wait_for_selector("#vMedia canvas", timeout=4000)
+            a = await pg.evaluate(frame)  # a moving picture soon shows a different frame; a still one never does
+            await pg.wait_for_function(f"a => {frame} !== a", arg=a, timeout=4000)
+            assert await pg.evaluate(f"!!alive[clipKeyFor({who})]"), "not remembered"
+            assert await pg.is_visible("#vPlay") and not await pg.is_visible("#vMake"), "no way to watch again"
+            await pg.click("#vClose"); assert await pg.locator("#vMedia canvas").count() == 0, "still animating after Close"
+        assert not [t for t in await pg.evaluate("__said") if "didn't work" in t], "a failure message with no server"
+        await pg.evaluate("openPet(pets[0])"); assert await pg.is_visible("#pmMovie"), "no movie button on a creature"; await pg.click("#pmClose")
+        await pg.evaluate("go('studio', true)"); assert await pg.locator('[data-movie="alv1"]').count() == 1, "no movie button on a painting"
+        # they join Movie night, which plays each one to its end and finishes by itself
+        await pg.evaluate("go('book', true)"); assert await pg.is_visible("#theaterBtn"), "no Movie night"
+        await pg.evaluate("theater.list = [petToCard(pets[0])]; $('theater').classList.remove('hidden'); theaterAt(0)")
+        await pg.wait_for_selector("#thMedia canvas", timeout=4000)
+        await pg.wait_for_function("document.getElementById('thName').textContent.includes('The end')", timeout=8000)
+        await pg.click("#thStop")
+        # reduce motion: still a movie that ends, without the bouncing
+        await pg.emulate_media(reduced_motion="reduce")
+        await pg.evaluate("window.__done = false; openViewer(petToCard(pets[0])); $('vPlay').click(); setTimeout(() => document.querySelector('#vMedia canvas').addEventListener('ended', () => { __done = true; }), 200); true")
+        await pg.wait_for_function("window.__done", timeout=6000); await pg.click("#vClose")
+        if mode == "web":  # her living pictures are in the backup; unknown keys are not restored
+            await pg.evaluate("go('book', true)"); d = await fresh_backup(pg)
+            assert d["alive"], "not in the backup"
+            d["alive"]["<b>"] = 1; await pg.evaluate("Object.keys(alive).forEach(k => delete alive[k])")
+            await pg.set_input_files("#bkFile", files=[{"name": "b.json", "mimeType": "application/json", "buffer": json.dumps(d).encode()}])
+            await pg.wait_for_function("Object.keys(alive).length > 0", timeout=5000)
+            assert not await pg.evaluate("'<b>' in alive"), "restore kept a bad key"
+    finally:
+        await pg.emulate_media(reduced_motion="no-preference")
+        await pg.evaluate("""k => { const [al, dr, ca] = JSON.parse(k); say = window.__say || say; ALIVE_MS = 9000; closeTheater(); Object.keys(alive).forEach(i => delete alive[i]); Object.assign(alive, al); store('luna_alive', alive);
+            drawings = dr; store('luna_drawings', drawings); Object.keys(cast).forEach(i => delete cast[i]); Object.assign(cast, ca); store('luna_cast', cast); """ + BACK_ONLINE + "}", keep)
+        await home(pg)
+
+@test
+async def offline_pictures(pg, mode):
+    # No server: the magic picture follows her words and scene, a new one each tap; the paintbrush has four styles in turn.
+    keep = await pg.evaluate("JSON.stringify(drawings)")
+    try:
+        await pg.evaluate(NO_SERVER); await pg.click("[data-go=maker]"); await pg.evaluate("draft = newDraft(); renderMaker()")
+        assert await pg.is_visible("#artAI") and await pg.is_visible("#wordBox"), "magic picture or its words missing with no server"
+        await pg.click('#wordRow [data-w="rainbow"]'); await pg.click('#sceneRow [data-bg="space"]')
+        await pg.click("#artAI"); await pg.wait_for_function("draft.artBy === 'ai' && !aiBusy", timeout=8000)
+        one = await pg.evaluate("draft.art"); assert await pg.evaluate("isImgData(draft.art)"), "not a picture"
+        await pg.click("#artAI"); await pg.wait_for_function("o => draft.art !== o && !aiBusy", arg=one, timeout=8000)
+        # every magic word changes the picture (same seed, with and without the word)
+        same = await pg.evaluate("""MAGIC_WORDS.map(w => w[0]).filter(w => { const d = { kind: 'kitty', color: 'P', acc: 'none' };
+            return paintMagic(d, 5).toDataURL() === paintMagic({ ...d, words: [w] }, 5).toDataURL(); })""")
+        assert not same, f"these words change nothing: {same}"
+        await pg.evaluate("""(() => { const c = document.createElement('canvas'); c.width = 480; c.height = 360; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 480, 360);
+            x.strokeStyle = '#70C'; x.lineWidth = 20; x.beginPath(); x.arc(240, 180, 90, 0, 7); x.stroke(); draft.art = c.toDataURL('image/jpeg', .8); draft.artBy = 'draw'; delete draft.artOrig; renderMaker(); })()""")
+        mine, looks = await pg.evaluate("draft.art"), set()
+        for _ in range(4):
+            assert await pg.is_visible("#artRemix"), "no more styles to try"
+            was = await pg.evaluate("draft.art"); await pg.click("#artRemix")
+            await pg.wait_for_function("o => draft.artBy === 'remix' && draft.art !== o && !aiBusy", arg=was, timeout=8000); looks.add(await pg.evaluate("draft.art"))
+        assert len(looks) == 4, "the four styles aren't different"
+        await pg.click("#artUndo"); assert await pg.evaluate("draft.art") == mine, "her own drawing wasn't kept"
+        await pg.evaluate("m => { drawings = [{ id: 'off1', img: m, at: 1 }]; go('studio', true); }", mine)
+        await pg.click('[data-magic="off1"]'); await pg.wait_for_function("drawings.length === 2 && drawings[1].magic === 'off1'", timeout=8000)
+        assert await pg.evaluate("drawings[0].img") == mine, "the painting itself changed"
+    finally:
+        await dismiss(pg); await pg.evaluate("k => { drawings = JSON.parse(k); store('luna_drawings', drawings); " + BACK_ONLINE + "}", keep); await home(pg)
+
+@test
+async def offline_stories(pg, mode):
+    # No server and no claude.ai: Story Time tells a story from the pack about the friends and the place she picked.
+    keep = await pg.evaluate("JSON.stringify(stories)")
+    try:
+        await pg.evaluate(NO_SERVER + "window.__sample = sampleCap; sampleCap = null"); await home(pg)
+        assert await pg.is_visible("#storyTile"), "Story Time hidden with no server"
+        await pg.click("[data-go=story]"); await pg.locator("#storyWhere .pick", has_text="Airplane").click()
+        who = await pg.evaluate("whoOptions().find(o => o.key === storyWho[0]).name")
+        n = await pg.evaluate("stories.length"); titles = []
+        for _ in range(8):
+            await pg.click("#storyGo"); await pg.wait_for_function("document.querySelectorAll('#storyText .s').length > 5", timeout=4000)
+            titles.append(await pg.inner_text("#storyTitle")); body = await pg.inner_text("#storyText")
+            assert who in body and "Luna" in body and "airplane" in body, f"not her story: {body[:200]}"
+            await pg.click("#storyNew")
+        assert len(set(titles)) == 8, f"stories repeat before every plot is told: {titles}"
+        assert await pg.evaluate("stories.length") == min(20, n + 8), "not kept in her story list"
+        # every plot in every place reads cleanly: all blanks filled, right sum, a comfortable length
+        bad = await pg.evaluate("""PACK.stories.flatMap(s => PLACES.map(p => { const t = tellStory(s, p.id, ['Princess Starmane', 'Muddle']), w = t.body.split(/\\s+/).length;
+            return /[{}]|undefined/.test(t.title + t.body) || w < 90 || w > 200 || !/\\b(blue)\\b/.test(t.body) ? s.id + '/' + p.id + ' ' + w : ''; })).filter(Boolean)""")
+        assert not bad, f"stories with problems: {bad}"
+    finally:
+        await pg.evaluate("k => { stopStory(); sampleCap = window.__sample; stories = JSON.parse(k); store('luna_stories', stories); " + BACK_ONLINE + "}", keep); await home(pg)
+
+@test
+async def server_down_still_magic(pg, mode):
+    # /health says a feature is on, but the service behind it is dead (Azure off): she still gets her magic, never "didn't work".
+    keep = await pg.evaluate("JSON.stringify([stories, alive, cloud.url])")
+    try:
+        await pg.evaluate("window.__caps = cloudCaps; window.__sample = sampleCap; sampleCap = null; cloud.url = 'http://127.0.0.1:9'; cloudCaps = { story: true, image: true, remix: true, video: true, voices: [] }; refreshCloudUI(); window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); }; true")
+        await pg.click("[data-go=story]"); await pg.locator("#storyWhere .pick", has_text="Castle").click(); await pg.click("#storyGo")
+        await pg.wait_for_function("document.querySelectorAll('#storyText .s').length > 5", timeout=8000); await home(pg)
+        await pg.click("[data-go=maker]"); await pg.evaluate("draft = newDraft(); renderMaker()")
+        await pg.click("#artAI"); await pg.wait_for_function("draft.artBy === 'ai' && !aiBusy", timeout=8000)
+        await pg.evaluate("draft.artBy = 'draw'; renderMaker()"); await pg.click("#artRemix"); await pg.wait_for_function("draft.artBy === 'remix' && !aiBusy", timeout=8000)
+        await pg.evaluate("openViewer(petToCard(pets[1]))"); await pg.click("#vMake"); await pg.wait_for_selector("#vMedia canvas", timeout=4000)
+        await pg.wait_for_function("magicDown.video", timeout=8000)
+        assert await pg.locator("#vMedia canvas").count() == 1, "the living picture went away when the server failed"
+        assert not await pg.is_visible("#vMake"), "still offers a server that is down"
+        await pg.click("#vClose")
+        said = await pg.evaluate("__said"); assert not [t for t in said if "didn't work" in t or "lost on the way" in t], f"she heard a failure: {said}"
+        assert await pg.evaluate("['story', 'image', 'remix', 'video'].every(k => magicDown[k])"), "would ask the dead server again"
+    finally:
+        await dismiss(pg)
+        await pg.evaluate("""k => { stopStory(); const [st, al, u] = JSON.parse(k); say = window.__say || say; sampleCap = window.__sample; cloud.url = u; stories = st; store('luna_stories', stories);
+            Object.keys(alive).forEach(i => delete alive[i]); Object.assign(alive, al); store('luna_alive', alive); """ + BACK_ONLINE + "}", keep); await home(pg)
+
+@test
+async def bundled_movies(pg, mode):
+    # A family build carries Rootha's movies inside the APK: on the shelf with no server, NEW until watched, and played to the end.
+    if mode != "android": return
+    with open(os.path.join(ROOT, "android", "assets", "smoke-short.mp4"), "wb") as f: f.write(CLIP)
+    try:
+        await pg.evaluate(NO_SERVER + "window.__idx = shortsIndex; shortsIndex = []; bundledShorts = [{ id: 'smoke-short', title: 'Hello Luna' }]; window.__dir = SHORT_DIR; SHORT_DIR = ''; go('book', true); renderShorts()")
+        assert await pg.locator("#shortRow .short").count() == 1 and await pg.is_visible("#shortsSec"), "bundled movie not on the shelf"
+        await pg.evaluate("window.__ended = false; const iv = setInterval(() => { const v = document.querySelector('#thMedia video'); if (v){ v.addEventListener('ended', () => { window.__ended = true; }); clearInterval(iv); } }, 20); true")
+        await pg.click('#shortRow [data-short="smoke-short"]')
+        await pg.wait_for_function("document.getElementById('thName').textContent.includes('The end')", timeout=15000)
+        assert await pg.evaluate("window.__ended"), "the bundled movie didn't play"
+        await pg.click("#thStop")
+        # the server knows the same movie: shown once
+        await pg.evaluate("shortsIndex = [{ id: 'smoke-short', title: 'Hello Luna' }]; shortHave.add('v:smoke-short'); renderShorts()")
+        assert await pg.locator("#shortRow .short").count() == 1, "shown twice"
+    finally:
+        os.remove(os.path.join(ROOT, "android", "assets", "smoke-short.mp4"))
+        await pg.evaluate("shortHave.delete('v:smoke-short'); bundledShorts = []; SHORT_DIR = window.__dir; shortsIndex = window.__idx; delete seenGames['short:smoke-short']; store('luna_seen', seenGames); renderShorts(); " + BACK_ONLINE); await home(pg)
 
 async def run_mode(browser, mode):
     ctx = await browser.new_context(viewport={"width": 400, "height": 860}, has_touch=True)

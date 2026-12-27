@@ -27,10 +27,18 @@
 
 `versionCode` is derived from `VERSION` (1.2.3 → 10203), so every release installs over the last one.
 
+## A family build with Rootha's movies
+
+`SPELLCAR_APK_SHORTS=<folder> make apk` packs the family's private movies into the APK, so they play with no server and
+no internet. The folder has the same layout as the server's `SHORTS_DIR`: `index.json` plus `<id>.mp4` and an optional
+`<id>.jpg`. The build prints `PRIVATE build`. **Install it with adb; never upload it anywhere:** this repo, its CI builds
+and its releases are public. A wrong or empty folder stops the build.
+
 ## Rules of thumb
 
 - Add a smoke test with every new game (see `tests/smoke.py`, one `@test` function per feature).
 - All saved data goes through `load()` / `store()` with a `luna_` key, and new kinds of data get added to Backup/Restore.
+- Built-in stories live in `web/pack.json` (embedded like `cards.json`); `make check` proves each one works in every place.
 - Everything must work offline in the Android build. Network features go through the Spell Car server, must degrade
   gracefully when it's unreachable, and get a fake-Azure test in `tests/stack.py`. Vendor files go in `web/vendor/`.
 - Never put API keys in the app. New AI features get a narrow, structured endpoint on the server.
