@@ -5,8 +5,9 @@
 
 Needs adb and one connected device; with none, it starts the AVD named in $PLANE_AVD (default luna-plane).
 THE APP IS UNINSTALLED FIRST, so never run it on Luna's tablet: it refuses anything but an emulator unless PLANE_WIPE=1.
-It drives the app through the WebView's DevTools socket (debuggable builds only) and reads the voice's own log lines."""
-import base64, json, os, re, socket, struct, subprocess, sys, time, urllib.request
+It drives the app through the WebView's DevTools socket and reads the voice's own log lines. DevTools is open for debuggable
+builds, and for any app on a userdebug Android: a release APK (ARM only) runs on the Android 11 google_apis x86_64 image."""
+import base64, hashlib, json, os, re, socket, struct, subprocess, sys, time, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SDK = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or os.path.expanduser("~/android-sdk")
 ADB = os.path.join(SDK, "platform-tools", "adb")
@@ -80,6 +81,12 @@ class Page:
           u.rate = 0.92; u.voice = voice; u.onstart = () => { s = ms(); }; u.onerror = () => res({ error: true, start: s, end: s });
           u.onend = () => res({ start: s, end: ms() }); speechSynthesis.speak(u); setTimeout(() => res({ timeout: true, start: s, end: s }), 60000); })""" % json.dumps(text))
 
+def piper(page): return page.js("!!voice && voice.name.startsWith('piper-')")
+def private(cmd):
+    """Runs a command in the app's own folder: as the app in a debuggable build, else as root (userdebug images only)."""
+    if "uid=" in sh(f"run-as {PKG} id", ok=False): return sh(f"run-as {PKG} sh -c '{cmd}'", ok=False)
+    adb("root", ok=False); adb("wait-for-device")
+    return sh(f"cd /data/data/{PKG} && {cmd}", ok=False)
 def voice_log(): return sh("logcat -d -v raw -s LunaVoice:*")
 def start(): sh(f"am start -W -n {PKG}/.MainActivity"); return Page()
 def online(): return "yes" in sh("(ping -c 1 -W 3 1.1.1.1 >/dev/null 2>&1 || toybox nc -w 3 1.1.1.1 443 </dev/null >/dev/null 2>&1) && echo yes", ok=False)
@@ -93,7 +100,7 @@ def device():
     if sh("getprop ro.kernel.qemu") != "1" and sh("getprop ro.boot.qemu") != "1" and os.environ.get("PLANE_WIPE") != "1":
         sys.exit("this is a real tablet: the test uninstalls the app, and Luna's saved things with it. PLANE_WIPE=1 if that's all right.")
     print(f"device: {sh('getprop ro.product.model')} · Android {sh('getprop ro.build.version.release')} · {sh('getprop ro.product.cpu.abi')} · "
-          f"{sh('nproc')} cores · APK {os.path.getsize(APK) / 1e6:.1f} MB")
+          f"{sh('nproc')} cores · APK {os.path.getsize(APK) / 1e6:.1f} MB, sha256 {hashlib.sha256(open(APK, 'rb').read()).hexdigest()}")
 
 def main():
     device(); before = sh("settings get global airplane_mode_on")
@@ -102,19 +109,30 @@ def main():
         sh("cmd connectivity airplane-mode enable"); sh("svc wifi disable", ok=False); time.sleep(3)
         if was: check(not online(), "airplane mode cuts the network (it answered before)")
         else: check(False, "no control: the network never answered, so airplane mode proves nothing here")
-        adb("uninstall", PKG, ok=False); adb("install", APK, timeout=300); sh("logcat -c")
+        adb("uninstall", PKG, ok=False); adb("install", APK, timeout=300); sh("logcat -G 16M", ok=False); sh("logcat -c")
         page = start()
-        check(page.js("!!(voice && voice.builtin)"), "the built-in voice is chosen on the first start")
+        print(f"       installed as {sh(f'dumpsys package {PKG} | grep -m1 primaryCpuAbi')} · {sh(f'dumpsys package {PKG} | grep -m1 versionName')}")
+        check(piper(page), "the built-in voice is chosen on the first start")
 
-        r = page.speak("Hi Luna! Sparkle sparkle! Let's cast a spell.")
+        r = page.speak("Zorblax likes pickles. He keeps them in a purple hat. The hat can sing!")
         check(r["end"] - r["start"] > 1500, f"Rootha speaks with no internet (first line, the voice still loading): {r}")
+        # On a slow device the tablet's voice says the first lines; from here on it has to be Piper.
+        check(until(lambda: "loaded" in voice_log(), 240, 1) and "loaded unpack_ms" in voice_log() and piper(page), f"the built-in voice loads: {re.findall(r'.*loaded.*', voice_log())}")
+        r = page.speak("Zorblax lost his hat. A kind cloud gave it back! He danced until bedtime.")
+        check(r["end"] - r["start"] > 1500, f"three sentences she makes up herself: {r}")
         new = page.speak("You have three blue mana and two red mana.")
         check(new["end"] - new["start"] > 1200, f"a new line: {new}")
         r = page.speak("You have three blue mana and two red mana.")
         check(r["end"] - r["start"] > 1200 and r["start"] <= max(250, new["start"]), f"the same line again: {r}")
+        if page.js("!!Object.keys((window.__VOICE_PACK__ || {}).clips || {}).length"):  # recorded lines play as sound files, not through Piper
+            page.js("""window.__played = []; { const p = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { __played.push(this); return p.call(this); }; } true""")
+            lines = len(voice_log().splitlines()); r = page.speak("Hooray! It's a dragon party!")
+            heard = page.js("__played.map(a => Math.round(a.currentTime * 1000))")
+            check(len(heard) == 2 and min(heard) > 200 and len(voice_log().splitlines()) == lines, f"a recorded line plays its recordings (ms heard {heard}): {r}")
         log = voice_log(); made = [tuple(map(int, m)) for m in re.findall(r"sentence chars=(\d+) make_ms=(\d+) audio_ms=(\d+) peak=(\d+)", log)]
         check(len(made) >= 4 and all(m[3] > 2000 for m in made), f"the sound isn't silent (peaks {[m[3] for m in made]})")
-        if made: print(f"       {re.findall(r'loaded .*', log)} · {sum(m[1] for m in made) / sum(m[2] for m in made):.2f} s of work per second of speech")
+        if fails: print("       the voice's log:\n" + "\n".join("         " + l for l in log.splitlines()[-25:]))
+        if made: print(f"       {sum(m[1] for m in made) / sum(m[2] for m in made):.2f} s of work per second of speech")
         check(page.js("""new Promise(res => { const mk = t => { const u = new SpeechSynthesisUtterance(t); u.voice = voice; return u; }; let ended = false;
             const u = mk('This is a long line that should stop when she taps something else on the screen.'); u.onend = () => { ended = true; };
             u.onstart = () => setTimeout(() => { speechSynthesis.cancel(); const v = mk('Okay!'); v.onend = () => res(!ended); speechSynthesis.speak(v); }, 300);
@@ -141,12 +159,12 @@ def main():
         check(not away and any("jspdf" in u for u in urls), f"nothing tried to leave the tablet ({len(urls)} requests seen)" + (f": {away[:3]}" if away else ""))
 
         # A native crash while loading takes the app with it. After three of those it must stop trying.
-        sh(f"am force-stop {PKG}"); prefs = sh(f"run-as {PKG} cat shared_prefs/voice.xml", ok=False)
+        sh(f"am force-stop {PKG}"); prefs = private("cat shared_prefs/voice.xml")
         check('name="strikes" value="0"' in prefs, "a good load leaves no strikes")
         bad = base64.b64encode(prefs.replace('name="strikes" value="0"', 'name="strikes" value="3"').encode()).decode()
-        sh(f"run-as {PKG} sh -c 'echo {bad} | base64 -d > shared_prefs/voice.xml'"); sh("logcat -c")
+        private(f"echo {bad} | base64 -d > shared_prefs/voice.xml"); sh("logcat -c")
         page = start(); time.sleep(1)
-        check("usable=false" in voice_log() and not page.js("!!(voice && voice.builtin)"), "after three crashed loads the app starts without the built-in voice")
+        check("usable=false" in voice_log() and not piper(page), "after three crashed loads the app starts without the built-in voice")
         check(page.js("new Promise(res => { say('Hello', () => res(true)); setTimeout(() => res(false), 15000); })"), "and the game goes on with the tablet's voice (or without one)")
         crashes = sh("logcat -d -b crash", ok=False)
         check(PKG not in crashes, "no crash in the log" + (f": {crashes[-600:]}" if PKG in crashes else ""))
