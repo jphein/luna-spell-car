@@ -316,6 +316,31 @@ async def memory_match_rocket(pg, mode):
         await home(pg)
 
 @test
+async def even_grids(pg, mode):
+    # No lonely tile on its own row: Magic Fog's four choices and Memory Match's sixteen cards fill whole rows.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify(stats)")
+    grid = """sel => { const c = [...document.querySelectorAll(sel)], rows = {}; c.forEach(e => rows[e.offsetTop] = (rows[e.offsetTop] || 0) + 1);
+        const out = c.filter(e => { const b = e.getBoundingClientRect(); return [...e.querySelectorAll('.msyms .sym, .mcost')].some(s => { const r = s.getBoundingClientRect(); return r.top < b.top - 1 || r.bottom > b.bottom + 1 || r.left < b.left - 1 || r.right > b.right + 1; }); }).length;
+        return { n: c.length, rows: Object.values(rows), min: Math.min(...c.map(e => e.offsetWidth)), out, wide: document.documentElement.scrollWidth > innerWidth + 1 }; }"""
+    async def even(sel, n, where):
+        r = await pg.evaluate(grid, sel)
+        assert r["n"] == n and len(set(r["rows"])) == 1 and r["min"] >= 52 and not r["out"] and not r["wide"], f"{where}: {r}"
+    try:
+        for w in (360, 400, 1280):
+            await pg.set_viewport_size({"width": w, "height": 800})
+            await pg.evaluate("go('home', true); stats.big = {}; stats.gxp = { fog: 25, memory: 25 }; go('fog', true)")
+            await even("#fogOpts button", 4, f"Magic Fog {w}")
+            await pg.evaluate("go('memory', true)"); await even("#memGrid .mcard", 16, f"Memory {w}")
+            await pg.evaluate("go('home', true); stats.big = { memory: true }; go('memory', true)")
+            n = await pg.evaluate("mem.length")  # the rocket board has as many pairs as there are different costs
+            r = await pg.evaluate(grid, "#memGrid .mcard"); assert not r["out"] and r["min"] >= 52 and not r["wide"], f"Memory rocket {w}: {r}"
+    finally:
+        await pg.set_viewport_size({"width": 400, "height": 860})
+        await pg.evaluate("k => { stats = JSON.parse(k); store('luna_stats', stats); }", keep)
+        await home(pg)
+
+@test
 async def mana_bubbles(pg, mode):
     await pg.click("[data-go=bubbles]")
     for _ in range(80):
