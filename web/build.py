@@ -23,6 +23,9 @@ android = re.sub(r"<!--FONTS-->.*?<!--/FONTS-->", fonts, src, flags=re.S)
 shim = open(os.path.join(W, "tts-shim.js"), encoding="utf-8").read()
 VOICE = os.path.join(W, "voice")  # recorded lines, see tools/build_voice_pack.py
 vpack = open(os.path.join(VOICE, "index.json"), encoding="utf-8").read() if os.path.exists(os.path.join(VOICE, "index.json")) else "{}"
+PICS = os.path.join(W, "pack")  # offline picture pack (pictures.json + webp), copied to android/assets/pack below
+pics = json.load(open(os.path.join(PICS, "pictures.json"), encoding="utf-8")) if os.path.exists(os.path.join(PICS, "pictures.json")) else []
+android = android.replace("<!--SHIM-->", "<script>window.__PICTURE_PACK__ = " + json.dumps(pics).replace("<", "\\u003c") + ";</script>\n<!--SHIM-->")
 android = android.replace("<!--SHIM-->", "<script>window.__VOICE_PACK__ = " + json.dumps(json.loads(vpack), ensure_ascii=False, separators=(",", ":"))
                           + ";</script>\n<script>\n" + shim + "\n</script>")
 # Optional: preconnect the tablet build to a Spell Car server (address + narrow app token only; never Azure/Google keys).
@@ -51,6 +54,9 @@ if os.path.isdir(VOICE):
     for f in sorted(os.listdir(VOICE)):
         if f.endswith(".zip"):
             with zipfile.ZipFile(os.path.join(VOICE, f)) as z: z.extractall(os.path.join(A, "voice"))
+if pics:
+    os.makedirs(os.path.join(A, "pack"))
+    for p in pics: shutil.copy(os.path.join(PICS, os.path.basename(p["file"])), os.path.join(A, "pack"))
 if shorts:
     os.makedirs(os.path.join(A, "shorts"))
     for s in shorts:
