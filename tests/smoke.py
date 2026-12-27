@@ -874,6 +874,35 @@ async def spell_echo_rocket(pg, mode):
         await home(pg)
 
 @test
+async def spell_echo_dragon(pg, mode):
+    # 🐉: backwards, and leave out the gold ones. Starts with three colors, one of them gold.
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp, echo.best, week])")
+    try:
+        await pg.evaluate("delete stats.big; delete stats.dragon; stats.rocket = { echo: 3 }; window.__say = say; window.__said = []; say = (t, cb) => { __said.push(String(t)); __say(t, cb); }; true")
+        await pg.click("[data-go=echo]"); await pg.click("#rocketBtn")
+        assert "tap the dragon" in await pg.evaluate("__said.at(-1)"), "no dragon invite"
+        assert await pg.locator('[data-pad="G"].skip').count() == 0
+        await pg.click("#rocketBtn")
+        line = await pg.evaluate("__said.at(-1)")
+        assert line.startswith("Dragon level!") and "gold" in line, line
+        assert await pg.locator('[data-pad="G"].skip').count() == 1, "gold isn't marked"
+        await pg.click("#echoGo")
+        await pg.wait_for_function("echo.on && !echo.busy && echo.seq.length === 3", timeout=15000)
+        assert await pg.evaluate("echo.seq.includes('G') && echo.seq.some(k => k !== 'G')"), "nothing to skip, or nothing to tap"
+        await pg.evaluate("echo.seq = ['U', 'G', 'R']")
+        await pg.click('[data-pad="R"]'); await pg.click('[data-pad="G"]')
+        assert await pg.evaluate("echo.misses") == 1, "gold was accepted"
+        await pg.wait_for_function("!echo.busy", timeout=12000)
+        for k in ("R", "U"): await pg.click(f'[data-pad="{k}"]')
+        assert await pg.evaluate("stats.dwins && stats.dwins.echo") == 1, "skipping gold backwards didn't win"
+    finally:
+        await pg.evaluate("""k => { const [st, ow, s, x, b, wk] = JSON.parse(k); say = window.__say || say; echoStop(); celebQueue.length = 0;
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned); Object.assign(week, wk); store('luna_week', week);
+            stars = s; xp = x; echo.best = b; store('luna_stars', s); store('luna_xp', x); store('luna_echo_best', b); renderStars(); }""", keep)
+        await home(pg)
+
+@test
 async def faerie_pop(pg, mode):
     s0 = await pg.evaluate("stars")
     await pg.click("[data-go=pop]"); await pg.evaluate("pop.dur = 3000"); await pg.click("#popGo")

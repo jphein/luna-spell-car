@@ -23,6 +23,7 @@
 - 🐉 Window Magic dragon: Rootha wishes for two cards; fill the circles for both.
 - 🐉 Count the Mana dragon: taking away. "You have 7. It costs 4. How many are left?"
 - 🐉 Memory Match dragon: two cards match when their costs make 7.
+- 🐉 Spell Echo dragon: copy the colors backwards and leave out the gold ones.
 - 🐉 Dragon level, above the rocket and earned by playing, with its own prizes. First up, Dragon Party: invite exactly
   three friends and use 8 or 9 mana.
 - 🎙️ The tablet app has its own voice now, with no internet: nearly every line is a recording (Piper en_GB-cori-high)
