@@ -51,6 +51,7 @@ final class PiperVoice {
 
     private static final class Line {
         final String text, id; final float rate; final int gen;
+        volatile boolean given;                                 // handed to the tablet's voice
         final LinkedBlockingQueue<byte[]> sound = new LinkedBlockingQueue<>();
         Line(String text, String id, float rate, int gen) { this.text = text; this.id = id; this.rate = rate; this.gen = gen; }
     }
@@ -62,7 +63,10 @@ final class PiperVoice {
     private final AtomicInteger gen = new AtomicInteger();          // stop() bumps it; older lines are dropped
     private final Object trackLock = new Object();
     private AudioTrack track;                                       // the line playing now
-    private volatile boolean usable;
+    private volatile boolean usable, loaded;
+    private final long born = SystemClock.elapsedRealtime();
+    /** Lines wait this long for the model; after that the tablet's voice says them until Cori is ready. */
+    private static final long LOAD_PATIENCE_MS = 12000;
     private volatile Listener listener;
     private int sampleRate = 22050;
 
@@ -95,10 +99,11 @@ final class PiperVoice {
     }
     /** A native crash while loading takes the whole app down. Loads that never came back are counted, and after three the
         app stops trying (until the next install) and uses the tablet's voice: a plain voice, never a crash loop. Three,
-        because closing the app in the middle of a load looks the same. */
+        because closing the app in the middle of a load looks the same; and once a load has worked, none are counted. */
     private static final int MAX_STRIKES = 3;
     private int strikes() { SharedPreferences p = prefs(); return build().equals(p.getString("build", "")) ? p.getInt("strikes", 0) : 0; }
     private void setStrikes(int n) { prefs().edit().putString("build", build()).putInt("strikes", n).commit(); }
+    private boolean workedBefore() { return build().equals(prefs().getString("worked", "")); }
 
     private void load() {
         long t0 = SystemClock.elapsedRealtime();
@@ -116,10 +121,11 @@ final class PiperVoice {
             }
             long t1 = SystemClock.elapsedRealtime();
             Context inDir = new ContextWrapper(app) { @Override public File getFilesDir() { return dir; } };  // where engine-lib unpacks espeak
-            setStrikes(strikes() + 1);
+            if (!workedBefore()) setStrikes(strikes() + 1);
             result = engine.loadModel(inDir, model.getPath(), tokens.getPath(), Math.min(4, Runtime.getRuntime().availableProcessors()));
             if ("Success".equals(result)) {
-                sampleRate = engine.getSampleRate();
+                sampleRate = engine.getSampleRate(); loaded = true;
+                prefs().edit().putString("worked", build()).commit();
                 if (fresh) try (OutputStream o = new FileOutputStream(done)) { o.write(build().getBytes("UTF-8")); }
                 Log.i(TAG, "loaded unpack_ms=" + (t1 - t0) + " load_ms=" + (SystemClock.elapsedRealtime() - t1) + " rate=" + sampleRate);
             }
@@ -167,13 +173,14 @@ final class PiperVoice {
 
     private void make(Line line) {
         boolean first = true;
-        for (String s : sentences(line.text)) {
-            if (old(line)) break;
-            byte[] pcm = usable ? sound(s, line.rate) : null;
-            if (pcm == null) { if (first && !old(line)) { line.sound.add(CANT); return; } continue; }
-            line.sound.add(pcm); first = false;
-        }
-        line.sound.add(END);
+        try {
+            for (String s : sentences(line.text)) {
+                if (old(line) || line.given) break;
+                byte[] pcm = usable ? sound(s, line.rate) : null;
+                if (pcm == null) { if (first) { line.sound.add(CANT); return; } continue; }
+                line.sound.add(pcm); first = false;
+            }
+        } finally { line.sound.add(END); }  // whatever happened, the player never waits forever
     }
 
     private byte[] sound(String s, float rate) {
@@ -199,7 +206,10 @@ final class PiperVoice {
         try {
             while (!old(line)) {
                 byte[] pcm = line.sound.poll(100, TimeUnit.MILLISECONDS);
-                if (pcm == null) continue;
+                if (pcm == null) {
+                    if (loaded || SystemClock.elapsedRealtime() - born < LOAD_PATIENCE_MS) continue;
+                    line.given = true; tell(line, null); return;
+                }
                 if (pcm == CANT) { tell(line, null); return; }
                 if (t == null) {
                     tell(line, "start");
@@ -237,6 +247,7 @@ final class PiperVoice {
             new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build(),
             new AudioFormat.Builder().setSampleRate(sampleRate).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build(),
             Math.max(min, sampleRate / 4 * 2), AudioTrack.MODE_STREAM, AudioManager.AUDIO_SESSION_ID_GENERATE);
+        if (t.getState() != AudioTrack.STATE_INITIALIZED) { t.release(); throw new IllegalStateException("no AudioTrack"); }
         synchronized (trackLock) {
             if (old(line)) { t.release(); return null; }
             track = t; t.play();
