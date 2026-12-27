@@ -510,6 +510,35 @@ body.theme-starlight{--bg:#E8E4FF;--bg2:#FFF4D6;--violet:#5B3FD6;--line:#D9CFFF;
 body.theme-garden{--bg:#F2FBF1;--bg2:#FFE6F0;--violet:#C93F82;--line:#CDEBCF;--chip:#F5FCF2}
 body.theme-galaxy{--bg:#ECEBFF;--bg2:#E3D4FF;--violet:#4B3AB8;--line:#D3CBF7;--chip:#F0EEFF}
 body.theme-forest{--bg:#ECF8EE;--bg2:#D5F0DA;--violet:#2E9B5C;--line:#C6E8CE;--chip:#EEF9F0}
+/* plane adventure (a flight: sky, clouds, airport cards, a window seat) */
+body.theme-plane{--bg:#E3F4FF;--bg2:#BFE3FF;--violet:#1F6FD1;--line:#B9DBF5;--chip:#E8F5FF;--btn:#1A62B5;
+  --cloud:#fff;--sky1:#6FBDF7;--sky2:#D9F1FF;--cabin:#F1ECE4;--seat:#5B84D6;--frame:#fff;--stripe:#E5483A}
+@media (prefers-color-scheme:dark){
+  body.theme-plane{--bg:#0A1730;--bg2:#16335E;--surface:#132A4D;--violet:#8CC2FF;--line:#2B4C7F;--chip:#1B3760;--btn:#1A62B5;
+    --cloud:rgba(190,215,255,.16);--sky1:#050E24;--sky2:#1E3F7A;--cabin:#27304A;--seat:#3A5A9A;--frame:#3A4466}
+}
+.plane-decor{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.plane-decor svg{width:100%;height:100%;display:block}
+.plane-decor .pc{fill:var(--cloud);animation:pdrift 70s ease-in-out infinite alternate}
+.plane-decor .pc.c2{animation-duration:90s;animation-delay:-30s}.plane-decor .pc.c3{animation-duration:80s;animation-delay:-50s}.plane-decor .pc.c4{animation-duration:100s;animation-delay:-10s}
+@keyframes pdrift{from{translate:-40px 0}to{translate:60px 0}}
+.plane-decor .pplane{animation:pfly 42s linear infinite}
+@keyframes pfly{from{transform:translateX(-160px)}to{transform:translateX(560px)}}
+body.theme-plane .game-btn{position:relative;background-image:linear-gradient(90deg,var(--stripe) 0 33%,var(--btn) 33% 100%),radial-gradient(130% 80% at 50% 0%,color-mix(in srgb,var(--tint) 15%,var(--surface)),var(--surface) 70%);
+  background-size:100% 7px,100% 100%;background-repeat:no-repeat;border-radius:22px}
+body.theme-plane .game-btn::before{content:"";position:absolute;inset:9px 8px 7px;border:2px dashed color-mix(in srgb,var(--violet) 32%,transparent);border-radius:16px;pointer-events:none}
+body.theme-plane .game-btn::after{content:"\2708";position:absolute;top:12px;right:14px;font-size:15px;color:var(--violet);opacity:.75;pointer-events:none}
+#seatScene{display:none;margin:0 0 10px}
+body.theme-plane #seatScene{display:block}
+#seatScene svg{display:block;width:100%;max-height:130px}
+#seatScene .sun{display:block}#seatScene .moon,#seatScene .star{display:none}
+@media (prefers-color-scheme:dark){#seatScene .sun{display:none}#seatScene .moon,#seatScene .star{display:block}}
+.celebrate .box.boarding{background:linear-gradient(180deg,var(--sky1,#6FBDF7),var(--sky2,#D9F1FF));border:3px solid #fff}
+.celebrate .box.boarding h2{color:#12305F}.celebrate .box.boarding p{color:#1F4A80}
+.celebrate .box.boarding .bigemo{font-size:56px}
+.celebrate .box .bpass{margin:6px 0 4px;filter:drop-shadow(0 6px 10px rgba(10,30,80,.3))}.celebrate .box .bpass svg{display:block;width:100%;height:auto}
+@media (prefers-color-scheme:dark){.celebrate .box.boarding{background:linear-gradient(180deg,#050E24,#1E3F7A);border-color:#8CC2FF}.celebrate .box.boarding h2{color:#F6F0FF}.celebrate .box.boarding p{color:#CFE0FF}}
+@media (prefers-reduced-motion:reduce){.plane-decor .pc,.plane-decor .pplane{animation:none}.plane-decor .pplane{display:none}}
 @media (prefers-color-scheme:dark){
   body.theme-rainbow{--bg:#2A1236;--bg2:#123A52;--surface:#3A1F4E;--violet:#FF7AC3;--line:#5B3470;--chip:#4A2A60}
   body.theme-ocean{--bg:#06263A;--bg2:#0C4A66;--surface:#0F3550;--violet:#4FC3F7;--line:#1F5878;--chip:#164563}
@@ -714,6 +743,7 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
 
   <!-- WINDOW MAGIC -->
   <section id="window" class="hidden">
+    <div id="seatScene" aria-hidden="true"></div>
     <div id="wishBox"></div>
     <div class="pool">
       <button class="mana-btn blue" id="addBlue" aria-label="Add blue mana"><span id="symBlue"></span><span class="count" id="blueCount">0</span>I saw blue!</button>
@@ -1512,9 +1542,11 @@ function burst(n = 18){
     L.appendChild(s); setTimeout(() => s.remove(), 1300);
   }
 }
-function showCelebrate({ img, emo, title, sub, spoken, clip, treasure }){
-  const bx = document.querySelector("#celebrate .box"); bx.classList.toggle("treasure", treasure !== undefined);
+function showCelebrate({ img, emo, title, sub, spoken, clip, treasure, boarding }){
+  const bx = document.querySelector("#celebrate .box"); bx.classList.toggle("treasure", treasure !== undefined); bx.classList.toggle("boarding", !!boarding);
   const old = bx.querySelector(".tmap"); if (old) old.remove();
+  const bp = bx.querySelector(".bpass"); if (bp) bp.remove();
+  if (boarding){ const m = document.createElement("div"); m.className = "bpass"; m.innerHTML = boardingPassSVG(boarding); $("celTitle").before(m); }
   if (treasure !== undefined){ const m = document.createElement("div"); m.className = "tmap"; m.innerHTML = skySVG(treasure, true); $("celTitle").before(m); }
   $("celImg").classList.toggle("hidden", !img); if (img) $("celImg").src = img;
   $("celMedia").classList.add("hidden"); $("celMedia").innerHTML = "";
@@ -3066,9 +3098,9 @@ $("titleSpark").onclick = () => {
 })();
 
 /* ---------- STAR SHOP ---------- */
-const THEMES = { night: "Night sky", rainbow: "Rainbow", ocean: "Ocean", candy: "Candy", forest: "Forest", starlight: "Starlight", garden: "Secret Garden", galaxy: "Galaxy" };
+const THEMES = { night: "Night sky", rainbow: "Rainbow", ocean: "Ocean", candy: "Candy", forest: "Forest", plane: "Plane adventure", starlight: "Starlight", garden: "Secret Garden", galaxy: "Galaxy" };
 let theme = load("luna_theme", "night");
-function applyTheme(){ Object.keys(THEMES).forEach(t => document.body.classList.toggle("theme-" + t, t === theme && t !== "night")); gardenPetals(theme === "garden"); }
+function applyTheme(){ Object.keys(THEMES).forEach(t => document.body.classList.toggle("theme-" + t, t === theme && t !== "night")); gardenPetals(theme === "garden"); planeDecor(theme === "plane"); }
 function gardenPetals(on){
   const old = $("petals"); if (old) old.remove();
   if (!on || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -3078,11 +3110,55 @@ function gardenPetals(on){
   document.body.prepend(box);
 }
 applyTheme();
+$("seatScene").innerHTML = windowSeatSVG();
+/* ---- plane adventure art (inline SVG; colors come from the theme's CSS variables, so it follows light and dark) ---- */
+const svgEsc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function planeDecor(on){
+  const old = $("planeDecor"); if (old) old.remove();
+  if (!on) return;
+  const cl = (c, x, y, k) => `<use href="#pcl" class="pc ${c}" transform="translate(${x} ${y}) scale(${k})"/>`;
+  const d = document.createElement("div"); d.className = "plane-decor"; d.id = "planeDecor"; d.setAttribute("aria-hidden", "true");
+  d.innerHTML = `<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice"><defs>
+    <g id="pcl"><circle cx="30" cy="34" r="16"/><circle cx="55" cy="24" r="22"/><circle cx="82" cy="32" r="17"/><rect x="14" y="34" width="86" height="16" rx="8"/></g>
+    <g id="pln"><path style="fill:#fff;stroke:var(--violet);stroke-width:2.5;stroke-linejoin:round" d="M6 22c0-6 8-9 20-9h52c14 0 28 6 34 12-6 5-20 9-34 9H26C14 34 6 30 6 22z"/><path style="fill:#fff;stroke:var(--violet);stroke-width:2.5;stroke-linejoin:round" d="M12 16L4 3h13l10 13z"/><path style="fill:#fff;stroke:var(--violet);stroke-width:2.5;stroke-linejoin:round" d="M58 27l-20 20h14l28-20z"/><circle style="fill:var(--violet)" cx="80" cy="21" r="2.6"/><circle style="fill:var(--violet)" cx="92" cy="21" r="2.6"/><circle style="fill:var(--violet)" cx="104" cy="22" r="2.6"/></g></defs>
+    ${cl("c1", 20, 90, 1.5)}${cl("c2", 230, 250, 1.2)}${cl("c3", -10, 470, 1.7)}${cl("c4", 250, 640, 1.4)}
+    <g class="pplane"><g transform="translate(0 40) scale(1.1)"><use href="#pln"/></g></g></svg>`;
+  document.body.prepend(d);
+}
+function windowSeatSVG(){
+  const cl = (x, y, k) => `<g fill="var(--cloud)" transform="translate(${x} ${y}) scale(${k})"><circle cx="14" cy="14" r="8"/><circle cx="26" cy="9" r="11"/><circle cx="40" cy="14" r="8"/><rect x="6" y="14" width="42" height="8" rx="4"/></g>`;
+  const seat = x => `<rect x="${x}" y="16" width="64" height="110" rx="24" fill="var(--seat)"/><rect x="${x + 10}" y="8" width="44" height="34" rx="14" fill="var(--seat)"/><rect x="${x + 10}" y="8" width="44" height="34" rx="14" fill="#fff" opacity=".16"/><rect x="${x + 8}" y="96" width="48" height="6" rx="3" fill="#000" opacity=".12"/>`;
+  return `<svg viewBox="0 0 360 130" role="img" aria-label="A seat by the airplane window"><defs>
+    <linearGradient id="seatSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient>
+    <clipPath id="seatClip"><rect x="112" y="16" width="136" height="100" rx="48"/></clipPath></defs>
+    <rect x="0" y="0" width="360" height="130" rx="22" fill="var(--cabin)"/>
+    ${seat(14)}${seat(282)}
+    <rect x="101" y="5" width="158" height="122" rx="62" fill="var(--frame)" stroke="var(--line)" stroke-width="3"/>
+    <g clip-path="url(#seatClip)"><rect x="112" y="16" width="136" height="100" fill="url(#seatSky)"/>
+      <circle class="sun" cx="214" cy="48" r="13" fill="#FFC94A"/>
+      <g class="moon"><circle cx="216" cy="46" r="12" fill="#FFF6D6"/><circle cx="222" cy="41" r="11" fill="#1E3F7A"/></g>
+      <g class="star" fill="#FFF6D6"><circle cx="140" cy="40" r="1.7"/><circle cx="170" cy="30" r="1.4"/><circle cx="158" cy="62" r="1.6"/><circle cx="236" cy="76" r="1.3"/></g>
+      ${cl(120, 56, 1.3)}${cl(184, 74, 1)}
+      <path d="M252 104L186 118H108V100Q176 92 252 82z" fill="#fff" stroke="var(--line)" stroke-width="2" opacity=".95"/><circle cx="124" cy="106" r="3.4" fill="var(--stripe)"/>
+      <rect x="112" y="16" width="136" height="26" fill="var(--cabin)"/><rect x="162" y="36" width="36" height="9" rx="4.5" fill="var(--line)"/></g></svg>`;
+}
+function boardingPassSVG({ name, from, to, gate, seat }){
+  const t = (x, y, sz, w, fill, txt) => `<text x="${x}" y="${y}" font-size="${sz}" font-weight="${w}" fill="${fill}">${svgEsc(txt)}</text>`;
+  const L = (x, y, txt) => t(x, y, 11, 600, "#5B6B8F", txt), V = (x, y, txt) => t(x, y, 21, 700, "#12305F", String(txt).slice(0, 12));
+  let bars = ""; [3, 1, 2, 1, 3, 2, 1, 1, 3, 1, 2].reduce((x, w) => { bars += `<rect x="${x}" y="124" width="${w}" height="16" fill="#12305F"/>`; return x + w + 3; }, 262);
+  return `<svg viewBox="0 0 340 150" role="img" aria-label="Boarding pass for ${svgEsc(name)}, gate ${svgEsc(gate)}, seat ${svgEsc(seat)}" font-family="Fredoka,Trebuchet MS,sans-serif">
+    <rect x="3" y="3" width="334" height="144" rx="18" fill="#fff"/><path d="M3 21a18 18 0 0 1 18-18h298a18 18 0 0 1 18 18v14H3z" fill="#1F6FD1"/><rect x="3" y="31" width="110" height="4" fill="#E5483A"/>
+    ${t(16, 26, 15, 700, "#fff", "BOARDING PASS")}<text x="318" y="27" font-size="18" text-anchor="end" fill="#fff">✈</text>
+    <line x1="244" y1="44" x2="244" y2="140" stroke="#B9C8E4" stroke-width="2" stroke-dasharray="5 5"/>
+    ${L(16, 58, "PASSENGER")}${V(16, 80, name)}${L(16, 100, "FROM")}${V(16, 122, from)}${L(130, 100, "TO")}${V(130, 122, to)}
+    ${L(262, 58, "GATE")}${V(262, 80, gate)}${L(262, 100, "SEAT")}${t(262, 118, 21, 700, "#12305F", seat)}${bars}
+  </svg>`;
+}
 const SHOP = [].concat(
   KINDS.filter(k => k.shop).map(k => ({ id: "kind:" + k.id, cat: "New creatures", emo: k.emo, icon: k.icon, name: k.name, price: k.shop })),
   ACCS.filter(a => a.shop).map(a => ({ id: "acc:" + a.id, cat: "Accessories", emo: a.emo, name: a.label, price: a.shop, prize: a.prize })),
   [{ id: "theme:night", emo: "🌙", price: 0 }, { id: "theme:rainbow", emo: "🌈", price: 25 }, { id: "theme:ocean", emo: "🌊", price: 25 },
-   { id: "theme:candy", emo: "🍬", price: 25 }, { id: "theme:forest", emo: "🌳", price: 25 }, { id: "theme:starlight", emo: "🌌", price: 999 }, { id: "theme:garden", emo: "🌷", price: 999 }, { id: "theme:galaxy", emo: "🌌", price: 999, prize: true }].map(t => ({ ...t, cat: "App colors", name: THEMES[t.id.slice(6)] })),
+   { id: "theme:candy", emo: "🍬", price: 25 }, { id: "theme:forest", emo: "🌳", price: 25 }, { id: "theme:plane", emo: "✈️", price: 0 }, { id: "theme:starlight", emo: "🌌", price: 999 }, { id: "theme:garden", emo: "🌷", price: 999 }, { id: "theme:galaxy", emo: "🌌", price: 999, prize: true }].map(t => ({ ...t, cat: "App colors", name: THEMES[t.id.slice(6)] })),
   [{ id: "brush:gold", emo: "🌟", name: "Gold glitter crayon", price: 12 }, { id: "brush:unicorn", emo: "🦄", name: "Unicorn stamp", price: 12 },
    { id: "brush:star", emo: "⭐", name: "Star stamp", price: 12 },
    { id: "brush:planet", emo: "🪐", name: "Planet stamp", price: 999, prize: true }, { id: "brush:comet", emo: "🌠", name: "Shooting star stamp", price: 999, prize: true }].map(b => ({ ...b, cat: "Art Studio" }))
