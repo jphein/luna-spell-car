@@ -1067,6 +1067,23 @@ async def spell_echo_dragon(pg, mode):
         await home(pg)
 
 @test
+async def echo_early_taps(pg, mode):
+    # A pad tapped after Start but before the first colors play just lights up: it's never a mistake, at any level.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, stars, xp])")
+    try:
+        for xp0 in (0, 100):
+            await pg.evaluate(f"go('home', true); stats.big = {{}}; stats.gxp = {{ echo: {xp0} }}; go('echo', true)")
+            # all in one go, so the taps land inside the start delay however slow the machine is
+            await pg.evaluate("$('echoGo').click(); for (const b of [...document.querySelectorAll('[data-pad]')].slice(0, 2)) b.click(); true")
+            got =await pg.evaluate("[echo.on, echo.misses, echo.pos]")
+            assert got == [True, 0, 0], f"level xp {xp0}: an early tap was counted [on, misses, pos] = {got}"
+            await pg.wait_for_function("echo.on && !echo.busy && echo.seq.length > 0 && echo.pos === 0", timeout=20000)
+    finally:
+        await pg.evaluate("k => { const [st, s, x] = JSON.parse(k); echoStop(); stats = st; stars = s; xp = x; store('luna_stats', st); store('luna_stars', s); store('luna_xp', x); renderStars(); }", keep)
+        await home(pg)
+
+@test
 async def faerie_pop(pg, mode):
     s0 = await pg.evaluate("stars")
     await pg.click("[data-go=pop]"); await pg.evaluate("pop.dur = 3000"); await pg.click("#popGo")
