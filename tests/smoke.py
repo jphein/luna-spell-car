@@ -544,6 +544,26 @@ async def mana_bubbles_rocket(pg, mode):
 
 
 @test
+async def mana_bubbles_dragon_colors_wait_for_rootha(pg, mode):
+    # 🐉 the colors stay until Rootha has said them all, however slow the voice; if her line is cut off, they still hide.
+    await home(pg); keep = await pg.evaluate("JSON.stringify([stats, stars, xp, week, cast])")
+    shown = "[...$('bbSlots').children].some(x => x.textContent !== '?')"
+    try:
+        await pg.evaluate("window.__say = say; say = (t, f) => { window.__end = f; }; window.__qc = queueCelebrate; queueCelebrate = () => {}; delete stats.big; delete stats.dragon; stats.rocket = { ...stats.rocket, bubbles: 3 }; true")
+        await pg.click("[data-go=bubbles]")
+        for _ in range(2): await dismiss(pg); await pg.click("#rocketBtn")
+        assert await pg.evaluate("dragonOn('bubbles')"), "not the dragon level"
+        await pg.evaluate("bbPeekMs = 200; newBubbles()"); await pg.wait_for_timeout(700)
+        assert await pg.evaluate(shown), "the colors hid while Rootha was still saying them"
+        await pg.evaluate("__end()"); assert not await pg.evaluate(shown), "the colors didn't hide when she finished"
+        await pg.evaluate("newBubbles(); __end()"); assert await pg.evaluate(shown), "a quick voice hid the colors at once"
+        await pg.wait_for_timeout(500); assert not await pg.evaluate(shown), "the colors didn't hide after a quick voice"
+        await pg.evaluate("bbCutMs = 300; $('bbSlots').click()"); assert await pg.evaluate(shown), "no peek"
+        await pg.wait_for_timeout(1000); assert not await pg.evaluate(shown), "her line was cut off and the colors never hid"
+    finally:
+        await pg.evaluate("s => { say = __say; queueCelebrate = __qc; bbPeekMs = 0; stopBubbles(); [stats, stars, xp, week, cast] = JSON.parse(s); }", keep); await home(pg)
+
+@test
 async def mana_bubbles_dragon(pg, mode):
     # 🐉 See the color recipe, then it hides: pop from memory, tap the circles to peek.
     await home(pg)

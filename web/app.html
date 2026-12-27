@@ -4445,15 +4445,17 @@ document.querySelectorAll("[data-bspeed]").forEach(b => b.onclick = () => {
 renderBubSpeed();
 const BUB_SVG = { U: `<svg viewBox="0 0 24 24"><path d="${SYM_PATH.U}" fill="#fff"/></svg>`, R: `<svg viewBox="0 0 24 24"><path d="${SYM_PATH.R}" fill="#fff"/></svg>` };
 function stopBubbles(){ bb.on = false; clearTimeout(bbPeekT); clearInterval(bb.timer); bb.timer = null; $("bubField").innerHTML = ""; }
-let bbPeekMs = 0, bbPeekT = null;  // bbPeekMs: the tests' shorter look
+let bbPeekMs = 0, bbCutMs = 6000, bbPeekT = null;  // bbPeekMs: the tests' shorter look
 function renderSlots(){
   const next = bb.rk ? bb.slots.find(s => !s.full) : null, hide = bb.dr && !bb.peek;  // 🐉 the colors are hidden unless she peeks
   $("bbSlots").innerHTML = bb.slots.map(sl => `<div class="slot ${hide && !sl.full ? "" : sl.k}${sl.full ? " full" : ""}${sl === next ? " glow" : ""}">${sl.full ? sym(sl.got, 0, false) : hide ? "?" : bb.dr ? { U: "🔵", R: "🔴", N: "any" }[sl.k] : sl.k === "N" ? "any" : ""}</div>`).join("");
 }
 function showRecipe(intro = ""){
   bb.peek = true; renderSlots(); clearTimeout(bbPeekT);
-  bbPeekT = setTimeout(() => { bb.peek = false; renderSlots(); }, bbPeekMs || 3000 + 900 * bb.slots.length);
-  say(`${intro}First ${bb.slots.map(s => ({ U: "blue", R: "red", N: "any color" })[s.k]).join(", then ")}.`);
+  // the colors stay until she has said them all; if her line is cut off, a little longer than that
+  let told = false, seen = false; const hide = () => { clearTimeout(bbPeekT); bb.peek = false; renderSlots(); };
+  bbPeekT = setTimeout(() => { seen = true; if (told) hide(); else bbPeekT = setTimeout(hide, bbCutMs); }, bbPeekMs || 3000 + 900 * bb.slots.length);
+  say(`${intro}First ${bb.slots.map(s => ({ U: "blue", R: "red", N: "any color" })[s.k]).join(", then ")}.`, () => { told = true; if (seen) hide(); });
 }
 $("bbSlots").onclick = () => { if (bb.dr && bb.on) showRecipe(); };
 /* 🚀 the color of the glowing circle, in words */
