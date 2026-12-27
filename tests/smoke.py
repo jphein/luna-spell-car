@@ -2,7 +2,7 @@
 """Browser smoke tests: drives every screen in Chromium, in both the web build (fake claude.ai
 runtime) and the Android build (fake AndroidBridge), and fails on any assertion or console error.
 Run: make test      Screenshots of failures land in build/test-shots/."""
-import asyncio, json, os, sys, traceback
+import asyncio, contextlib, json, os, sys, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stack import Stack, TOKEN, FakeAzure, CLIP
 from playwright.async_api import async_playwright
@@ -45,11 +45,56 @@ async def home(pg):
     # Random events (a natural 20 in Game Night, a surprise sticker) can open a celebration; clear it between tests.
     await dismiss(pg); await pg.evaluate("go('home', true)")
 
+# ---- function sweep helpers: each sweep test plays in its own fresh browser context, so it leaves nothing behind ----
+SWEEP = os.path.join(ROOT, "build", "sweep"); os.makedirs(SWEEP, exist_ok=True)
+# Game timers at a quarter of their length: a sweep plays dozens of rounds.
+FAST = "(() => { const t = window.setTimeout.bind(window), i = window.setInterval.bind(window); window.setTimeout = (f, ms, ...a) => t(f, (ms || 0) / 4, ...a); window.setInterval = (f, ms, ...a) => i(f, (ms || 0) / 4, ...a); })();"
+
+SAVED = "JSON.stringify(Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])))"  # everything the app saved
+
+@contextlib.asynccontextmanager
+async def fresh(pg, mode, fast=False, saved=None):
+    # saved: a restart. The new app starts with exactly what the old one saved (SAVED, read from its own page), so the
+    # test checks what the app stores and restores, not whether Chromium shares storage between pages on a busy CI runner
+    # (it hasn't: 12-26 runs 52067808246 and 52072494322 lost a whole session's writes across a reload).
+    ctx = await pg.context.browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+    try:
+        seed = ("if(!sessionStorage.getItem('__restored')){ const s = " + saved + "; for (const k in s) localStorage.setItem(k, s[k]);"
+                " sessionStorage.setItem('__restored', '1'); }") if saved else ""
+        await ctx.add_init_script("window.__quietCelebrations = true; window.__noDailyHello = true;" + (FAKE_CLAUDE if mode == "web" else FAKE_ANDROID) + seed
+                                  + "if(!localStorage.getItem('luna_pets')){" + SEED_PETS + "}" + (FAST if fast else ""))
+        p = await ctx.new_page(); errors = []
+        p.on("pageerror", lambda e: errors.append(str(e)))
+        p.on("dialog", lambda d: errors.append(f"native dialog: {d.message}"))
+        p.on("console", lambda m: errors.append(m.text) if m.type == "error" and "ERR_" not in m.text and not m.text.startswith("Failed to load resource") else None)
+        await p.goto(WEB if mode == "web" else AND); await p.wait_for_function("document.querySelector('.game-btn') && typeof go === 'function'")
+        try: yield p
+        except Exception:
+            await p.screenshot(path=os.path.join(SHOTS, f"{mode}_sweep.png")); raise
+        assert not errors, "console errors: " + " | ".join(errors[:3])
+    finally:
+        await ctx.close()
+
+async def snap(pg, mode, item):
+    if mode == "web": await pg.screenshot(path=os.path.join(SWEEP, item + ".png"))
+
 @test
 async def home_renders(pg, mode):
     tiles = await pg.locator(".game-btn:not(.hidden)").count()
     assert tiles >= (11 if mode == "web" else 10), f"only {tiles} tiles"
     assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "home scrolls sideways"
+
+@test
+async def sweep_tiles(pg, mode):
+    # Every home tile she can see opens its own screen, speaks, and the house button brings her back.
+    async with fresh(pg, mode) as pg:
+        tiles = await pg.evaluate("[...document.querySelectorAll('.game-btn:not(.hidden)')].map(b => b.dataset.go)")
+        for t in tiles:
+            await pg.click(f'[data-go="{t}"]')
+            assert await pg.evaluate("current") == t and await pg.is_visible(f"#{t}"), f"tile {t} opened {await pg.evaluate('current')}"
+            await snap(pg, mode, f"tile-{t}")
+            await pg.click("#homeBtn"); assert await pg.evaluate("current") == "home", f"house button didn't leave {t}"
+        await pg.click("#starsBtn"); assert await pg.evaluate("current") == "shop", "the star counter didn't open the shop"
 
 @test
 async def window_magic(pg, mode):
@@ -857,6 +902,29 @@ async def spellbook_print_and_backup(pg, mode):
     await home(pg)
 
 @test
+async def sweep_book(pg, mode):
+    # My Spellbook: a cast card opens big, an uncast one gives a hint; a creature can be heard, changed, and put in a story.
+    async with fresh(pg, mode) as pg:
+        await pg.evaluate("cast['Goldspan Dragon'] = 2; go('book', true); window.__said = []; const s = say; say = (t, f) => { __said.push(String(t)); s(t, f); }; true")
+        await pg.click("#cardBook .bk.locked >> nth=0"); assert "unlock" in await pg.evaluate("__said.at(-1)"), "no hint for a locked card"
+        await pg.click("#cardBook .bk:not(.locked) >> nth=0"); assert await pg.is_visible("#viewer"), "a cast card didn't open"
+        await snap(pg, mode, "book-card"); await pg.click("#vClose")
+        for i in range(await pg.locator("#secrets button").count()):
+            await pg.click(f"#secrets button >> nth={i}"); assert "hint" in await pg.evaluate("__said.at(-1)"), "a secret button gave no hint"
+        await pg.click("#petBook .bk >> nth=0"); assert await pg.is_visible("#petModal"), "creature card didn't open"
+        await snap(pg, mode, "book-creature")
+        await pg.click("#pmSay"); assert "Power" in await pg.evaluate("__said.at(-1)"), "creature not read aloud"
+        await pg.click("#pmClose"); assert not await pg.is_visible("#petModal")
+        await pg.click("#petBook .bk >> nth=0"); n = await pg.evaluate("pets.length"); old = await pg.evaluate("modalPet.p")
+        await pg.click("#pmEdit"); assert await pg.evaluate("current") == "maker" and await pg.is_visible("#cancelEdit"), "Change didn't open the maker"
+        await pg.click("[data-st=p][data-d='1']"); await pg.click("#savePet"); await pg.click("#celOk")
+        assert await pg.evaluate("pets.length") == n and await pg.evaluate("Math.max(...pets.map(p => p.p))") >= old + 1, "the change wasn't saved"
+        if mode == "android": return  # Story needs the Spell Car server there (cloud_story covers it)
+        await pg.evaluate("go('book', true)"); await pg.click("#petBook .bk >> nth=0"); await pg.click("#pmStory")
+        assert await pg.evaluate("current === 'story' && storyWho[0].startsWith('pet:')"), "Story didn't open with her creature"
+        await snap(pg, mode, "book-story")
+
+@test
 async def back_button(pg, mode):
     await pg.click("[data-go=memory]")
     assert await pg.evaluate("window.__back()") == "stay" and await pg.evaluate("current") == "home"
@@ -938,6 +1006,26 @@ async def game_night_steps(pg, mode):
     await home(pg)
 
 @test
+async def sweep_night(pg, mode):
+    # Game Night for four at Commander life: names, dice, coin, who goes first, running out of life, and it survives a restart.
+    async with fresh(pg, mode) as pg:
+        await pg.click("[data-go=night]"); await pg.click("#ntCount button >> nth=2"); await pg.click("#ntLife button >> nth=1")
+        await pg.fill("#ntNames input >> nth=2", "Nana"); await pg.click("#ntStart")
+        assert await pg.evaluate("night.players.map(p => p.life).join()") == "40,40,40,40" and await pg.evaluate("night.players[2].name") == "Nana"
+        await pg.click('[data-roll="6"]'); assert "🎲" in await pg.inner_text("#ntRoll")
+        await pg.click("#ntCoin"); assert "🪙" in await pg.inner_text("#ntRoll")
+        await pg.click("#ntFirst"); await pg.wait_for_function("night.turn != null", timeout=8000)
+        assert "goes first" in await pg.inner_text("#ntRoll") or "👑" in await pg.inner_text("#ntRoll"), "no first player"
+        for _ in range(8): await pg.click("#ntBoard .nt-p >> nth=1 >> .five button >> nth=0")
+        assert await pg.evaluate("night.players[1].life") == 0 and "💤" in await pg.inner_text("#ntBoard .nt-p >> nth=1"), "out of life not shown"
+        for _ in range(4):
+            await pg.click("#ntNextTurn", force=True); assert await pg.evaluate("night.turn") != 1, "a player who is out still got a turn"
+        await snap(pg, mode, "night-four")
+        saved = await pg.evaluate(SAVED)
+    async with fresh(pg, mode, saved=saved) as pg:  # a restart
+        await pg.click("[data-go=night]"); assert await pg.is_visible("#ntGame") and await pg.evaluate("night.players && night.players[2].name") == "Nana", f"game lost after a restart: {await pg.evaluate('[JSON.stringify(night), localStorage.getItem(\"luna_night\"), current]')}"
+
+@test
 async def level_up(pg, mode):
     await pg.evaluate("window.__quietCelebrations = false; xp = 14; stars = 0; addStar()")
     await pg.wait_for_function("!document.getElementById('celebrate').classList.contains('hidden')", timeout=3000)
@@ -945,6 +1033,21 @@ async def level_up(pg, mode):
     assert await pg.evaluate("stars") == 6 and await pg.evaluate("xp") == 15, "level-up bonus wrong"
     assert "Spark Student" in await pg.inner_text("#lvlLine"), "home level line not updated"
     await pg.evaluate("window.__quietCelebrations = true"); await dismiss(pg)
+
+@test
+async def sweep_ladder(pg, mode):
+    # All ten wizard levels and all sixteen stickers, one star at a time.
+    async with fresh(pg, mode) as pg:
+        got = await pg.evaluate("""(() => { window.__quietCelebrations = false; const out = [], real = queueCelebrate;
+            queueCelebrate = o => out.push(o.title); xp = 0; stars = 0; while (xp < LEVELS[LEVELS.length - 1][0]) addStar(1); queueCelebrate = real; return out; })()""")
+        ups = [t for t in got if t.startswith("Level ")]
+        assert [int(t.split()[1].rstrip(":")) for t in ups] == list(range(2, 11)), f"level celebrations: {ups}"
+        assert got.count("New sticker!") >= 16, "stickers missing"
+        assert "top level" in await pg.evaluate("go('home', true); $('lvlLine').textContent"), "the top level isn't shown"
+        await snap(pg, mode, "reward-top-level")
+        await pg.evaluate("go('book', true)")
+        assert await pg.locator("#stickers .stk:not(.empty)").count() == await pg.evaluate("Math.floor(xp / 10)") and await pg.evaluate("scEarned()") == 16, "not every sticker earned"
+        await snap(pg, mode, "reward-stickers")
 
 @test
 async def star_shop(pg, mode):
@@ -967,6 +1070,47 @@ async def star_shop(pg, mode):
     assert await pg.evaluate("levelFor(xp)") == lv, "shopping changed the level"
     assert await pg.locator('.tool[data-tool="emo:🦄"]').count() == 1, "unicorn stamp missing from Art Studio"
     await home(pg)
+
+@test
+async def sweep_shop(pg, mode):
+    # Buy every item in the Star Shop with two taps, then use it where she would.
+    async with fresh(pg, mode) as pg:
+        await pg.evaluate("stars = 2000; renderStars(); go('shop', true)")
+        items = await pg.evaluate("SHOP.filter(i => i.price > 0 && !shopHidden(i)).map(i => ({ id: i.id, price: i.price }))")
+        assert len(items) >= 20, f"the shop looks short: {len(items)}"
+        for it in items:
+            btn = f'[data-item="{it["id"]}"] button'
+            s0 = await pg.evaluate("stars")
+            await pg.click(btn); await pg.click(btn, force=True)
+            assert await pg.evaluate("i => !!owned[i]", it["id"]) and await pg.evaluate("stars") == s0 - it["price"], f"{it['id']} not bought"
+            assert await pg.is_visible("#celebrate"), f"no celebration for {it['id']}"
+            await pg.click("#celOk")
+        await snap(pg, mode, "shop-all-bought")
+        for k in [i["id"][5:] for i in items if i["id"].startswith("kind:")]:
+            await pg.evaluate("go('maker', true)"); await pg.click(f'#kindRow [data-k="{k}"]')
+            n = await pg.evaluate("pets.length"); await pg.click("#savePet"); await pg.click("#celOk")
+            assert await pg.evaluate("pets.length") == n + 1 and await pg.evaluate("pets[pets.length - 1].kind") == k, f"couldn't make a {k}"
+        for a in [i["id"][4:] for i in items if i["id"].startswith("acc:")]:
+            await pg.evaluate("go('maker', true)"); plain = await pg.evaluate("petImg({ ...draft, acc: 'none' })")
+            await pg.click(f'#accRow [data-a="{a}"]')
+            assert await pg.evaluate("draft.acc") == a and await pg.evaluate("petImg(draft)") != plain, f"accessory {a} doesn't show"
+        await snap(pg, mode, "shop-accessory")
+        await pg.evaluate("go('studio', true)"); await pg.click("#stNew")
+        for t in ("gold", "emo:🦄", "emo:⭐"):
+            await pg.evaluate("px.clearRect(0, 0, pc.width, pc.height); true")
+            await pg.click(f'[data-tool="{t}"]'); await stroke(pg)
+            assert await pg.evaluate("px.getImageData(0, 0, pc.width, pc.height).data.some(v => v)"), f"{t} doesn't paint"
+        await snap(pg, mode, "shop-brushes")
+        await pg.evaluate("$('paint').classList.add('hidden'); go('shop', true)")
+        for th in [i["id"] for i in items if i["id"].startswith("theme:")]:
+            await pg.click(f'[data-item="{th}"] button')
+            assert await pg.evaluate("t => theme === t.slice(6) && document.body.classList.contains('theme-' + theme)", th), f"{th} didn't apply"
+            await snap(pg, mode, "theme-" + th[6:])
+        saved, want = await pg.evaluate(SAVED), await pg.evaluate("theme")
+    async with fresh(pg, mode, saved=saved) as pg:  # a restart
+        assert await pg.evaluate("l => l.every(i => owned[i.id])", items) and await pg.evaluate("t => theme === t && document.body.classList.contains('theme-' + t)", want), \
+            "purchases lost after a restart: " + str(await pg.evaluate("""l => ({ missing: l.filter(i => !owned[i.id]).map(i => i.id), theme, cls: document.body.className,
+                saved: Object.keys(localStorage) })""", items)) + f" (theme before: {want!r})"
 
 @test
 async def secrets(pg, mode):
@@ -1469,6 +1613,18 @@ async def listen_mode_all_pages(pg, mode):
     await dismiss(pg); await pg.evaluate("listenMode = false"); await home(pg)
 
 @test
+async def sweep_listen(pg, mode):
+    # Eyes-closed mode, every page of every lesson (bonus ones too): it renders, and a question has two halves with one right.
+    async with fresh(pg, mode) as pg:
+        bad = await pg.evaluate("""(() => { const out = []; listenMode = true;
+            for (const l of LESSONS){ startLesson(l.id); if (!lsn.lp.length) out.push(l.id + ': empty');
+              lsn.lp.forEach((p, i) => { lsn.i = i; renderListenPage();
+                if (p.t === 'quiz' ? !(document.querySelectorAll('#lPage .lhalf').length === 2 && document.querySelectorAll('#lPage .lhalf[data-ok]').length === 1) : !document.querySelector('#lText')) out.push(`${l.id} page ${i}`); }); }
+            return out; })()""")
+        assert not bad, f"eyes-closed pages broken: {bad}"
+        await snap(pg, mode, "school-listen")
+
+@test
 async def star_map_treasures(pg, mode):
     await pg.evaluate("setStat('battleStreak', 10); setStat('countStreak', 9); setStat('bubbleCasts', 10); checkTreasures()")
     assert await pg.evaluate("!!treasures.battle && !!treasures.bubble && !treasures.count"), "treasure thresholds wrong"
@@ -1481,6 +1637,35 @@ async def star_map_treasures(pg, mode):
     assert await pg.evaluate("!!owned['theme:starlight']"), "Starlight theme not unlocked"
     await pg.evaluate("go('shop', true)"); assert await pg.locator('[data-item="theme:starlight"]').count() == 1, "Starlight not shown in shop"
     await dismiss(pg); await home(pg)
+
+@test
+async def sweep_treasures(pg, mode):
+    # Each Star Map treasure, earned by doing the last step the way she would (progress seeded one short).
+    async with fresh(pg, mode, fast=True) as pg:
+        async def earned(t):
+            await pg.wait_for_function(f"!!treasures.{t}", timeout=5000)
+            await dismiss(pg); await pg.evaluate("go('stars', true)"); await snap(pg, mode, "treasure-" + t)
+        right = "[...document.querySelectorAll('#cAns .ans')].find(b => +b.textContent === total(cCur)).click()"
+        await pg.evaluate("stats.countStreak = 9; go('count', true)"); await pg.evaluate(right); await earned("count")
+        await pg.evaluate("stats.battleStreak = 9; go('battle', true)")
+        await pg.evaluate("document.querySelector(`#battle .yesno .ans[data-yes='${bAtk.p + (bTwist ? 2 : 0) >= bDef.t ? 1 : 0}']`).click()"); await earned("battle")
+        await pg.evaluate("stats.fogStreak = 4; go('fog', true)"); await pg.evaluate(FOG_RIGHT); await earned("fog")
+        await pg.evaluate("stats.bubbleCasts = 9; go('bubbles', true)")
+        await pg.evaluate("(() => { let n = 0; while (bb.on && n++ < 300){ const need = bb.slots.find(s => !s.full); const b = [...document.querySelectorAll('.bub:not(.popped)')].find(x => need.k === 'N' || x.classList.contains(need.k));"
+                          " if (!b){ $('bubField').innerHTML = ''; spawnBubble(); continue; } b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); } })()"); await earned("bubble")
+        await pg.evaluate("stats.petsMade = 9; go('maker', true)"); await pg.click("#savePet"); await earned("keeper")
+        await pg.evaluate("stats.paintings = 7; go('studio', true)"); await pg.click("#stNew"); await stroke(pg); await pg.click("#pDone"); await earned("painter")
+        await pg.evaluate("go('echo', true)"); await pg.click("#echoGo")
+        await pg.wait_for_function("echo.on && !echo.busy && echo.seq.length === 1")
+        await pg.evaluate("echo.seq = 'URPGURPG'.split(''); echo.pos = 0")
+        for k in "URPGURPG": await pg.click(f'[data-pad="{k}"]')
+        await earned("echo")
+        await pg.evaluate("go('pop', true)"); await pg.click("#popGo"); await pg.evaluate("pop.score = 25; pop.end = Date.now()"); await earned("faerie")
+        await pg.evaluate("CARDS.forEach(c => cast[c.name] = 1); delete cast['Goldspan Dragon']; pool.U = 7; pool.R = 7; go('window', true)")
+        await pg.click('#shelf .mini[aria-label^="Goldspan Dragon"]', force=True); await earned("collector")
+        await pg.evaluate("EGGS.forEach(e => { if (e.id !== 'rootha') eggs[e.id] = 1; }); delete eggs.rootha; store('luna_eggs', eggs); go('home', true)")
+        for _ in range(7): await pg.click("#roothaImg", force=True)
+        await earned("secrets")
 
 async def fresh_backup(pg):
     # Tap Save and wait for THIS backup to land (a fixed sleep read a stale one when familiar was busy).
@@ -2369,6 +2554,94 @@ async def game_levels_and_trophies(pg, mode):
     await pg.evaluate("go('fog', true)"); assert await pg.locator("#fogOpts button").count() == 4, "Magic Fog level 3 should offer 4 choices"
     await pg.evaluate("stats.gxp = {}; go('fog', true)"); assert await pg.locator("#fogOpts button").count() == 3, "Magic Fog level 1 should offer 3 choices"
     await home(pg)
+
+async def win_round(pg, g, rk):
+    """Play one winning round of game g the way she would, on the screen that is already open."""
+    if g == "window":
+        if rk:
+            c = await pg.evaluate("(c => ({ u: c.u, r: c.r, g: c.g }))(wishCard())")
+            for _ in range(c["u"]): await pg.click("#addBlue")
+            for _ in range(c["r"] + c["g"]): await pg.click("#addRed")
+            await pg.click("#wishBox .mini", force=True)
+        else:
+            for _ in range(3): await pg.click("#addPurple")
+            await pg.click("#shelf .mini.ready >> nth=0", force=True)
+    elif g == "bubbles":
+        await pg.evaluate("(() => { let n = 0; while (bb.on && n++ < 300){ const need = bb.slots.find(s => !s.full); const b = [...document.querySelectorAll('.bub:not(.popped)')].find(x => need.k === 'N' || x.classList.contains(need.k));"
+                          " if (!b){ $('bubField').innerHTML = ''; spawnBubble(); continue; } b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); } })()")
+    elif g == "memory":
+        pairs = {}
+        for i, k in enumerate(await pg.evaluate("mem.map(m => m.k)")): pairs.setdefault(k, []).append(i)
+        for a, b in pairs.values():
+            await pg.click(f"#memGrid .mcard >> nth={a}"); await pg.click(f"#memGrid .mcard >> nth={b}")
+            await pg.wait_for_function(f"mem[{a}].done && !memLock", timeout=4000)
+        await pg.wait_for_selector("#celebrate:not(.hidden)", timeout=5000)
+    elif g == "count":
+        await pg.evaluate("[...document.querySelectorAll('#cAns .ans')].find(b => +b.textContent === total(cCur) - cHave).click()")
+    elif g == "battle":
+        await pg.evaluate("document.querySelector(`#battle .yesno .ans[data-yes='${bAtk.p + (bAtk2 ? bAtk2.p : 0) + (bTwist ? 2 : 0) >= bDef.t ? 1 : 0}']`).click()")
+    elif g == "says":
+        # every move is a real "Rootha says" that earns its star
+        await pg.evaluate("window.__r = Math.random; let k = 0; Math.random = () => (++k * 0.047) % 0.3; true")
+        s0 = await pg.evaluate("stars"); await pg.click("#saysPlay")
+        await pg.wait_for_function(f"stars > {s0}", timeout=15000)
+        await pg.evaluate("Math.random = __r; true"); await pg.click("#saysPlay")
+    elif g == "echo":
+        s0 = await pg.evaluate("stars"); await pg.click("#echoGo")
+        for _ in range(6):
+            await pg.wait_for_function("echo.on && !echo.busy && echo.pos === 0 && $('echoHint').textContent.includes('Your turn')", timeout=20000)  # not the start delay
+            seq = await pg.evaluate("echo.back ? echo.seq.slice().reverse() : echo.seq.slice()")
+            for k in seq: await pg.click(f'[data-pad="{k}"]')
+            if await pg.evaluate("stars") > s0: break
+    elif g == "pop":
+        await pg.click("#popGo")
+        await pg.evaluate("(() => { for (let n = 0; n < 300; n++){ popShow(); const i = Object.keys(pop.up).find(k => pop.up[k].who[1] === 1 && (!pop.rk || pop.up[k].color === pop.call)); if (i !== undefined){ popHit(+i); return; }"
+                          " Object.keys(pop.up).forEach(k => { clearTimeout(pop.up[k].t); popHide(+k); }); } })()")
+        assert await pg.evaluate("pop.score") >= 1, "no faerie caught"
+        await pg.evaluate("pop.end = Date.now()"); await pg.wait_for_function("!pop.on", timeout=5000)
+    elif g == "fog":
+        await pg.evaluate(FOG_RIGHT)
+    elif g == "catch":
+        await pg.click("#catchGo")
+        drop = "v => { catchSpawn(v); const it = tc.items[tc.items.length - 1]; it.x = tc.x; it.y = 0.8; catchAdvance(0.2); }"
+        if rk:
+            while await pg.evaluate("tc.chests") < 1: await pg.evaluate(drop, await pg.evaluate("Math.min(3, tc.need - tc.sum)"))
+        else:
+            await pg.evaluate(drop, 1); await pg.evaluate("tc.end = Date.now()"); await pg.wait_for_function("!tc.on", timeout=5000)
+    elif g == "party":
+        idx = await pg.evaluate("(function f(i, left){ if (left === 0) return []; if (i >= party.hand.length) return null; const a = f(i + 1, left - total(party.hand[i])); return a ? [i, ...a] : f(i + 1, left); })(0, party.need)")
+        for i in idx: await pg.click(f"#ptHand button >> nth={i}")
+    elif g == "words":
+        for c in await pg.evaluate("wd.word"): await pg.locator(f'#wTiles .wtile[data-c="{c}"]:not([disabled])').first.click()
+
+ROCKET_GAMES = ["window", "bubbles", "memory", "count", "battle", "says", "echo", "pop", "fog", "catch"]
+
+async def sweep_games(pg, mode, games):
+    for g in games:
+        for level, xp0 in ((1, 0), (2, 9), (3, 24), (4, 49), (5, 99), (5, 150)):  # each win carries her over the next step
+            await dismiss(pg); await pg.evaluate(f"go('home', true); stats.gxp = {{ {g}: {xp0} }}; stats.big = {{}}; go('{g}', true)")
+            s0 = await pg.evaluate("stars")
+            await win_round(pg, g, False)
+            assert await pg.evaluate("stars") > s0 and await pg.evaluate(f"gameXP('{g}')") > xp0, f"{g} level {level}: no star for winning"
+            assert await pg.evaluate(f"gameLevel('{g}')") >= level, f"{g}: level {level} not reached"
+            if xp0 == 150: await snap(pg, mode, f"level5-{g}")
+            await dismiss(pg)
+        if g in ROCKET_GAMES:
+            await dismiss(pg); await pg.evaluate(f"go('home', true); stats.gxp = {{ {g}: 150 }}; stats.big = {{ {g}: true }}; stats.rocket = {{}}; go('{g}', true)")
+            await win_round(pg, g, True)
+            assert await pg.evaluate(f"stats.rocket.{g} >= 1"), f"{g}: no rocket win at level 5"
+            await snap(pg, mode, f"rocket5-{g}")
+            await dismiss(pg)
+
+@test
+async def sweep_levels_cards(pg, mode):
+    async with fresh(pg, mode, fast=True) as pg:
+        await sweep_games(pg, mode, ["window", "bubbles", "memory", "count", "battle", "party"])
+
+@test
+async def sweep_levels_play(pg, mode):
+    async with fresh(pg, mode, fast=True) as pg:
+        await sweep_games(pg, mode, ["says", "echo", "pop", "fog", "catch", "words"])
 
 @test
 async def celebrations_wait_for_the_round(pg, mode):
@@ -3425,6 +3698,26 @@ async def dragon_tier_core(pg, mode):
             Object.assign(week, wk); store('luna_week', week);
             stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
         await home(pg)
+
+@test
+async def sweep_prizes(pg, mode):
+    # The rocket ladder's prizes, earned by fifty rocket wins and then actually used.
+    async with fresh(pg, mode) as pg:
+        await pg.evaluate("stats.big = { count: true }; go('count', true); for (let i = 0; i < 50; i++) addStar(1)")
+        assert await pg.evaluate("['brush:planet','theme:galaxy','acc:rocket','brush:comet'].every(k => owned[k]) && rocketWins() === 50"), "prizes not earned"
+        await pg.evaluate("go('maker', true)"); plain = await pg.evaluate("petImg({ ...draft, acc: 'none' })")
+        await pg.click('#accRow [data-a="rocket"]'); assert await pg.evaluate("petImg(draft)") != plain, "rocket accessory doesn't show"
+        await snap(pg, mode, "prize-rocket-creature")
+        await pg.evaluate("go('studio', true)"); await pg.click("#stNew")
+        for t in ("emo:🪐", "emo:🌠"):
+            await pg.evaluate("px.clearRect(0, 0, pc.width, pc.height); true"); await pg.click(f'[data-tool="{t}"]'); await stroke(pg)
+            assert await pg.evaluate("px.getImageData(0, 0, pc.width, pc.height).data.some(v => v)"), f"{t} doesn't paint"
+        await snap(pg, mode, "prize-stamps")
+        await pg.evaluate("$('paint').classList.add('hidden'); go('shop', true)"); await pg.click('[data-item="theme:galaxy"] button')
+        assert await pg.evaluate("document.body.classList.contains('theme-galaxy')"), "galaxy colors don't apply"
+        await snap(pg, mode, "prize-galaxy")
+        await pg.evaluate("go('stars', true)"); assert await pg.locator("#rGrid .tcard.got").count() == 6, "ladder not full"
+        await snap(pg, mode, "prize-ladder")
 
 async def run_mode(browser, mode):
     ctx = await browser.new_context(viewport={"width": 400, "height": 860}, has_touch=True)

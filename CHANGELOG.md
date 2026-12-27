@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- 🐉 Magic Fog dragon: an upside-down peek of the picture.
+- 🐉 Who Wins? dragon: pick the helper who makes enough.
+- 🐉 Rootha Says dragon: three moves in a row.
+- 🐉 Treasure Catch dragon: make ten.
+- 🐉 Mana Bubbles dragon: pop the colors from memory.
+- 🐉 Faerie Pop dragon: pop every faerie except the color Rootha calls.
+- 🎵 Spell Echo: a tap before the first colors play is no longer a mistake.
+- Mana circles stay in one row on a small phone.
+- Magic Fog and Memory Match grids no longer leave one lonely tile on a row.
 - 🗣️ Rootha has her own voice on the tablet: Cori, a natural British voice, built into the app. She talks with no
   internet and needs nothing installed. If it can't load, the tablet's voice takes over. The app is about 80 MB now.
 - ✈️ On plane or hotel Wi-Fi that never answers, Rootha keeps talking: a cloud-voice line waits 4 seconds at most (it
