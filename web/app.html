@@ -927,7 +927,7 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
       <div class="wtiles" id="wTiles"></div>
       <button class="next hidden" id="wNext">Next word ▶</button>
     </div>
-    <div class="hint">Tap the letters to spell the picture. Tap the picture to hear it again.</div>
+    <div class="hint" id="wHint">Tap the letters to spell the picture. Tap the picture to hear it again.</div>
   </section>
 
   <!-- SPELL ECHO -->
@@ -2216,7 +2216,8 @@ function newWord(hello = ""){
     const b = document.createElement("button"); b.className = "wtile"; b.dataset.c = c; b.textContent = c; b.setAttribute("aria-label", "Letter " + c.toUpperCase());
     b.onclick = () => wordTap(b); T.appendChild(b);
   });
-  $("wPic").textContent = wd.dg ? "🐉" : set[wd.word]; $("wNext").classList.add("hidden"); renderWordSlots();
+  $("wPic").textContent = wd.dg ? "🐉" : set[wd.word];
+  $("wHint").textContent = wd.dg ? "Listen, then tap the letters. Tap the dragon to hear the word again." : "Tap the letters to spell the picture. Tap the picture to hear it again."; $("wNext").classList.add("hidden"); renderWordSlots();
   say(wd.dg ? `Dragon level! The dragon is hiding the picture. Listen. ${wordAsk()}` : hello + wordAsk() + (hello ? dragonInvite("words") : ""));
 }
 function wordTap(b){

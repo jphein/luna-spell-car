@@ -693,6 +693,7 @@ async def spell_words_dragon(pg, mode):
         line = await pg.evaluate("__said.at(-1)")
         assert line.startswith("Dragon level!") and await pg.evaluate("wd.word in WORDS4"), line
         assert await pg.inner_text("#wPic") == "🐉" and await pg.locator("#wSlots .ghost").count() == 0, "the answer is showing"
+        assert "dragon" in await pg.inner_text("#wHint"), "the hint still talks about a picture"
         for _ in range(2):
             i = await pg.evaluate("[...document.querySelectorAll('#wTiles .wtile')].findIndex(b => b.dataset.c !== wd.word[0])")
             await pg.locator("#wTiles .wtile").nth(i).click()
