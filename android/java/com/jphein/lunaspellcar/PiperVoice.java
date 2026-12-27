@@ -73,12 +73,13 @@ final class PiperVoice {
 
     private PiperVoice(Context app) {
         this.app = app;
-        usable = bundled() && strikes() < 2;
+        usable = bundled() && strikes() < MAX_STRIKES;
         Log.i(TAG, "bundled=" + bundled() + " strikes=" + strikes() + " usable=" + usable);
         if (usable) maker.execute(new Runnable() { @Override public void run() { load(); } });
     }
 
     void setListener(Listener l) { listener = l; }
+    void clearListener(Listener l) { if (listener == l) listener = null; }  // an old activity must not silence the new one
     boolean usable() { return usable; }
 
     /* ---------- loading ---------- */
@@ -92,15 +93,16 @@ final class PiperVoice {
         try { return NAME + "@" + app.getPackageManager().getPackageInfo(app.getPackageName(), 0).lastUpdateTime; }
         catch (PackageManager.NameNotFoundException e) { return NAME; }
     }
-    /** A native crash while loading takes the whole app down. Loads that never came back are counted, and after two the
-        app stops trying (until the next install) and uses the tablet's voice: a plain voice, never a crash loop. */
+    /** A native crash while loading takes the whole app down. Loads that never came back are counted, and after three the
+        app stops trying (until the next install) and uses the tablet's voice: a plain voice, never a crash loop. Three,
+        because closing the app in the middle of a load looks the same. */
+    private static final int MAX_STRIKES = 3;
     private int strikes() { SharedPreferences p = prefs(); return build().equals(p.getString("build", "")) ? p.getInt("strikes", 0) : 0; }
     private void setStrikes(int n) { prefs().edit().putString("build", build()).putInt("strikes", n).commit(); }
 
     private void load() {
         long t0 = SystemClock.elapsedRealtime();
         String result;
-        setStrikes(strikes() + 1);
         try {
             // No-backup storage: the unpacked voice must not use up Android's 25 MB backup of Luna's own things.
             final File dir = new File(app.getNoBackupFilesDir(), "voice");
@@ -114,6 +116,7 @@ final class PiperVoice {
             }
             long t1 = SystemClock.elapsedRealtime();
             Context inDir = new ContextWrapper(app) { @Override public File getFilesDir() { return dir; } };  // where engine-lib unpacks espeak
+            setStrikes(strikes() + 1);
             result = engine.loadModel(inDir, model.getPath(), tokens.getPath(), Math.min(4, Runtime.getRuntime().availableProcessors()));
             if ("Success".equals(result)) {
                 sampleRate = engine.getSampleRate();
