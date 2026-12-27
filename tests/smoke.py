@@ -602,6 +602,43 @@ async def rootha_says_rocket(pg, mode):
         await pg.evaluate(f"(() => {{ say = window.__say || say; stats.big = {keep} || {{}}; store('luna_stats', stats); }})()")
         await home(pg)
 
+
+@test
+async def rootha_says_dragon(pg, mode):
+    # 🐉 Three moves in a row.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp, week])")
+    last = lambda: pg.evaluate("__said.at(-1)")
+    try:
+        await pg.evaluate("""window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); };
+            window.__qc = queueCelebrate; queueCelebrate = () => {}; delete stats.big; delete stats.dragon; delete stats.dwins;
+            stats.rocket = { ...stats.rocket, says: 3 }; true""")
+        await pg.click("[data-go=says]")
+        await dismiss(pg); await pg.click("#rocketBtn")
+        assert "tap the dragon" in await last(), f"no dragon invite: {await last()}"
+        await dismiss(pg); await pg.click("#rocketBtn")
+        line = await last()
+        assert await pg.evaluate("dragonOn('says') && rocketOn('says')") and line.startswith("Dragon") and "tap the" not in line.split("!")[0], f"dragon intro: {line!r}"
+        assert "Three moves" in line, line
+        await pg.evaluate("__said.length = 0"); await pg.click("#saysPlay")
+        await pg.wait_for_function("__said.some(t => t.includes(', then '))", timeout=8000)
+        spoken = await pg.evaluate("__said.find(t => t.includes(', then '))")
+        moves = await pg.evaluate("t => MOVES.filter(m => t.includes(m[1])).sort((a, b) => t.indexOf(a[1]) - t.indexOf(b[1])).map(m => m[0])", spoken)
+        assert len(moves) == 3 and "irst " in spoken, f"not three moves in order: {spoken}"
+        assert await pg.locator("#saysCmd .emo").inner_text() == " ➡️ ".join(moves), "the pictures don't show the three moves in order"
+        await pg.set_viewport_size({"width": 360, "height": 800})
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "three moves scroll sideways"
+        await pg.set_viewport_size({"width": 400, "height": 860})
+        await dismiss(pg); await pg.click("#rocketBtn")
+        assert await pg.evaluate("!saysOn") and "➡️" not in await pg.inner_text("#saysCmd"), "dragon off didn't start the game afresh"
+    finally:
+        await pg.evaluate("""k => { const [st, ow, s, x, wk] = JSON.parse(k); say = window.__say || say; queueCelebrate = window.__qc || queueCelebrate;
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
+            Object.assign(week, wk); store('luna_week', week);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
+        await home(pg)
+
 @test
 async def story_time(pg, mode):
     if mode != "web": return
