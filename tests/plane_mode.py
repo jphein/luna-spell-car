@@ -87,6 +87,8 @@ def private(cmd):
     if "uid=" in sh(f"run-as {PKG} id", ok=False): return sh(f"run-as {PKG} sh -c '{cmd}'", ok=False)
     adb("root", ok=False); adb("wait-for-device")
     return sh(f"cd /data/data/{PKG} && {cmd}", ok=False)
+def fast(log):
+    m = re.search(r"speed make_ms=(\d+) audio_ms=(\d+)", log); return bool(m) and int(m[1]) <= 3 * int(m[2])
 def voice_log(): return sh("logcat -d -v raw -s LunaVoice:*")
 def start(): sh(f"am start -W -n {PKG}/.MainActivity"); return Page()
 def online(): return "yes" in sh("(ping -c 1 -W 3 1.1.1.1 >/dev/null 2>&1 || toybox nc -w 3 1.1.1.1 443 </dev/null >/dev/null 2>&1) && echo yes", ok=False)
@@ -118,10 +120,10 @@ def main():
         check(r["end"] - r["start"] > 1500, f"Rootha speaks with no internet (first line, the voice still loading): {r}")
         # A phone's ARM code on an x86_64 emulator is translated and about 20 times too slow: there the app must notice, and
         # leave Cori out. Anywhere else she has to be fast enough.
-        until(lambda: re.search("speed make_ms|not loaded", voice_log()), 240, 1); time.sleep(1); log = voice_log()
+        until(lambda: "not loaded" in voice_log() or fast(voice_log()) or voice_log().count("speed make_ms") > 1, 300, 1); time.sleep(1); log = voice_log()
         print(f"       {re.findall(r'(?:loaded|speed|not loaded).*', log)}")
         slow = sh(f"dumpsys package {PKG} | grep -m1 primaryCpuAbi").split("=")[-1] != sh("getprop ro.product.cpu.abi")
-        check("loaded unpack_ms" in log, "the built-in voice loads")
+        check("loaded unpack_ms" in log and min([int(m) for m in re.findall(r"audio_ms=(\d+)", log)] or [0]) > 1000, "the built-in voice loads and makes a whole sentence")
         if slow: check("too slow" in log and not piper(page), "translated ARM code: the app sees Cori is too slow and uses the tablet's voice")
         else: check("too slow" not in log and piper(page), "Cori is fast enough to be the voice")
         r = page.speak("Zorblax lost his hat. A kind cloud gave it back! He danced until bedtime.")
