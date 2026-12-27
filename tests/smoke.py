@@ -297,6 +297,54 @@ async def who_wins_rocket(pg, mode):
             stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
         await home(pg)
 
+
+@test
+async def who_wins_dragon(pg, mode):
+    # 🐉 One friend is short: pick the helper (of two) whose power makes enough.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp, week])")
+    last = lambda: pg.evaluate("__said.at(-1)")
+    try:
+        await pg.evaluate("""window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); };
+            window.__qc = queueCelebrate; queueCelebrate = () => {}; delete stats.big; delete stats.dragon; delete stats.dwins;
+            stats.rocket = { ...stats.rocket, battle: 3 }; true""")
+        await pg.click("[data-go=battle]")
+        await dismiss(pg); await pg.click("#rocketBtn")
+        assert "tap the dragon" in await last(), f"no dragon invite: {await last()}"
+        await dismiss(pg); await pg.click("#rocketBtn")
+        line = await last()
+        assert await pg.evaluate("dragonOn('battle') && rocketOn('battle')") and line.startswith("Dragon") and "tap the" not in line.split("!")[0], f"dragon intro: {line!r}"
+        assert await pg.locator("#bHelp button").count() == 2 and not await pg.is_visible("#battle .yesno"), "no two helpers to pick from"
+        read = "({ a: bAtk.p, t: bDef.t, h: bHelpers.map(c => c.p), names: new Set([bAtk.name, bDef.name, ...bHelpers.map(c => c.name)]).size })"
+        sides = set()
+        for _ in range(30):
+            r = await pg.evaluate(read)
+            ok = [r["a"] + h >= r["t"] for h in r["h"]]
+            assert r["names"] == 4 and r["a"] < r["t"] and sorted(ok) == [False, True] and min(r["h"]) > 0, f"bad battle: {r}"
+            sides.add(ok.index(True)); await pg.evaluate("newBattle()")
+        assert sides == {0, 1}, "the right helper is always on the same side"
+        r = await pg.evaluate(read); right = [r["a"] + h >= r["t"] for h in r["h"]].index(True)
+        assert await pg.locator(f"#bHelp button >> nth={right} >> .dot").count() == r["h"][right], "dots don't show the power"
+        box = await pg.locator("#bHelp button >> nth=0").bounding_box(); assert box["height"] >= 52
+        s0 = await pg.evaluate("stars")
+        await pg.click(f"#bHelp button >> nth={1 - right}")
+        assert await pg.evaluate("stars") == s0 and not await pg.is_visible("#bNext") and "try again" in (await last()).lower(), "wrong helper cost something or counted"
+        await pg.click(f"#bHelp button >> nth={right}")
+        assert await pg.is_visible("#bNext") and f"{r['a']} + {r['h'][right]} = {r['a'] + r['h'][right]}" in await pg.inner_text("#bExplain")
+        assert await pg.is_visible("#bA2") and await pg.evaluate("stats.dwins.battle") == 1, "no dragon win"
+        await pg.set_viewport_size({"width": 360, "height": 800})
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "scrolls sideways at 360"
+        await pg.set_viewport_size({"width": 400, "height": 860})
+        await dismiss(pg); await pg.click("#rocketBtn")
+        assert await pg.is_visible("#battle .yesno") and not await pg.is_visible("#bHelp"), "dragon off didn't restore the old game"
+    finally:
+        await pg.evaluate("""k => { const [st, ow, s, x, wk] = JSON.parse(k); say = window.__say || say; queueCelebrate = window.__qc || queueCelebrate;
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
+            Object.assign(week, wk); store('luna_week', week);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
+        await home(pg)
+
 @test
 async def dragon_party(pg, mode):
     # Spend all the mana: invite creature friends until their costs add up to exactly the number.

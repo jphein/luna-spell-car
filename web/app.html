@@ -167,6 +167,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .question::after{content:" 🔁";font-size:16px}
 .yesno{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .yesno .ans{font-size:23px}
+#bHelp:not(.hidden){display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .explain{min-height:1.5em;margin-top:12px;font-size:19px;color:var(--muted)}
 .next{margin-top:14px;padding:16px 28px;border-radius:999px;background:var(--btn);color:#fff;font-size:22px;font-weight:700;box-shadow:0 5px 0 rgba(0,0,0,.2)}
 .next:active{transform:translateY(3px)}
@@ -895,6 +896,7 @@ body.theme-plane .game-btn{background:linear-gradient(90deg,var(--stripe) 0 33%,
           <div class="stat"><span id="heartIco"></span><span id="bBt"></span></div><div class="dots" id="bBd"></div></div>
       </div>
       <div class="question" id="bQ"></div>
+      <div id="bHelp" class="hidden"></div>
       <div class="yesno">
         <button class="ans" data-yes="1">Yes, defeated!</button>
         <button class="ans" data-yes="0">No, it's safe!</button>
@@ -2117,7 +2119,9 @@ function pickDuo(cr){
   return rnd(some.length ? some : all);
 }
 function newBattle(opened){
-  bMissed = false; const rk = rocketOn("battle");
+  bMissed = false; const rk = rocketOn("battle"), dr = dragonOn("battle");
+  document.querySelector("#battle .yesno").classList.toggle("hidden", dr); $("bHelp").classList.toggle("hidden", !dr);
+  if (dr) return newHelpBattle();
   const cr = allCards().filter(c => c.p !== null);
   const petsIn = cr.filter(c => c.pet);
   let key, tries = 0;
@@ -2143,9 +2147,47 @@ function newBattle(opened){
   document.querySelectorAll("#battle .yesno .ans").forEach(b => b.classList.remove("right", "wrong"));
   sayBattle(opened);
 }
-let bTwist = false;
+let bTwist = false, bHelpers = [];
+/* 🐉 one friend is short: of two helpers, only one has enough power to make up the difference */
+function newHelpBattle(){
+  const cr = allCards().filter(c => c.p !== null), at = cr.filter(c => c.p > 0), all = [];
+  at.forEach(a => cr.forEach(d => {
+    if (d === a || d.t - a.p < 2) return;
+    const yes = at.filter(h => h !== a && h !== d && h.p >= d.t - a.p), no = at.filter(h => h !== a && h !== d && h.p < d.t - a.p);
+    if (yes.length && no.length) all.push({ a, d, yes, no });
+  }));
+  const s = rnd(all.filter(x => x.a.name + x.d.name !== bLastKey));
+  [bAtk, bDef, bAtk2, bTwist] = [s.a, s.d, null, false]; bLastKey = bAtk.name + bDef.name;
+  bHelpers = [rnd(s.yes), rnd(s.no)]; if (Math.random() < 0.5) bHelpers.reverse();
+  ["bPlus", "bF2"].forEach(i => $(i).classList.add("hidden")); $("bF2").parentNode.classList.remove("duo");
+  $("bA").src = bAtk.img; $("bB").src = bDef.img; $("bAn").textContent = bAtk.name; $("bBn").textContent = bDef.name;
+  $("bAp").textContent = bAtk.p; $("bBt").textContent = bDef.t;
+  $("bAd").innerHTML = dots(bAtk.p, "var(--red)"); $("bBd").innerHTML = dots(bDef.t, "var(--violet)");
+  $("bQ").textContent = `${bAtk.name} needs help! Which friend makes enough?`;
+  $("bExplain").textContent = ""; $("bNext").classList.add("hidden");
+  const box = $("bHelp"); box.innerHTML = "";
+  bHelpers.forEach(h => {
+    const b = document.createElement("button"); b.className = "guest";
+    b.innerHTML = `<img src="${h.img}" alt=""><span></span><div class="dots">${dots(h.p, "var(--red)")}</div>`; b.querySelector("span").textContent = `${h.name} ⚔️${h.p}`;
+    b.onclick = () => helpTap(h, b); box.appendChild(b);
+  });
+  sayBattle();
+}
+function helpTap(h, b){
+  if (!$("bNext").classList.contains("hidden")) return;
+  const sum = bAtk.p + h.p, win = sum >= bDef.t;
+  if (!bMissed){ bumpStat("battleTries"); if (win) bumpStat("battleFirst"); }
+  if (!win){ bMissed = true; setStat("battleStreak", 0); b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); boop(); say("Try again! Count both friends' red dots, then compare them with the purple dots."); return; }
+  if (!bMissed) bumpStat("battleStreak"); bMissed = true;
+  ["bPlus", "bF2"].forEach(i => $(i).classList.remove("hidden")); $("bF2").parentNode.classList.add("duo");
+  $("bA2").src = h.img; $("bA2n").textContent = h.name; $("bA2p").textContent = h.p; $("bA2d").innerHTML = dots(h.p, "var(--red)");
+  b.classList.add("in"); addStar(); burst(); chime(); $("bNext").classList.remove("hidden");
+  $("bExplain").textContent = `${bAtk.p} + ${h.p} = ${sum} damage. ${sum} is as big as ${bDef.t} or bigger, so ${bDef.name} is defeated!`;
+  say(`Yes! ${bAtk.p} plus ${h.p} is ${sum}. That's enough. ${bDef.say} is defeated!`);
+}
 function sayBattle(opened){
-  if (bAtk2) return say(`Rocket! ${bAtk.say} has ${bAtk.p} power, and ${bAtk2.say} has ${bAtk2.p} power. They attack together, so add them up! ${bDef.say} has ${bDef.t} toughness. Is ${bDef.say} defeated? Tap the left button for yes, or the right button for no.`);
+  if (dragonOn("battle")) return say(`Dragon level! ${bAtk.say} has ${bAtk.p} power, but ${bDef.say} has ${bDef.t} toughness. One friend is not enough! Tap the helper who makes enough.`);
+  if (bAtk2) return say(`Rocket! ${bAtk.say} has ${bAtk.p} power, and ${bAtk2.say} has ${bAtk2.p} power. They attack together, so add them up! ${bDef.say} has ${bDef.t} toughness. Is ${bDef.say} defeated? Tap the left button for yes, or the right button for no.` + (opened ? dragonInvite("battle") : ""));
   say((bTwist ? `First, Prismari Command deals 2 damage to ${bDef.say}. Then ${bAtk.say} attacks with ${bAtk.p} power! ${bDef.say} has ${bDef.t} toughness. Damage adds up! Is ${bDef.say} defeated?`
              : `${bAtk.say} attacks with ${bAtk.p} power! ${bDef.say} has ${bDef.t} toughness. Is ${bDef.say} defeated?`) + (opened ? rocketInvite("battle") : ""));
 }
@@ -2164,7 +2206,7 @@ document.querySelectorAll("#battle .yesno .ans").forEach(b => b.onclick = () => 
   } else { bMissed = true; setStat("battleStreak", 0); b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); boop(); say(bAtk2 ? "Try again! Count all the red dots, then compare them with the purple dots." : "Try again! Compare the red dots and the purple dots."); }
 });
 $("bNext").onclick = () => newBattle();
-ROCKET.battle = { restart(){ newBattle(); } };
+ROCKET.battle = DRAGON.battle = { restart(){ newBattle(rocketOn("battle")); } };
 
 /* ---------- ROOTHA SAYS ---------- */
 const MOVES = [
