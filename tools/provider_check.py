@@ -34,7 +34,8 @@ def check(url, secrets):
     up = [n for k, n in NAMES if health.get(k)]
     down = [f"{n} ({health['down'][k]})" for k, n in NAMES if k in health["down"]]
     # off with no probe failure: its key is missing on the server (a lost secret reads the same), so it is never "ok"
-    unset = [n for k, n in NAMES if not health.get(k) and k not in health["down"]]
+    # remix is also off when the image model can't repaint (a server-side flag): not a missing key while pictures work
+    unset = [n for k, n in NAMES if not health.get(k) and k not in health["down"] and not (k == "remix" and health.get("image"))]
     status = "fail" if down and not up else "warn" if down or unset or not up else "ok"
     return status, f"{', '.join(up) or 'nothing up'}, down: {', '.join(down) or 'none'}" + (f", not configured: {', '.join(unset)}" if unset else "")
 

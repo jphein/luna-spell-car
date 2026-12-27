@@ -55,5 +55,12 @@ async function health(e) {
   const [, h] = await health(env({ AZURE_SPEECH_ENDPOINT: "https://speech.example/cognitiveservices/v1?format=mp3", AZURE_SPEECH_REGION: "" }));
   check(h.tts === true && !asked.some(u => u.includes("speech.example")), `odd speech URL: not probed, tts stays on (${JSON.stringify(h.down)})`); }
 
+// 5. The minute cron keeps the full TTL even while a provider is down: one dead key must not spend the KV write
+//    budget (the free plan's daily writes) that /story, /image and /tts need.
+{ const e = env(); answers = { veo: 503 }; let puts = 0; const put = e.STATE.put; e.STATE.put = async (k, v) => { if (k === "health:probes") puts++; return put(k, v); };
+  const ctx = { waitUntil: p => p };
+  for (let i = 0; i < 60; i++){ now += 60_000; await worker.scheduled({}, e, { waitUntil: p => { ctx.last = p; } }); await ctx.last; }
+  check(puts <= 7, `cron with Veo down: ${puts} probe writes in an hour (a healthy server makes ~7)`); }
+
 if (fails.length) { console.log(`\n${fails.length} worker unit test(s) failed`); process.exit(1); }
 console.log("All worker unit tests passed");

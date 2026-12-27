@@ -127,11 +127,13 @@ async function runProbes(c) {
 }
 // A failure is cached for at most healthFailTtl seconds (60), so one blip doesn't hide a feature for the whole TTL.
 // KV trouble (a corrupt value, a refused read or write) never breaks /health: the fresh answer is returned anyway.
-async function providersDown(env, c, maxAge = c.healthTtl) {
+// failTtl applies only to /health (the app asking); the minute cron passes none, so a dead provider doesn't make it
+// write KV every minute and spend the daily write budget that /story, /image and /tts need.
+async function providersDown(env, c, maxAge = c.healthTtl, failTtl = maxAge) {
   let saved = null;
   try { saved = env.STATE && JSON.parse(await env.STATE.get("health:probes") || "null"); } catch { saved = null; }
   if (saved && typeof saved.at === "number" && saved.down && typeof saved.down === "object") {
-    const ttl = Object.keys(saved.down).length ? Math.min(maxAge, c.healthFailTtl) : maxAge;
+    const ttl = Object.keys(saved.down).length ? Math.min(maxAge, failTtl) : maxAge;
     if (Date.now() - saved.at < ttl * 1000) return saved.down;
   }
   const down = await runProbes(c);
@@ -357,7 +359,7 @@ export default {
         if (path !== "/health" && !m && !sm) return json(404, { error: "not found" });
         if (!(await authed(req, c))) return json(401, { error: "bad token" });
         if (path === "/health") {
-          const down = await providersDown(env, c), up = {};
+          const down = await providersDown(env, c, c.healthTtl, c.healthFailTtl), up = {};
           for (const k in c.caps) up[k] = c.caps[k] && !down[k];
           return json(200, { ...up, remix: up.remix && !(await env.STATE.get("remix:unsupported").catch(() => null)), down,
                              shorts: !!(env.CLIPS && await env.CLIPS.head("shorts/index.json")), kid: c.kid, voices: [...VOICES].sort() });
