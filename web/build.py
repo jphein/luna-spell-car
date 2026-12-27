@@ -18,7 +18,10 @@ open(os.path.join(ROOT, "dist", "web", "index.html"), "w", encoding="utf-8").wri
 fonts = """<style>@font-face{font-family:"Fredoka";src:url("fonts/Fredoka-Variable.ttf") format("truetype");font-weight:300 700;font-display:block}</style>"""
 android = re.sub(r"<!--FONTS-->.*?<!--/FONTS-->", fonts, src, flags=re.S)
 shim = open(os.path.join(W, "tts-shim.js"), encoding="utf-8").read()
-android = android.replace("<!--SHIM-->", "<script>\n" + shim + "\n</script>")
+VOICE = os.path.join(W, "voice")  # recorded lines, see tools/build_voice_pack.py
+pack = open(os.path.join(VOICE, "index.json"), encoding="utf-8").read() if os.path.exists(os.path.join(VOICE, "index.json")) else "{}"
+android = android.replace("<!--SHIM-->", "<script>window.__VOICE_PACK__ = " + json.dumps(json.loads(pack), ensure_ascii=False, separators=(",", ":"))
+                          + ";</script>\n<script>\n" + shim + "\n</script>")
 # Optional: preconnect the tablet build to a Spell Car server (address + narrow app token only; never Azure/Google keys).
 pre_url, pre_tok = os.environ.get("SPELLCAR_URL", "").strip(), os.environ.get("SPELLCAR_APP_TOKEN", "").strip()
 if pre_url and pre_tok:
@@ -31,4 +34,6 @@ open(os.path.join(A, "index.html"), "w", encoding="utf-8").write(android)
 shutil.copy(os.path.join(W, "fonts", "Fredoka-Variable.ttf"), os.path.join(A, "fonts"))
 shutil.copy(os.path.join(W, "fonts", "OFL.txt"), os.path.join(A, "fonts"))  # the font license travels with the font
 shutil.copy(os.path.join(W, "vendor", "jspdf.umd.min.js"), os.path.join(A, "vendor"))
+if os.path.isdir(VOICE):
+    shutil.copytree(VOICE, os.path.join(A, "voice"), ignore=shutil.ignore_patterns("index.json"))
 print(f"built v{version}: dist/web/index.html and android/assets/")

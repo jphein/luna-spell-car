@@ -62,3 +62,18 @@ Setup, once:
 
 Prefer your own hardware? `tools/iterate-local.sh` does the same with `claude -p` from cron.
 Runs count against your Claude plan's usage.
+
+## Voice pack (Android build)
+`web/voice/` holds a recording of every sentence the app can speak, and `index.json` maps sentence to file and names the
+voice (Piper `en_GB-cori-high`). `web/tts-shim.js` plays a line when all its sentences are recorded and otherwise hands
+the whole line to the tablet's voice, so changing or adding spoken text never breaks anything: the new line just uses
+the tablet's voice until the pack is rebuilt.
+
+- The recordings show up as "Rootha's voice" in the grown-ups' voice list. They are the voice to start with; picking a
+  tablet voice there turns them off until Rootha's voice is picked again.
+- `tools/voice_lines.py` lists the sentences: plain strings from `web/app.html`, plus `tools/voice_lines.js`, which runs
+  inside the app and builds the lines that contain values from the app's own tables. A new kind of line with a value in
+  it needs one `add(...)` there.
+- `python3 web/build.py && python3 tools/build_voice_pack.py --wyoming HOST:PORT` (or `--model en_GB-cori-high.onnx`)
+  records what is missing and removes what is unused. It needs `playwright` and `opusenc`.
+- `SPOKEN_LOG=build/spoken.json SMOKE_MODES=android python3 tests/smoke.py` saves every line the tests made the app speak.

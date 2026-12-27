@@ -27,11 +27,14 @@ window.AndroidBridge = {
   saveFile: (n, b, m) => { window.__calls.push({ saved: n, mime: m }); return 'ok'; }
 };
 """
+# Tests listen to the app through the fake engine, so the recordings are off except in voice_pack_* (its own page).
+NO_VOICE_PACK = "Object.defineProperty(window, '__VOICE_PACK__', { value: {}, writable: false });"
 SEED_PETS = """localStorage.setItem('luna_pets', JSON.stringify([
  {id:'p1',kind:'unicorn',color:'P',p:4,t:2,power:'sparkle',name:'Princess Starmane',acc:'crown'},
  {id:'p2',kind:'kitty',color:'U',p:2,t:3,power:'fly',name:'Captain Whiskers'}]));"""
 
 results = []
+SPOKEN, SPOKEN_LOG = set(), os.environ.get("SPOKEN_LOG")  # SPOKEN_LOG=file: save every line the Android run spoke
 ONLY = set(filter(None, os.environ.get("SMOKE_ONLY", "").split(",")))  # e.g. SMOKE_ONLY=home_renders,art_studio
 def test(fn):
     results.append(fn); return fn
@@ -2386,11 +2389,76 @@ async def rocket_core_and_reward_ladder(pg, mode):
             stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
         await home(pg)
 
+@test
+async def voice_pack_speaks_recorded_lines(pg, mode):
+    """A line plays its recordings when all its sentences have one; anything else goes to the tablet's voice."""
+    if mode != "android": return
+    ctx = await pg.context.browser.new_context()
+    try:
+        await ctx.add_init_script(FAKE_ANDROID + "window.__noDailyHello = true;" + """window.__audio = [];
+          const play = HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play = function(){ window.__audio.push(this); return window.__noAudio ? Promise.reject(new Error('no audio')) : play.call(this); };""")
+        p = await ctx.new_page(); await p.goto(AND); await p.wait_for_timeout(500)
+        # speak a line through the shim; report what played, what the engine was given, and the events
+        speak = lambda t: p.evaluate("""async t => { __audio.length = 0; __calls.length = 0; const ev = [];
+            const u = new SpeechSynthesisUtterance(t); u.onstart = () => ev.push('start');
+            await new Promise(r => { u.onend = u.onerror = () => { ev.push('end'); r(); }; speechSynthesis.speak(u); setTimeout(r, 15000); });
+            return { files: __audio.map(a => a.src.split('/').slice(-2).join('/')), heard: __audio.reduce((n, a) => n + a.currentTime, 0),
+                     engine: __calls.filter(c => c.t).map(c => c.t), ev }; }""", t)
+        await p.evaluate("speechSynthesis.cancel()")
+        clips = await p.evaluate("(window.__VOICE_PACK__ || {}).clips || {}")
+
+        unknown = "Zorblax likes pickles."
+        r = await speak(unknown)
+        assert r["engine"] == [unknown] and not r["files"] and r["ev"] == ["start", "end"], f"a line with no recording must fall through: {r}"
+
+        r = await speak("Hooray! You used all 5 mana.  It's a dragon party!")  # three sentences, and a stray double space
+        want = ["voice/" + clips[k] for k in ["Hooray!", "You used all 5 mana.", "It's a dragon party!"]] if clips else ["(no pack)"]
+        assert r["files"] == want and not r["engine"] and r["ev"] == ["start", "end"], f"recorded line: {r}, wanted {want}"
+        assert r["heard"] > 1.5, f"the recordings did not really play: {r}"
+
+        r = await speak("Hooray! " + unknown)
+        assert r["engine"] == ["Hooray! " + unknown] and not r["files"], f"one voice per line, so one missing sentence sends all of it: {r}"
+
+        await p.evaluate("window.__noAudio = true"); r = await speak("Hooray! It's a dragon party!"); await p.evaluate("window.__noAudio = false")
+        assert r["engine"] == ["Hooray! It's a dragon party!"] and r["ev"] == ["start", "end"], f"a recording that won't play must fall through: {r}"
+
+        r = await p.evaluate("""async () => { __audio.length = 0; __calls.length = 0; let ended = false;
+            const u = new SpeechSynthesisUtterance("Hooray! It's a dragon party!"); u.onend = () => { ended = true; };
+            speechSynthesis.speak(u); await new Promise(r => setTimeout(r, 200)); speechSynthesis.cancel(); await new Promise(r => setTimeout(r, 1500));
+            return { ended, played: __audio.length, paused: __audio.every(a => a.paused), engine: __calls.filter(c => c.t).length }; }""")
+        assert r == {"ended": False, "played": 1, "paused": True, "engine": 0}, f"stopping must silence a recorded line: {r}"
+
+        # the recordings are one voice in the settings: a grown-up's pick of a tablet voice wins, and can be undone
+        pick = lambda v: p.evaluate("v => { const s = document.getElementById('voiceSel'); s.value = v; s.onchange({ target: s }); speechSynthesis.cancel(); return s.value; }", v)
+        said = lambda: p.evaluate("""async () => { __audio.length = 0; __calls.length = 0; say("It's a dragon party!"); await new Promise(r => setTimeout(r, 300));
+            const r = { played: __audio.length, engine: __calls.filter(c => c.t).map(c => c.v) }; stopSpeech(); return r; }""")
+        assert await said() == {"played": 1, "engine": []}, f"the recordings are the voice to start with: {await said()}"
+        assert await pick("en-gb-b") == "en-gb-b"; r = await said()
+        assert r == {"played": 0, "engine": ["en-gb-b"]}, f"a tablet voice picked in settings must be used: {r}"
+        assert await pick("en_GB-cori-high") == "en_GB-cori-high"; r = await said()
+        assert r == {"played": 1, "engine": []}, f"picking Rootha's voice brings the recordings back: {r}"
+        await p.evaluate("localStorage.removeItem('luna_cori'); localStorage.setItem('luna_voicename', '\"en-gb-b\"')")
+        await p.reload(); await p.wait_for_timeout(500); r = await said()
+        assert r == {"played": 1, "engine": []}, f"a voice saved before the app had recordings must not switch them off: {r}"
+
+        sys.path.insert(0, os.path.join(ROOT, "tools")); import voice_lines
+        lines = await p.evaluate(open(os.path.join(ROOT, "tools", "voice_lines.js"), encoding="utf-8").read())
+        need = voice_lines.all_sentences(voice_lines.literal_lines(open(voice_lines.APP, encoding="utf-8").read()) | set(lines))
+        missing = [x for x in need if x not in clips]
+        # some slack, so a change to the words doesn't have to re-record the pack in the same commit
+        assert len(missing) <= len(need) * 0.05, f"{len(missing)} of {len(need)} sentences have no recording, e.g. {missing[:3]}: see Voice pack in DEVELOPMENT.md"
+    finally:
+        await ctx.close()
+
 async def run_mode(browser, mode):
     ctx = await browser.new_context(viewport={"width": 400, "height": 860}, has_touch=True)
-    await ctx.add_init_script("window.__quietCelebrations = true; window.__noDailyHello = true;" + (FAKE_CLAUDE if mode == "web" else FAKE_ANDROID) + "if(!localStorage.getItem('luna_pets')){" + SEED_PETS + "}")
+    await ctx.add_init_script("window.__quietCelebrations = true; window.__noDailyHello = true;" + (FAKE_CLAUDE if mode == "web" else FAKE_ANDROID + NO_VOICE_PACK) + "if(!localStorage.getItem('luna_pets')){" + SEED_PETS + "}")
     pg = await ctx.new_page(); errors = []
     pg.on("pageerror", lambda e: errors.append(str(e)))
+    if SPOKEN_LOG and mode == "android":
+        await ctx.add_init_script("{ const f = AndroidBridge.speak; AndroidBridge.speak = (t, ...a) => { console.debug('SPOKE ' + t); return f(t, ...a); }; }")
+        pg.on("console", lambda m: SPOKEN.add(m.text[6:]) if m.text.startswith("SPOKE ") else None)
     # A young child can't read a browser dialog: any confirm()/alert() a test reaches is a failure.
     pg.on("dialog", lambda d: (errors.append(f"native {d.type} dialog: {d.message}"), asyncio.ensure_future(d.dismiss())))
     pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and "fonts.g" not in m.text and "ERR_" not in m.text and not m.text.startswith("Failed to load resource") else None)
@@ -2416,12 +2484,13 @@ async def main():
     global STACK
     STACK = Stack()
     async with async_playwright() as p:
-        b = await p.chromium.launch()
+        b = await p.chromium.launch(args=["--disable-audio-output"])  # play recordings on a clock, not on this machine's sound card
         modes = [m for m in os.environ.get("SMOKE_MODES", "web,android").split(",") if m]  # e.g. SMOKE_MODES=android
         fails = 0
         for m in modes: fails += await run_mode(b, m)
         await b.close()
     STACK.close()
+    if SPOKEN_LOG: json.dump(sorted(SPOKEN), open(SPOKEN_LOG, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
     print("\n" + ("All smoke tests passed." if not fails else f"{fails} smoke test(s) failed. Screenshots in build/test-shots/"))
     sys.exit(1 if fails else 0)
 
