@@ -151,6 +151,9 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 #ptMana{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
 #ptMana i{width:30px;height:30px;border-radius:50%;border:3px dashed var(--violet)}
 #ptMana i.got{border-style:solid;border-color:var(--gold);background:var(--gold)}
+#ptSeats{display:flex;gap:10px;justify-content:center;margin-bottom:12px}
+#ptSeats i{width:44px;height:44px;border-radius:12px;border:3px dashed var(--violet)}
+#ptSeats i.got{border-style:solid;background:var(--violet)}
 #ptHand{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .guest{background:var(--surface);border:3px solid var(--line);border-radius:20px;padding:6px;font-weight:700;font-size:20px;color:var(--violet)}
 .guest img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block}
@@ -527,6 +530,7 @@ body.theme-candy{--bg:#FFF0F5;--bg2:#FFE0EE;--violet:#E05A9A;--line:#F8CADF;--ch
 body.theme-starlight{--bg:#E8E4FF;--bg2:#FFF4D6;--violet:#5B3FD6;--line:#D9CFFF;--chip:#F1EDFF;--gold:#D9930F}
 body.theme-garden{--bg:#F2FBF1;--bg2:#FFE6F0;--violet:#C93F82;--line:#CDEBCF;--chip:#F5FCF2}
 body.theme-galaxy{--bg:#ECEBFF;--bg2:#E3D4FF;--violet:#4B3AB8;--line:#D3CBF7;--chip:#F0EEFF}
+body.theme-amethyst{--bg:#F6ECFF;--bg2:#E9D2FF;--violet:#7B2FB5;--line:#DEC3F5;--chip:#F8F0FF}
 body.theme-forest{--bg:#ECF8EE;--bg2:#D5F0DA;--violet:#2E9B5C;--line:#C6E8CE;--chip:#EEF9F0}
 /* plane adventure (a flight: sky, clouds, airport cards, a window seat) */
 body.theme-plane{--bg:#E3F4FF;--bg2:#BFE3FF;--violet:#1F6FD1;--line:#B9DBF5;--chip:#E8F5FF;--btn:#1A62B5;
@@ -565,16 +569,17 @@ body.theme-plane #seatScene{display:block}
   body.theme-garden{--bg:#13261A;--bg2:#3A1830;--surface:#1E3A27;--violet:#FF8FC4;--line:#2E5A3B;--chip:#244630}
   body.theme-sky{--bg:#24103A;--bg2:#6B2A48;--surface:#3D1B45;--violet:#FFB39C;--line:#6B3560;--chip:#512855}
   body.theme-galaxy{--bg:#0C0B1F;--bg2:#24104A;--surface:#1A1638;--violet:#A9B4FF;--line:#332B66;--chip:#252052}
+  body.theme-amethyst{--bg:#1C0B2E;--bg2:#40135F;--surface:#2E1547;--violet:#D9A6FF;--line:#54287A;--chip:#3D1C5C}
   body.theme-forest{--bg:#0F2A1A;--bg2:#18412A;--surface:#183A26;--violet:#5CD68E;--line:#2A5C3D;--chip:#224D33}
 }
 /* Filled buttons with white text use --btn. --violet doubles as a text color (light in dark mode), so buttons get a
    deeper shade where needed: every theme keeps white-on-button contrast at 4.5:1 or better (button_contrast test). */
 body{--btn:var(--violet)}
-body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-candy{--btn:#C23F80} body.theme-forest{--btn:#23804A} body.theme-galaxy{--btn:#4B3AB8} body.theme-sky{--btn:#A83B66}
+body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-candy{--btn:#C23F80} body.theme-forest{--btn:#23804A} body.theme-galaxy{--btn:#4B3AB8} body.theme-sky{--btn:#A83B66} body.theme-amethyst{--btn:#7B2FB5}
 @media (prefers-color-scheme:dark){
   body{--btn:#6E44D8}
   body.theme-rainbow{--btn:#B02A78} body.theme-ocean{--btn:#0E6E9E} body.theme-candy{--btn:#B8327A}
-  body.theme-starlight{--btn:#5B3FD6} body.theme-sky{--btn:#A83B66} body.theme-galaxy{--btn:#4B3AB8} body.theme-forest{--btn:#1E7A47} body.theme-garden{--btn:#B23A76}
+  body.theme-starlight{--btn:#5B3FD6} body.theme-sky{--btn:#A83B66} body.theme-galaxy{--btn:#4B3AB8} body.theme-amethyst{--btn:#7B2FB5} body.theme-forest{--btn:#1E7A47} body.theme-garden{--btn:#B23A76}
 }
 @media (prefers-reduced-motion:reduce){.season,.starfall{display:none}.rootha.spin{animation:none}}
 /* magic school */
@@ -648,6 +653,9 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
 .skybox .cap{position:relative;color:#E9E2FF;text-align:center;font-size:17px;font-weight:600;margin:4px 0 2px}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:12px}
 #rocketBtn.on{background:var(--gold);box-shadow:0 0 0 3px var(--gold),0 0 16px var(--gold)}
+#rocketBtn.drg{background:#8E4FE0;box-shadow:0 0 0 3px #C79BFF,0 0 18px #B57BFF}
+#rocketBtn.more{position:relative}
+#rocketBtn.more::after{content:"🐉";position:absolute;top:-6px;right:-6px;font-size:20px}
 .tcard{background:var(--surface);border-radius:20px;padding:12px;box-shadow:0 4px 0 var(--line);display:flex;gap:10px;align-items:center;text-align:left}
 .tcard .ge{font-size:34px;filter:grayscale(1) opacity(.35)}
 .tcard.got .ge{filter:none;text-shadow:0 0 14px rgba(255,201,74,.9)}
@@ -834,6 +842,7 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
     <div class="stage">
       <div class="question" id="ptQ"></div>
       <div id="ptMana"></div>
+      <div id="ptSeats"></div>
       <div id="ptHand"></div>
       <div class="explain" id="ptExplain"></div>
       <button class="next hidden" id="ptNext">Next party</button>
@@ -968,6 +977,8 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
   <section id="stars" class="hidden">
     <div class="skybox"><div class="cap" id="skyCap"></div><div id="skySvg"></div></div>
     <div class="tgrid" id="tGrid"></div>
+    <h3 class="sec-h">🐉 Dragon prizes</h3>
+    <div class="tgrid" id="dGrid"></div>
     <h3 class="sec-h">🚀 Rocket prizes</h3>
     <div class="tgrid" id="rGrid"></div>
     <h3 class="sec-h">🏆 Game trophies</h3>
@@ -1263,36 +1274,68 @@ const ROCKET_LADDER = [
   { at: 35, emo: "🌠", name: "Shooting star stamp", own: "brush:comet", where: "Find it in Art Studio!" },
   { at: 50, emo: "🎓", name: "Rocket Diploma", where: "You're a Rocket Champion!" },
 ];
-function rocketWin(g){
-  stats.rocket = stats.rocket || {}; stats.rocket[g] = (stats.rocket[g] || 0) + 1; store("luna_stats", stats);
-  const n = rocketWins();
-  ROCKET_LADDER.forEach(r => {
+function rocketWin(g){ prizeWin("rocket", ROCKET_LADDER, g); }
+function prizeWin(field, ladder, g){
+  stats[field] = stats[field] || {}; stats[field][g] = (stats[field][g] || 0) + 1; store("luna_stats", stats);
+  const n = Object.values(stats[field]).reduce((a, b) => a + b, 0);
+  ladder.forEach(r => {
     if (r.at !== n && !(r.own && r.at < n && !owned[r.own])) return;  // the second half heals a restore that summed past a step
     if (r.own){ owned[r.own] = Date.now(); store("luna_owned", owned); renderAccRow(); renderBrushes(); }
     queueCelebrate({ emo: r.emo, title: r.name + "!", sub: r.where, spoken: `${r.name}! ${r.where}` });
   });
 }
+/* The one top-bar button: normal, 🚀, 🐉 (once earned), normal. */
 function renderRocketBtn(){
-  const b = $("rocketBtn"), has = !!ROCKET[current], on = has && rocketOn(current);
-  b.classList.toggle("hidden", !has); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
-  document.querySelector(".top").classList.toggle("hasrocket", has);  // narrow screens: the game's name moves below the buttons
+  const b = $("rocketBtn"), has = !!ROCKET[current], open = dragonOpen(current), drg = open && dragonOn(current);
+  const on = has && rocketOn(current) && !drg;
+  b.textContent = drg || !has ? "🐉" : "🚀"; b.setAttribute("aria-label", drg || !has ? "Dragon level" : "Rocket level");
+  b.classList.toggle("hidden", !has && !open); b.classList.toggle("on", on); b.classList.toggle("drg", drg);
+  b.classList.toggle("more", open && has && !drg); b.setAttribute("aria-pressed", String(on || drg));
+  document.querySelector(".top").classList.toggle("hasrocket", has || open);  // narrow screens: the game's name moves below the buttons
 }
 $("rocketBtn").onclick = () => {
-  if (!ROCKET[current]) return;
-  stats.big = stats.big || {}; stats.big[current] = !stats.big[current]; store("luna_stats", stats);
-  renderRocketBtn(); tick(6); ROCKET[current].restart();
+  const g = current, has = !!ROCKET[g], open = dragonOpen(g);
+  if (!has && !open) return;
+  stats.big = stats.big || {}; stats.dragon = stats.dragon || {};
+  if (open && dragonOn(g)){ stats.dragon[g] = false; stats.big[g] = false; }
+  else if (open && (!has || rocketOn(g))){ stats.dragon[g] = true; if (has) stats.big[g] = true; }
+  else { stats.big[g] = !stats.big[g]; stats.dragon[g] = false; }
+  store("luna_stats", stats); renderRocketBtn(); tick(6); (ROCKET[g] || DRAGON[g]).restart();
 };
-function renderLadder(){
-  const G = $("rGrid"), n = rocketWins(); G.innerHTML = "";
-  ROCKET_LADDER.forEach(r => {
+function renderLadder(G, ladder, n, icon, how){
+  G.innerHTML = "";
+  ladder.forEach(r => {
     const got = n >= r.at, d = document.createElement("button"); d.className = "tcard" + (got ? " got" : "");
-    d.innerHTML = `<span class="ge">${r.emo}</span><span><b>${r.name}</b><small>${got ? "Yours!" : `${n} of ${r.at} 🚀`}</small></span>`;
-    d.onclick = () => say(got ? `${r.name}! It's yours!` : `${r.name}. Win ${r.at - n} more with the rocket on!`);
+    d.innerHTML = `<span class="ge">${r.emo}</span><span><b>${r.name}</b><small>${got ? "Yours!" : `${n} of ${r.at} ${icon}`}</small></span>`;
+    d.onclick = () => say(got ? `${r.name}! It's yours!` : `${r.name}. Win ${r.at - n} more ${how}!`);
     G.appendChild(d);
   });
 }
+/* 🐉 Dragon level, above the rocket and earned: three rocket wins in that game (a game with no rocket: its level 2).
+   A game joins with DRAGON.<id> = { restart(){ start it afresh } } and asks dragonOn("<id>"). In a rocket game the
+   dragon sits on top of the rocket, so rocketOn stays true and its wins count for both. */
+const DRAGON = {};
+const dragonOpen = g => !!DRAGON[g] && (ROCKET[g] ? ((stats.rocket || {})[g] || 0) >= 3 : gameXP(g) >= 10);
+const dragonOn = g => !!DRAGON[g] && !!(stats.dragon || {})[g] && (!ROCKET[g] || rocketOn(g));
+const dragonInvite = g => dragonOpen(g) && !dragonOn(g) ? " For the Dragon level, tap the dragon!" : "";
+const dragonWins = () => Object.values(stats.dwins || {}).reduce((a, b) => a + b, 0);
+const DRAGON_LADDER = [
+  { at: 1, emo: "🐉", name: "Dragon Friend", where: "A dragon wants to be your friend!" },
+  { at: 5, emo: "💜", name: "Purple heart stamp", own: "brush:pheart", where: "Find it in Art Studio!" },
+  { at: 12, emo: "💜", name: "Amethyst colors", own: "theme:amethyst", where: "Find them in the Star Shop!" },
+  { at: 20, emo: "🐲", name: "Baby dragon", own: "acc:dragon", where: "Find it in Make a Creature!" },
+  { at: 35, emo: "🐉", name: "Dragon stamp", own: "brush:dragon", where: "Find it in Art Studio!" },
+  { at: 50, emo: "👑", name: "Dragon Queen", where: "You're the Dragon Queen!" },
+];
+function dragonWin(g){ prizeWin("dwins", DRAGON_LADDER, g); }
 function addStar(n = 1){
+  const wasOpen = dragonOpen(current);
   bumpGame(current, n); pickBonus(); if (ROCKET[current] && rocketOn(current)) rocketWin(current);
+  if (dragonOn(current)) dragonWin(current);
+  if (!wasOpen && dragonOpen(current)){
+    renderRocketBtn();
+    queueCelebrate({ emo: "🐉", title: "Dragon level is open!", sub: "Tap the button at the top when you want it.", spoken: "Wow! The Dragon level is open! Tap the button at the top when you want to try it." });
+  }
   const lv0 = levelFor(xp);
   for (let i = 0; i < n; i++){
     stars++; xp++;
@@ -1478,6 +1521,7 @@ const ACCS = [
   { id: "gem", emo: "💎", label: "Gem", shop: 10 }, { id: "wand", emo: "🪄", label: "Wand", shop: 10 }, { id: "balloon", emo: "🎈", label: "Balloon", shop: 10 },
   { id: "lollipop", emo: "🍭", label: "Lollipop", shop: 10 }, { id: "teddy", emo: "🧸", label: "Teddy bear", shop: 10 }, { id: "moon", emo: "🌙", label: "Moon", shop: 10 },
   { id: "rocket", emo: "🚀", label: "Rocket", shop: 999, prize: true }, { id: "plane", emo: "✈️", label: "Airplane", shop: 999, prize: true },
+  { id: "dragon", emo: "🐲", label: "Baby dragon", shop: 999, prize: true },
 ];
 const PRE = ["Princess", "Captain", "Sir", "Lady", "Little", "Professor", "Queen", "Duchess", "Twinkle", "Baby"];
 const MID = ["Star", "Moon", "Glitter", "Twinkle", "Rainbow", "Cupcake", "Thunder", "Velvet", "Sparkle", "Bubble", "Velvet", "Sugar", "Comet"];
@@ -1926,26 +1970,32 @@ ROCKET.count = { restart(){ newCount(); } };
 /* ---------- DRAGON PARTY: invite friends until the mana is all used ---------- */
 const party = { need: 5, hand: [], in: [], done: false };
 /* two or three creatures that cost exactly the number, so there is always a party to find */
-function partyGuests(cr, need){
+function partyGuests(cr, need, seats){
   const found = [];
   cr.forEach((a, i) => cr.slice(i + 1).forEach((b, j) => {
     if (total(a) + total(b) === need) found.push([a, b]);
     else cr.slice(i + j + 2).forEach(c => { if (total(a) + total(b) + total(c) === need) found.push([a, b, c]); });
   }));
-  return rnd(found);
+  return rnd(found.filter(f => !seats || f.length === seats));
 }
 function newParty(){
   const lv = gameLevel("party"), cr = allCards().filter(c => c.p !== null && total(c) >= 1);
   const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(p => p[1]);
-  party.need = 4 + lv; const sure = partyGuests(cr, party.need);
-  party.hand = shuffle(sure.concat(shuffle(cr.filter(c => !sure.includes(c))).slice(0, (lv >= 3 ? 6 : 4) - sure.length)));
+  party.seats = dragonOn("party") ? 3 : 0;  // 🐉 8 or 9 mana, and exactly three friends
+  party.need = party.seats ? rnd([8, 9]) : 4 + lv; const sure = partyGuests(cr, party.need, party.seats);
+  party.hand = shuffle(sure.concat(shuffle(cr.filter(c => !sure.includes(c))).slice(0, (party.seats || lv >= 3 ? 6 : 4) - sure.length)));
   renderParty(); sayParty();
 }
 function partyLeft(){ return party.need - party.in.reduce((n, c) => n + total(c), 0); }
-function sayParty(){ say(`Dragon party! You have ${party.need} mana. Invite friends until it's all used! Tap a friend to invite them.`); }
+function sayParty(){
+  say(party.seats ? `Dragon level! You have ${party.need} mana. Invite exactly three friends, and use it all!`
+      : `Dragon party! You have ${party.need} mana. Invite friends until it's all used! Tap a friend to invite them.` + dragonInvite("party"));
+}
+DRAGON.party = { restart(){ newParty(); } };
 function renderParty(){
   party.in = []; party.done = false;
-  $("ptQ").textContent = `You have ${party.need} mana. Invite friends until it's all used!`;
+  party.seats = dragonOn("party") ? 3 : 0;
+  $("ptQ").textContent = `You have ${party.need} mana. Invite ${party.seats ? "exactly 3 friends and use it all!" : "friends until it's all used!"}`;
   $("ptExplain").textContent = ""; $("ptNext").classList.add("hidden");
   const box = $("ptHand"); box.innerHTML = "";
   party.hand.forEach(c => {
@@ -1958,17 +2008,24 @@ function renderParty(){
 }
 function renderPartyMana(){
   const used = party.need - partyLeft();
-  $("ptMana").innerHTML = Array.from({ length: party.need }, (_, i) => `<i${i < used ? ' class="got"' : ""}></i>`).join("");
+  const pips = (n, got) => Array.from({ length: n }, (_, i) => `<i${i < got ? ' class="got"' : ""}></i>`).join("");
+  $("ptMana").innerHTML = pips(party.need, used);
+  $("ptSeats").innerHTML = pips(party.seats, party.in.length);  // 🐉 one square per friend to invite
 }
 function partyTap(c, b){
   if (party.done) return;
   const i = party.in.indexOf(c);
   if (i >= 0){ party.in.splice(i, 1); }
-  else if (total(c) > partyLeft()){
+  else if (party.seats && party.in.length >= party.seats){
+    boop(); b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong");
+    say("Only three friends fit! Tap a friend to send them home."); return;
+  } else if (total(c) > partyLeft()){
     boop(); b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong");
     say(`That's too much mana! ${c.say} costs ${total(c)}, and you have ${partyLeft()} left. Try another friend, or tap a friend again to send them home.`); return;
   } else party.in.push(c);
   b.classList.toggle("in", i < 0); b.setAttribute("aria-pressed", String(i < 0)); renderPartyMana(); tick(party.need - partyLeft());
+  if (party.seats && !partyLeft() && party.in.length < party.seats){ say("All the mana is used, but the party needs three friends. Tap a friend to send them home."); return; }
+  if (party.seats && partyLeft() && party.in.length === party.seats){ say(`Three friends, but ${partyLeft()} mana left. Tap a friend and try another.`); return; }
   if (partyLeft() > 0){ say(i < 0 ? `${c.say} is coming! ${partyLeft()} mana left.` : `Bye for now! ${partyLeft()} mana left.`); return; }
   party.done = true; addStar(); burst(24); chime();
   $("ptExplain").textContent = `${party.in.map(total).join(" + ")} = ${party.need}. Party time! 🎉`; $("ptNext").classList.remove("hidden");
@@ -2483,7 +2540,8 @@ function renderBrushes(){
   document.querySelectorAll(".tool.shopbrush").forEach(x => x.remove());
   const anchor = document.querySelector('[data-tool="erase"]');
   [["brush:gold", "gold", "🌟", "Gold glitter"], ["brush:unicorn", "emo:🦄", "🦄", "Unicorn stamp"], ["brush:star", "emo:⭐", "⭐", "Star stamp"],
-   ["brush:planet", "emo:🪐", "🪐", "Planet stamp"], ["brush:comet", "emo:🌠", "🌠", "Shooting star stamp"]].forEach(([id, tool, emo, label]) => {
+   ["brush:planet", "emo:🪐", "🪐", "Planet stamp"], ["brush:comet", "emo:🌠", "🌠", "Shooting star stamp"],
+   ["brush:pheart", "emo:💜", "💜", "Purple heart stamp"], ["brush:dragon", "emo:🐉", "🐉", "Dragon stamp"]].forEach(([id, tool, emo, label]) => {
     if (!isOwned(id)) return;
     const b = document.createElement("button"); b.className = "tool shopbrush"; b.dataset.tool = tool; b.textContent = emo; b.setAttribute("aria-label", label);
     b.onclick = () => { setTool(tool); tick(4); say(label + "!"); };
@@ -3146,7 +3204,7 @@ $("titleSpark").onclick = () => {
 })();
 
 /* ---------- STAR SHOP ---------- */
-const THEMES = { night: "Night sky", rainbow: "Rainbow", ocean: "Ocean", candy: "Candy", forest: "Forest", plane: "Plane adventure", starlight: "Starlight", garden: "Secret Garden", galaxy: "Galaxy", sky: "Sunset sky" };
+const THEMES = { night: "Night sky", rainbow: "Rainbow", ocean: "Ocean", candy: "Candy", forest: "Forest", plane: "Plane adventure", starlight: "Starlight", garden: "Secret Garden", galaxy: "Galaxy", sky: "Sunset sky", amethyst: "Amethyst" };
 let theme = load("luna_theme", "night");
 function applyTheme(){ Object.keys(THEMES).forEach(t => document.body.classList.toggle("theme-" + t, t === theme && t !== "night")); gardenPetals(theme === "garden"); planeDecor(theme === "plane"); }
 function gardenPetals(on){
@@ -3206,10 +3264,11 @@ const SHOP = [].concat(
   KINDS.filter(k => k.shop).map(k => ({ id: "kind:" + k.id, cat: "New creatures", emo: k.emo, icon: k.icon, name: k.name, price: k.shop })),
   ACCS.filter(a => a.shop).map(a => ({ id: "acc:" + a.id, cat: "Accessories", emo: a.emo, name: a.label, price: a.shop, prize: a.prize })),
   [{ id: "theme:night", emo: "🌙", price: 0 }, { id: "theme:rainbow", emo: "🌈", price: 25 }, { id: "theme:ocean", emo: "🌊", price: 25 },
-   { id: "theme:candy", emo: "🍬", price: 25 }, { id: "theme:forest", emo: "🌳", price: 25 }, { id: "theme:plane", emo: "✈️", price: 0 }, { id: "theme:starlight", emo: "🌌", price: 999 }, { id: "theme:garden", emo: "🌷", price: 999 }, { id: "theme:galaxy", emo: "🌌", price: 999, prize: true }, { id: "theme:sky", emo: "🌅", price: 999, prize: true }].map(t => ({ ...t, cat: "App colors", name: THEMES[t.id.slice(6)] })),
+   { id: "theme:candy", emo: "🍬", price: 25 }, { id: "theme:forest", emo: "🌳", price: 25 }, { id: "theme:plane", emo: "✈️", price: 0 }, { id: "theme:starlight", emo: "🌌", price: 999 }, { id: "theme:garden", emo: "🌷", price: 999 }, { id: "theme:galaxy", emo: "🌌", price: 999, prize: true }, { id: "theme:sky", emo: "🌅", price: 999, prize: true }, { id: "theme:amethyst", emo: "💜", price: 999, prize: true }].map(t => ({ ...t, cat: "App colors", name: THEMES[t.id.slice(6)] })),
   [{ id: "brush:gold", emo: "🌟", name: "Gold glitter crayon", price: 12 }, { id: "brush:unicorn", emo: "🦄", name: "Unicorn stamp", price: 12 },
    { id: "brush:star", emo: "⭐", name: "Star stamp", price: 12 },
-   { id: "brush:planet", emo: "🪐", name: "Planet stamp", price: 999, prize: true }, { id: "brush:comet", emo: "🌠", name: "Shooting star stamp", price: 999, prize: true }].map(b => ({ ...b, cat: "Art Studio" }))
+   { id: "brush:planet", emo: "🪐", name: "Planet stamp", price: 999, prize: true }, { id: "brush:comet", emo: "🌠", name: "Shooting star stamp", price: 999, prize: true },
+   { id: "brush:pheart", emo: "💜", name: "Purple heart stamp", price: 999, prize: true }, { id: "brush:dragon", emo: "🐉", name: "Dragon stamp", price: 999, prize: true }].map(b => ({ ...b, cat: "Art Studio" }))
 );
 let shopArmed = null;
 function itemOwned(it){ return it.price === 0 || isOwned(it.id); }
@@ -3704,13 +3763,13 @@ function renderTrophies(){
   Object.entries(GAME_NAMES).forEach(([g, name]) => {
     const l = gameLevel(g), next = GAME_LV[l];
     const d = document.createElement("button"); d.className = "tcard" + (l > 1 ? " got" : ""); d.dataset.game = g;
-    d.innerHTML = `<span class="ge">${MEDALS[l - 1]}</span><span><b>${name}</b><small>Level ${l}${((stats.rocket || {})[g] || 0) >= 5 ? " 🚀" : ""}${next ? ` · ${gameXP(g)} of ${next} stars` : " · top level!"}</small></span>`;
+    d.innerHTML = `<span class="ge">${MEDALS[l - 1]}</span><span><b>${name}</b><small>Level ${l}${((stats.rocket || {})[g] || 0) >= 5 ? " 🚀" : ""}${((stats.dwins || {})[g] || 0) >= 5 ? " 🐉" : ""}${next ? ` · ${gameXP(g)} of ${next} stars` : " · top level!"}</small></span>`;
     d.onclick = () => say(next ? `${name} is level ${l}. Earn ${next - gameXP(g)} more stars in ${name} for level ${l + 1}!` : `${name} is level five. Golden trophy!`);
     G.appendChild(d);
   });
 }
 function renderStarMap(){
-  renderTrophies(); renderLadder();
+  renderTrophies(); renderLadder($("rGrid"), ROCKET_LADDER, rocketWins(), "🚀", "with the rocket on"); renderLadder($("dGrid"), DRAGON_LADDER, dragonWins(), "🐉", "at the Dragon level");
   const n = Object.keys(treasures).length;
   $("skyCap").textContent = n === TREASURES.length ? "✨ Galazeth's constellation is complete! ✨" : `${n} of ${TREASURES.length} stars found`;
   $("skySvg").innerHTML = skySVG(-1);
@@ -4574,7 +4633,7 @@ $("bkFile").onchange = () => {
     if (d.stats && typeof d.stats === "object"){
       Object.entries(d.stats).forEach(([k, v]) => { if (Number.isFinite(v) && v > (stats[k] || 0)) stats[k] = v; });
       if (d.stats.lessons && typeof d.stats.lessons === "object") Object.keys(d.stats.lessons).forEach(k => { if (LESSONS.some(l => l.id === k)) stats.lessons[k] = stats.lessons[k] || Date.now(); });
-      ["gxp", "rocket"].forEach(f => { const src = d.stats[f]; if (!src || typeof src !== "object") return;
+      ["gxp", "rocket", "dwins"].forEach(f => { const src = d.stats[f]; if (!src || typeof src !== "object") return;
         Object.keys(GAME_NAMES).forEach(g => { if (Number.isFinite(src[g]) && src[g] > ((stats[f] || {})[g] || 0)){ stats[f] = stats[f] || {}; stats[f][g] = Math.floor(src[g]); } }); });
       store("luna_stats", stats);
     }
