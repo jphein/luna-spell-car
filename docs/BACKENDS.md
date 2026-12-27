@@ -1,20 +1,40 @@
 # luna-spell-car — outside backends
 
-Tiered backlog of every outside source or service this project talks to (rule: every project with outside sources keeps this file).
-Status: live · planned · idea. Account/plan: what it needs. Caveats: rights/terms. Token: the credential the call needs (name the vault item or the kind, never a value). Token-less by: a route that needs no credential, or "unclear".
+Every outside service this project talks to, one row per provider (rule: every project with outside sources keeps this
+file). The app itself holds no keys and calls only the Spell Car server it is pointed at (CLAUDE.md); the server is the
+Cloudflare Worker in `worker/` (deployed from familiar, secrets in `worker/.secrets` there) or the optional
+self-hosted `server/spellcar_server.py`. Token cells name the credential, never a value.
 
-| tier | backend | what for | account / plan | caveats | status | Token | Token-less by |
-|---|---|---|---|---|---|---|---|
-| real API | Azure OpenAI, chat and image deployments, through the optional self-hosted bridge server/spellcar_server.py | stories and pictures | Azure OpenAI resource; endpoint is a placeholder in server/.env.example:3 | the bridge is optional (CLAUDE.md:10); the app holds no API keys and adds no external hosts (CLAUDE.md:23) | live (optional) | AZURE_OPENAI_KEY (server/spellcar_server.py:11; server/.env.example:4) and AZURE_OPENAI_ENDPOINT (server/spellcar_server.py:10) | unclear |
-| real API | Azure Speech, neural voices, through the same bridge | voices | Azure Speech resource; region named by AZURE_SPEECH_REGION (server/.env.example:12) | the bridge is optional (CLAUDE.md:10) | live (optional) | AZURE_SPEECH_KEY (server/spellcar_server.py:18; server/.env.example:11) | unclear |
-| real API | Google Gemini API, generativelanguage.googleapis.com, through the bridge | use not stated in the lines read | Google AI account unclear | the bridge is optional (CLAUDE.md:10) | live (optional) | GEMINI_API_KEY (server/spellcar_server.py:20; server/README.md:48) | unclear |
+Status as of 2026-12-26 17:1x. "OFF" for Azure is relayed (Sen 17:1x, JP 17:10: Azure, Azure Speech included, is off
+fleet-wide since 09:30), not measured from this lane: gpu0 has no Worker token (ssh to familiar is refused).
 
-## Where this came from
+## The app's own features and what each one calls
 
-- Optional Azure bridge, stories, pictures, neural voices: CLAUDE.md:10.
-- No keys in the app, no new external hosts: CLAUDE.md:23.
-- Azure OpenAI variables and endpoint: server/spellcar_server.py:10-16, 42; server/.env.example:3-9.
-- Azure Speech variables and endpoint: server/spellcar_server.py:18-19; server/.env.example:11-12.
-- Gemini key and endpoint: server/spellcar_server.py:20-22; server/README.md:48.
+| feature in the app | provider | endpoint | key source | status | free / offline path |
+|---|---|---|---|---|---|
+| **Movie Magic** (🎬 "make it move", Movie night, "Make all deck cards move") | Google Veo 3.1 lite, Gemini API, via the Worker `/animate` | `generativelanguage.googleapis.com/v1beta/models/veo-3.1-lite-generate-preview:predictLongRunning` | `GEMINI_API_KEY` Worker secret | **failing for Luna** (JP 17:09); cause not measured: Veo key, billing or quota, or the preview model retired. Paid per clip (~0.40 USD) | none in the fleet makes video; planned: an on-device "picture comes alive" movie (offline, free) when the server can't |
+| Story Time | Azure OpenAI chat (Worker `/story`); in the claude.ai artifact, claude.ai's own `sample` | `<resource>.openai.azure.com/openai/deployments/<chat>/chat/completions` | `AZURE_OPENAI_KEY` Worker secret | **OFF** (Azure) | planned: forge-gateway chat, local Ember first (needs a public route, below); offline: built-in stories |
+| AI pictures (Make a Creature ✨) | Azure OpenAI images (Worker `/image`) | `…/deployments/<image>/images/generations` | `AZURE_OPENAI_KEY` | **OFF** (Azure) | no free image backend found yet (below); hide the button when the probe says down |
+| Magic paintbrush (repaint her drawing) | Azure OpenAI images/edits (Worker `/remix`) | `…/deployments/<image>/images/edits` | `AZURE_OPENAI_KEY` | **OFF** (Azure) | same as pictures |
+| Neural voices | Azure Speech (Worker `/tts`) | `<region>.tts.speech.microsoft.com/cognitiveservices/v1` | `AZURE_SPEECH_KEY` | **OFF** (Azure); the app already falls back to the device voice when `/tts` fails (`speakOne` → `deviceSpeak`) | device voice (Android TextToSpeech / Web Speech) is free and offline; planned: Piper `en_GB-cori-high` on familiar |
+| Rootha's movies (family shorts) | Cloudflare R2 bucket `spellcar-clips` via the Worker `/shorts` | Worker only | `SPELLCAR_TOKEN` (app token) | live as far as known (no outside API) | downloaded once, plays offline |
+| Spell Car server itself | Cloudflare Workers + KV `spellcar-state` + R2 | `https://spellcar.<subdomain>.workers.dev` | Cloudflare account (familiar) | live as far as known; `/health` reports a feature on when its key is SET, not when it works | — |
+| Fonts (web build only) | Google Fonts | `fonts.googleapis.com` | none | live | the APK bundles Fredoka |
+| PDF printing (web build only) | cdnjs jsPDF 2.5.1 | `cdnjs.cloudflare.com` | none | live | the APK vendors jsPDF |
+| Stories in the claude.ai artifact | claude.ai `window.claude.use("sample")` | claude.ai | the viewer's claude.ai session | live in the artifact only | — |
 
-Skeleton written 2026-12-10 from the repo's own files only; unclear cells are for the owner.
+## Where the free providers are, and why they are not wired yet
+
+| provider | where | reachable from the car tablet? | reachable from the Worker? |
+|---|---|---|---|
+| forge-gateway (LiteLLM; local Ember first per MODEL-POLICY) | ubox0; admin UI `llm.realm.watch` for katana and familiar only | no (LAN / admin-only) | no |
+| Piper `en_GB-cori-high` | familiar, Wyoming TCP :10200 (not HTTP) | no (LAN) | no |
+| a free image tier | not found: no image row in the 9 `docs/BACKENDS.md` on gpu0 (claude-code-switcher, dreamteam, livekit-voice, memorypalace, palace-daemon, raven, smol, teamclaude, vault-gate) | — | — |
+
+Wiring them needs a public, authenticated route from the Worker to the gateway and to a Piper HTTP front: deployed
+infrastructure (DEPLOY-CHECKLIST + one xreview), built from familiar.
+
+## Kept history
+
+- 2026-12-10: skeleton from the repo's own files (Azure bridge, Azure Speech, Gemini).
+- 2026-12-26: rewritten per feature after "Movie Magic didn't work" (JP 17:09).
