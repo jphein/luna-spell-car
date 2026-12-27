@@ -50,11 +50,18 @@ SWEEP = os.path.join(ROOT, "build", "sweep"); os.makedirs(SWEEP, exist_ok=True)
 # Game timers at a quarter of their length: a sweep plays dozens of rounds.
 FAST = "(() => { const t = window.setTimeout.bind(window), i = window.setInterval.bind(window); window.setTimeout = (f, ms, ...a) => t(f, (ms || 0) / 4, ...a); window.setInterval = (f, ms, ...a) => i(f, (ms || 0) / 4, ...a); })();"
 
+SAVED = "JSON.stringify(Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])))"  # everything the app saved
+
 @contextlib.asynccontextmanager
-async def fresh(pg, mode, fast=False):
+async def fresh(pg, mode, fast=False, saved=None):
+    # saved: a restart. The new app starts with exactly what the old one saved (SAVED, read from its own page), so the
+    # test checks what the app stores and restores, not whether Chromium shares storage between pages on a busy CI runner
+    # (it hasn't: 12-26 runs 52067808246 and 52072494322 lost a whole session's writes across a reload).
     ctx = await pg.context.browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
     try:
-        await ctx.add_init_script("window.__quietCelebrations = true; window.__noDailyHello = true;" + (FAKE_CLAUDE if mode == "web" else FAKE_ANDROID)
+        seed = ("if(!sessionStorage.getItem('__restored')){ const s = " + saved + "; for (const k in s) localStorage.setItem(k, s[k]);"
+                " sessionStorage.setItem('__restored', '1'); }") if saved else ""
+        await ctx.add_init_script("window.__quietCelebrations = true; window.__noDailyHello = true;" + (FAKE_CLAUDE if mode == "web" else FAKE_ANDROID) + seed
                                   + "if(!localStorage.getItem('luna_pets')){" + SEED_PETS + "}" + (FAST if fast else ""))
         p = await ctx.new_page(); errors = []
         p.on("pageerror", lambda e: errors.append(str(e)))
@@ -1014,7 +1021,8 @@ async def sweep_night(pg, mode):
         for _ in range(4):
             await pg.click("#ntNextTurn", force=True); assert await pg.evaluate("night.turn") != 1, "a player who is out still got a turn"
         await snap(pg, mode, "night-four")
-        await pg.reload(); await pg.wait_for_function("typeof go === 'function' && !!document.querySelector('.game-btn')")
+        saved = await pg.evaluate(SAVED)
+    async with fresh(pg, mode, saved=saved) as pg:  # a restart
         await pg.click("[data-go=night]"); assert await pg.is_visible("#ntGame") and await pg.evaluate("night.players && night.players[2].name") == "Nana", f"game lost after a restart: {await pg.evaluate('[JSON.stringify(night), localStorage.getItem(\"luna_night\"), current]')}"
 
 @test
@@ -1098,32 +1106,11 @@ async def sweep_shop(pg, mode):
             await pg.click(f'[data-item="{th}"] button')
             assert await pg.evaluate("t => theme === t.slice(6) && document.body.classList.contains('theme-' + theme)", th), f"{th} didn't apply"
             await snap(pg, mode, "theme-" + th[6:])
-        # On loaded CI runners a restart has lost purchases, and a second page has kept an old copy of storage for 15 s
-        # (run 52067808246; 1 in 12 runs locally) while this page held every purchase. A freshly opened page reads storage
-        # anew, so: open one until it sees every purchase (3 tries), then restart; if none ever does, say what each saw.
-        seen = """l => { const o = JSON.parse(localStorage.getItem('luna_owned') || '{}'), keys = Object.keys(localStorage);
-            return { missing: l.filter(i => !o[i.id]).map(i => i.id), theme: JSON.parse(localStorage.getItem('luna_theme') || 'null'),
-              bytes: keys.reduce((n, k) => n + k.length + (localStorage.getItem(k) || '').length, 0),
-              big: keys.map(k => [k, (localStorage.getItem(k) || '').length]).sort((a, b) => b[1] - a[1]).slice(0, 4) }; }"""
-        want, tries = await pg.evaluate("theme"), []
-        for _ in range(3):
-            other = await pg.context.new_page()
-            try:
-                await other.goto(pg.url)
-                await other.wait_for_function(f"l => {{ const s = ({seen})(l); return !s.missing.length && s.theme === {json.dumps(want)}; }}", arg=items, timeout=10000)
-                break
-            except Exception as e:
-                try: tries.append(await other.evaluate(seen, items))
-                except Exception: tries.append(f"page error: {str(e)[:120]}")
-            finally:
-                await other.close()
-        else:
-            raise AssertionError(f"purchases never reached storage (theme {want!r} in memory): {tries}")
-        if tries: print(f"  note {mode}:sweep_shop: a second page saw old storage {len(tries)} time(s) before a fresh one saw it all: {tries[0]}", flush=True)
-        await pg.reload(); await pg.wait_for_function("typeof go === 'function' && !!document.querySelector('.game-btn')")
-        assert await pg.evaluate("l => l.every(i => owned[i.id])", items) and await pg.evaluate("document.body.classList.contains('theme-' + theme)"), \
+        saved, want = await pg.evaluate(SAVED), await pg.evaluate("theme")
+    async with fresh(pg, mode, saved=saved) as pg:  # a restart
+        assert await pg.evaluate("l => l.every(i => owned[i.id])", items) and await pg.evaluate("t => theme === t && document.body.classList.contains('theme-' + t)", want), \
             "purchases lost after a restart: " + str(await pg.evaluate("""l => ({ missing: l.filter(i => !owned[i.id]).map(i => i.id), theme, cls: document.body.className,
-                bytes: Object.keys(localStorage).reduce((n, k) => n + k.length + (localStorage.getItem(k) || '').length, 0) })""", items))
+                saved: Object.keys(localStorage) })""", items)) + f" (theme before: {want!r})"
 
 @test
 async def secrets(pg, mode):
