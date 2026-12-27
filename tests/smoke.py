@@ -1098,16 +1098,28 @@ async def sweep_shop(pg, mode):
             await pg.click(f'[data-item="{th}"] button')
             assert await pg.evaluate("t => theme === t.slice(6) && document.body.classList.contains('theme-' + theme)", th), f"{th} didn't apply"
             await snap(pg, mode, "theme-" + th[6:])
-        # Chromium commits localStorage to the shared store a moment after the page writes it; on a loaded machine a
-        # reload can beat that commit. Wait until another page sees every purchase, then restart (CI flake, 2026-12-26).
-        other = await pg.context.new_page()
-        try:
-            await other.goto(pg.url)
-            await other.wait_for_function("""l => { const o = JSON.parse(localStorage.getItem('luna_owned') || '{}');
-                return l.every(i => o[i.id]) && JSON.parse(localStorage.getItem('luna_theme') || 'null') === %s }""" % json.dumps(await pg.evaluate("theme")),
-                arg=items, timeout=15000)
-        finally:
-            await other.close()
+        # On loaded CI runners a restart has lost purchases, and a second page has kept an old copy of storage for 15 s
+        # (run 52067808246; 1 in 12 runs locally) while this page held every purchase. A freshly opened page reads storage
+        # anew, so: open one until it sees every purchase (3 tries), then restart; if none ever does, say what each saw.
+        seen = """l => { const o = JSON.parse(localStorage.getItem('luna_owned') || '{}'), keys = Object.keys(localStorage);
+            return { missing: l.filter(i => !o[i.id]).map(i => i.id), theme: JSON.parse(localStorage.getItem('luna_theme') || 'null'),
+              bytes: keys.reduce((n, k) => n + k.length + (localStorage.getItem(k) || '').length, 0),
+              big: keys.map(k => [k, (localStorage.getItem(k) || '').length]).sort((a, b) => b[1] - a[1]).slice(0, 4) }; }"""
+        want, tries = await pg.evaluate("theme"), []
+        for _ in range(3):
+            other = await pg.context.new_page()
+            try:
+                await other.goto(pg.url)
+                await other.wait_for_function(f"l => {{ const s = ({seen})(l); return !s.missing.length && s.theme === {json.dumps(want)}; }}", arg=items, timeout=10000)
+                break
+            except Exception as e:
+                try: tries.append(await other.evaluate(seen, items))
+                except Exception: tries.append(f"page error: {str(e)[:120]}")
+            finally:
+                await other.close()
+        else:
+            raise AssertionError(f"purchases never reached storage (theme {want!r} in memory): {tries}")
+        if tries: print(f"  note {mode}:sweep_shop: a second page saw old storage {len(tries)} time(s) before a fresh one saw it all: {tries[0]}", flush=True)
         await pg.reload(); await pg.wait_for_function("typeof go === 'function' && !!document.querySelector('.game-btn')")
         assert await pg.evaluate("l => l.every(i => owned[i.id])", items) and await pg.evaluate("document.body.classList.contains('theme-' + theme)"), \
             "purchases lost after a restart: " + str(await pg.evaluate("""l => ({ missing: l.filter(i => !owned[i.id]).map(i => i.id), theme, cls: document.body.className,
