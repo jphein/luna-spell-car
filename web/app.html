@@ -3639,7 +3639,7 @@ function renderCatchTop(){
 }
 function placeBasket(){ $("catchBasket").style.left = (tc.x * 100) + "%"; }
 /* 🐉 make ten: every chest holds 10 and starts partly full */
-function fillChest(){ tc.need = tc.dg ? 10 : chestNeed(); tc.start = tc.dg ? 2 + Math.floor(Math.random() * 6) : 0; tc.sum = tc.start; }
+function fillChest(){ tc.need = tc.dg ? 9 : chestNeed(); tc.start = tc.dg ? 2 + Math.floor(Math.random() * 6) : 0; tc.sum = tc.start; }
 function newChests(){ tc.rk = rocketOn("catch"); tc.dg = dragonOn("catch"); tc.need = tc.sum = tc.start = tc.chests = tc.total = 0; if (tc.rk) fillChest(); }
 function openCatch(opened){ catchStop(); newChests(); tc.score = 0; tc.x = 0.5; placeBasket(); renderCatchTop(); $("catchTime").style.width = "100%"; $("catchGo").textContent = "Start ▶"; $("catchGo").classList.remove("hidden");
   $("catchTime").parentNode.classList.toggle("hidden", tc.rk);
