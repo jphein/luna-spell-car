@@ -692,6 +692,27 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
 @media (max-width:379px){.top{flex-wrap:wrap;row-gap:4px}.title{order:9;flex-basis:100%}}  /* small phone: title gets its own line */
 @media (max-width:520px){.top.hasrocket{flex-wrap:wrap;row-gap:4px}.top.hasrocket #screenTitle{order:9;flex-basis:100%}}
 @media (max-width:420px){.top{gap:8px}.tico{display:none}.title{font-size:18px}.mana-btn{min-height:120px}.ans{min-height:72px;font-size:34px}.game-btn{min-height:136px}}
+/* Older WebViews (a tablet that never updated): no inset before Chrome 87, no aspect-ratio before 88, no color-mix before 111. Test: older_webview_layout */
+@supports not (inset:0){
+.celebrate,.pmodal,.paint,.season,.plane-decor,.spark-layer,.mcard .f,.mcard .b,.canvaswrap .guide,.canvaswrap canvas,.canvaswrap .lines,.preview-wrap.painting::after,.vmedia .brew,.magicmovie,.hole .popwho,.skybox::before{top:0;right:0;bottom:0;left:0}
+.mcard .b::after{top:7px;right:7px;bottom:7px;left:7px}
+body.theme-plane .game-btn::before{top:9px;right:8px;bottom:7px;left:8px}
+}
+@supports not (aspect-ratio:1){
+.mcard{position:relative}
+.mcard .in{position:absolute;top:0;left:0}
+.mcard::before,.hole::before,.canvaswrap::before,.vmedia::before{content:"";display:block;padding-top:100%}
+.mcard::before{padding-top:133.33%}.canvaswrap::before{padding-top:75%}.vmedia::before{padding-top:56.25%}
+.vmedia>img,.vmedia>video,.vmedia>canvas{position:absolute;top:0;left:0}
+.pad::before{content:"";display:inline-block;vertical-align:middle;padding-top:100%}
+.slot{height:46px}#ptMana i{height:30px}
+.catchdragon{height:clamp(76px,12vmin,120px)}
+}
+@supports not (color:color-mix(in srgb,red,blue)){
+.game-btn,.game-btn.wide,.celebrate .box{background:var(--surface)}
+.game-btn{box-shadow:0 5px 0 var(--line),0 10px 24px var(--shadow)}
+body.theme-plane .game-btn{background:linear-gradient(90deg,var(--stripe) 0 33%,var(--btn) 33% 100%) 0 0/100% 7px no-repeat var(--surface)}
+}
 </style>
 </head>
 <body>
