@@ -41,7 +41,7 @@ stored = set(re.findall(r'store\("(luna_\w+)"', script)); loaded = set(re.findal
 check(stored <= loaded, "every saved key is loaded back" + (f": {sorted(stored - loaded)}" if stored - loaded else ""))
 # CLAUDE.md: new kinds of data go in Backup/Restore. Each saved key is in the backup (and read back on restore), or is
 # listed here as per-device/in-the-moment state on purpose. (#36: her best scores had been missed.)
-DEVICE_ONLY = {"luna_bubspeed", "luna_clipjobs", "luna_clipsound", "luna_cloud", "luna_night", "luna_pool", "luna_quiet",
+DEVICE_ONLY = {"luna_bubspeed", "luna_clipjobs", "luna_clipsound", "luna_cloud", "luna_cori", "luna_night", "luna_pool", "luna_quiet",
                "luna_rate", "luna_voice2", "luna_voicename"}
 _bk = re.search(r'\$\("bkSave"\)\.onclick[\s\S]*?JSON\.stringify\(\{(.*?)\}\)', script).group(1)
 _fields = set(re.findall(r"(?:^|,)\s*(\w+)", _bk))
@@ -82,6 +82,15 @@ if _tag:
 _smoke = open(os.path.join(ROOT, "tests", "smoke.py"), encoding="utf-8").read()
 _undecorated = re.findall(r"(?<!@test\n)^async def (\w+)\(pg, mode\)", _smoke, re.M)  # a lost @test silently stops a test
 check(not _undecorated, "every smoke test has @test" + (f": {_undecorated}" if _undecorated else ""))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import build_voice_pack, zipfile  # noqa: E402
+vdir = os.path.join(ROOT, "web", "voice")
+vpack = json.load(open(os.path.join(vdir, "index.json"), encoding="utf-8"))
+check(vpack["voice"] == "en_GB-cori-high", f"voice pack is one voice ({vpack['voice']})")
+clips, on_disk = set(vpack["clips"].values()), {n for f in build_voice_pack.archives() for n in zipfile.ZipFile(os.path.join(vdir, f)).namelist()}
+check(clips == on_disk, f"voice pack: {len(clips)} recordings match the index" + (f": {len(clips - on_disk)} missing, {len(on_disk - clips)} unused" if clips != on_disk else ""))
+stale = sorted(s for s, f in vpack["clips"].items() if f != build_voice_pack.filename(s))
+check(not stale, "voice pack: every recording was made with the current voice and reading rules" + (f": {len(stale)} stale, e.g. {stale[:3]}" if stale else ""))
 check(app.count("/*__MAGIC__*/") == 1 and "</script" not in magic, "magic.js is built in")
 check(len(app) < 400_000, f"app.html source size {len(app)//1024} KB")
 check(len(magic) < 60_000, f"magic.js source size {len(magic)//1024} KB")

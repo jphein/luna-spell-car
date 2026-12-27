@@ -1317,7 +1317,11 @@ let voice = null, rateMul = load("luna_rate", 1), voicePref = load("luna_voicena
 function pickVoice(){
   if (!("speechSynthesis" in window)) return;
   const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
-  voice = vs.find(v => v.name === voicePref) || vs.find(v => /samantha|female|zira|aria|jenny|google us english/i.test(v.name)) || vs[0] || null;
+  // The tablet build carries Rootha's own voice (Piper, Cori). The first time it's there it becomes the voice, whatever an
+  // older version had saved; what a grown-up picks after that is kept.
+  const own = vs.find(v => v.builtin);
+  if (own && !load("luna_cori", false)){ voicePref = own.name; store("luna_voicename", voicePref); store("luna_cori", true); }
+  voice = vs.find(v => v.name === voicePref) || own || vs.find(v => /samantha|female|zira|aria|jenny|google us english/i.test(v.name)) || vs[0] || null;
   renderVoiceSettings();
 }
 function renderVoiceSettings(){
