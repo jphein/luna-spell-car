@@ -2437,6 +2437,10 @@ async def voice_pack_speaks_recorded_lines(pg, mode):
         assert r["files"] == want and not r["engine"] and r["ev"] == ["start", "end"], f"recorded line: {r}, wanted {want}"
         assert r["heard"] > 1.5, f"the recordings did not really play: {r}"
 
+        r = await speak("cloud, star, moon.")  # a list in any order is put together from its words
+        want = ["voice/" + clips.get(k, "?") for k in ["cloud,", "star,", "moon."]]
+        assert r["files"] == want and not r["engine"], f"a list from its pieces: {r}, wanted {want}"
+
         r = await speak("Hooray! " + unknown)
         assert r["engine"] == ["Hooray! " + unknown] and not r["files"], f"one voice per line, so one missing sentence sends all of it: {r}"
 
@@ -2466,10 +2470,13 @@ async def voice_pack_speaks_recorded_lines(pg, mode):
         told = await p.evaluate("""() => { const st = tellStory(PACK.stories[0], 'plane', ['Rootha', 'Muddle']);
             showStory(st.title, st.body); return [st.title, ...[...document.querySelectorAll('#storyText .s')].map(e => e.textContent)]; }""")
         sys.path.insert(0, os.path.join(ROOT, "tools")); import voice_lines
-        gaps = [x for t in told for x in voice_lines.sentences(t) if x not in clips]
-        assert len(told) > 5 and not gaps, f"story lines with no recording: {gaps}"
+        # and Sky Trip: many random puzzles of every kind and level, day and night, with every wrong answer
+        told += await p.evaluate("""() => { const out = []; for (let n = 0; n < 40; n++) for (const k of TRIP_KINDS) for (const lv of [1, 3, 5]) for (const night of [false, true]){
+            const q = tripPuzzle(k, lv, night); out.push(q.say, q.why || '', q.then || ''); if (k !== 'most') q.opts.forEach(o => out.push(`Not ${o.label}.`)); } return out; }""")
+        gaps = sorted({x for t in told for s in voice_lines.sentences(t) for x in ([s] if s in clips else voice_lines.pieces(s)) if x not in clips})
+        assert len(told) > 5 and not gaps, f"{len(gaps)} story or Sky Trip lines with no recording: {gaps[:12]}"
         lines = await p.evaluate(open(os.path.join(ROOT, "tools", "voice_lines.js"), encoding="utf-8").read())
-        need = voice_lines.all_sentences(voice_lines.literal_lines(open(voice_lines.APP, encoding="utf-8").read()) | set(lines))
+        need = voice_lines.all_sentences(voice_lines.source_lines() | set(lines))
         missing = [x for x in need if x not in clips]
         # some slack, so a change to the words doesn't have to re-record the pack in the same commit
         assert len(missing) <= len(need) * 0.05, f"{len(missing)} of {len(need)} sentences have no recording, e.g. {missing[:3]}: see Voice pack in DEVELOPMENT.md"

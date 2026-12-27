@@ -73,8 +73,8 @@ Prefer your own hardware? `tools/iterate-local.sh` does the same with `claude -p
 Runs count against your Claude plan's usage.
 
 ## Voice pack (Android build)
-`web/voice/` holds a recording of every sentence the app can speak, and `index.json` maps sentence to file and names the
-voice (Piper `en_GB-cori-high`). `web/tts-shim.js` plays a line when all its sentences are recorded and otherwise hands
+`web/voice/` holds a recording of every sentence the app can speak, in up to 256 zip archives that `web/build.py` unpacks,
+and `index.json`, which maps sentence to file and names the voice (Piper `en_GB-cori-high`). `web/tts-shim.js` plays a line when all its sentences are recorded and otherwise hands
 the whole line to the tablet's voice, so changing or adding spoken text never breaks anything: the new line just uses
 the tablet's voice until the pack is rebuilt.
 

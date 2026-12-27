@@ -146,6 +146,18 @@
       sums.forEach(k => { const draws = [k % 5, Math.floor(k / 5)]; Math.random = () => (draws.shift() + .5) / 5;
         const t = tellStory(s, p.id, [a, b]); add(t.title); t.body.split(/\n+/).forEach(par => add(...splitSentences(par))); }); }))));
   } finally { Math.random = real; }
+
+  // Sky Trip: lists and sums are recorded in pieces ("cloud," "2 birds," "and 3 more."), since any order can come up
+  SKY_THINGS.forEach(([, w]) => add(`${w},`, `${w}.`, `Not ${w}.`)); SORTS.forEach(([kind, xs]) => { add(`The others are each ${kind}.`); xs.forEach(([, w]) => add(`Not ${w}.`)); });
+  ["birds", "balloons", "stars", "butterflies"].forEach(w => range(2, 11).forEach(n => add(`${n} ${w},`)));
+  range(1, 11).forEach(n => add(`and ${n} more.`)); range(1, 5).forEach(n => add(`Then ${n} fly away.`)); range(0, 24).forEach(n => add(`Not ${n}.`));
+  add("What comes next?", "And then?", "How many altogether?", "How many are left?", "Which one doesn't belong with the others?", "Which cloud has the most gold dots?", "Which cloud has the fewest gold dots?",
+    "Look carefully!", "Tap ready, and one will hide.", "Whoosh! Which one is hiding?", "Try again!", "Yes! You found a present.", "All your sky friends cheer for you!", "Where shall we fly next?",
+    "You found the secret moon!", "The Night Flight! Shhh, the stars are out, and the puzzles are trickier.", "Welcome aboard, Captain Luna! Let's visit six clouds.",
+    "Here is your boarding pass, Captain Luna!", "Off to the moon!", "Off to the clouds!", "Happy landing, Captain Luna! Here is your postcard! Your postcard is in Art Studio. And look, is that a moon up there?");
+  PACK.riddles.forEach(x => { add(x.q); [x.a, ...x.w].forEach(([, w]) => add(`Not ${w}.`)); });
+  PACK.friends.forEach(f => add(`${f.name}!`, `It's ${f.name}!`, `${f.name} came along, too!`, `${f.name} wants to fly with you!`));
+  SKY_PRIZES.forEach(p => add(`${p.at} sky friends! You won the ${p.name}! ${p.where}`));
   STYLES.forEach(([n]) => add(`Ta-da! ${n}! Tap again for another kind of magic, or tap My drawing to see yours.`, `Ta-da! ${n}! And your first painting is still there too.`));
   add("Your painting is magic!");
   return [...L];

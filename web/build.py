@@ -3,7 +3,7 @@
   dist/web/index.html          single-file page (Google Fonts + CDN jsPDF) for claude.ai or any web host
   android/assets/index.html    offline Android build (bundled font, local jsPDF, native TTS shim)
 """
-import json, os, re, shutil
+import json, os, re, shutil, zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = os.path.join(ROOT, "web")
 OUT = os.environ.get("SPELLCAR_OUT") or ROOT  # tests build into a temp folder
@@ -48,7 +48,9 @@ shutil.copy(os.path.join(W, "fonts", "Fredoka-Variable.ttf"), os.path.join(A, "f
 shutil.copy(os.path.join(W, "fonts", "OFL.txt"), os.path.join(A, "fonts"))  # the font license travels with the font
 shutil.copy(os.path.join(W, "vendor", "jspdf.umd.min.js"), os.path.join(A, "vendor"))
 if os.path.isdir(VOICE):
-    shutil.copytree(VOICE, os.path.join(A, "voice"), ignore=shutil.ignore_patterns("index.json"))
+    for f in sorted(os.listdir(VOICE)):
+        if f.endswith(".zip"):
+            with zipfile.ZipFile(os.path.join(VOICE, f)) as z: z.extractall(os.path.join(A, "voice"))
 if shorts:
     os.makedirs(os.path.join(A, "shorts"))
     for s in shorts:

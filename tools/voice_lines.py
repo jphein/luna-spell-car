@@ -5,7 +5,7 @@
     python3 tools/voice_lines.py --json     the same as a JSON array
 
 Two sources, both read from the app itself:
-  * plain strings passed to say(), `spoken:` and friends, found in web/app.html;
+  * plain strings passed to say(), `spoken:` and friends, found in web/app.html and web/magic.js;
   * lines with a value in them ("You have 5 mana."), built by tools/voice_lines.js inside the running app from its own
     tables (cards, lessons, shop, treasures ...). Needs `python web/build.py` first, and Playwright.
 
@@ -16,7 +16,6 @@ tablet's own voice. sentences() here and split() in the shim must stay the same 
 import json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APP = os.path.join(ROOT, "web", "app.html")
 PAGE = "file://" + os.path.join(ROOT, "android", "assets", "index.html")
 
 
@@ -24,6 +23,11 @@ def sentences(text):
     """Split after . ! or ? when white space follows; white space runs count as one space."""
     t = re.sub(r"\s+", " ", text).strip()
     return [s for s in re.sub(r"([.!?]) ", "\\1\n", t).split("\n") if re.search(r"\w", s)]
+
+
+def pieces(sentence):
+    """A list that isn't recorded whole is played piece by piece: "cloud," "star," "moon." (parts() in the shim)."""
+    return sentence.replace(", ", ",\n").split("\n")
 
 
 def _string_end(s, i):
@@ -82,6 +86,10 @@ def literal_lines(app):
     return lines
 
 
+def source_lines():
+    return literal_lines("\n".join(open(os.path.join(ROOT, "web", f), encoding="utf-8").read() for f in ("app.html", "magic.js")))
+
+
 def app_lines():
     """Lines built from the app's tables, by running voice_lines.js in a fresh copy of the app."""
     js = open(os.path.join(ROOT, "tools", "voice_lines.js"), encoding="utf-8").read()
@@ -101,7 +109,7 @@ def all_sentences(lines):
 
 
 def enumerate_sentences():
-    return all_sentences(literal_lines(open(APP, encoding="utf-8").read()) | set(app_lines()))
+    return all_sentences(source_lines() | set(app_lines()))
 
 
 if __name__ == "__main__":

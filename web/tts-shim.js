@@ -12,18 +12,26 @@
   function split(t) {
     return String(t).replace(/\s+/g, " ").trim().replace(/([.!?]) /g, "$1\n").split("\n").filter(function (s) { return /\w/.test(s); });
   }
+  function has(s) { return Object.prototype.hasOwnProperty.call(clips, s); }
+  // A line's recordings, or null if any is missing. A list with no recording of its own ("cloud, star, moon.") is put
+  // together from its pieces ("cloud," "star," "moon."), as pieces() in tools/voice_lines.py does.
+  function parts(t) {
+    var out = [];
+    split(t).forEach(function (s) { out = out.concat(has(s) ? [s] : s.replace(/, /g, ",\n").split("\n")); });
+    return out.length && out.every(has) ? out : null;
+  }
   function engine(id, u, text) {
     B.speak(text, id, Number(u.rate) || 1, Number(u.pitch) || 1, u.voice && u.voice.name !== PACK.voice ? u.voice.name : "");
   }
   function hush() { if (playing) { playing.pause(); playing = null; } }
-  function playClips(id, u, parts) {
-    var sounds = parts.map(function (s) { var a = new Audio("voice/" + clips[s]); a.preload = "auto"; a.playbackRate = Number(u.rate) || 1; return a; });
+  function playClips(id, u, list) {
+    var sounds = list.map(function (s) { var a = new Audio("voice/" + clips[s]); a.preload = "auto"; a.playbackRate = Number(u.rate) || 1; return a; });
     (function next(i) {
       if (!pending[id]) return;  // stopped, or replaced by a newer line
       if (i === sounds.length) { playing = null; window.__ttsEvent(id, "end"); return; }
       var a = playing = sounds[i], over = false;
       function once(f) { return function () { if (over) return; over = true; if (pending[id]) f(); }; }
-      var failed = once(function () { playing = null; engine(id, u, parts.slice(i).join(" ")); });
+      var failed = once(function () { playing = null; engine(id, u, list.slice(i).join(" ")); });
       a.onended = once(function () { next(i + 1); });
       a.onerror = failed;
       a.play().then(function () { if (i === 0) window.__ttsEvent(id, "start"); }, failed);
@@ -54,8 +62,8 @@
     this.onstart = null; this.onend = null; this.onerror = null; }
   var synth = {
     speaking: false, pending: false, paused: false, onvoiceschanged: null,
-    speak: function (u) { var id = "u" + (++n), parts = split(u.text); pending[id] = u;
-      if ((!u.voice || u.voice.builtin) && parts.length && parts.every(function (s) { return Object.prototype.hasOwnProperty.call(clips, s); })) playClips(id, u, parts);
+    speak: function (u) { var id = "u" + (++n), found = !u.voice || u.voice.builtin ? parts(u.text) : null; pending[id] = u;
+      if (found) playClips(id, u, found);
       else engine(id, u, String(u.text)); },
     cancel: function () { pending = {}; hush(); B.stop(); },
     getVoices: function () { if (!voices.length && B.ready()) loadVoices(); return voices; },
