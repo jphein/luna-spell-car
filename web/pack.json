@@ -105,5 +105,477 @@
    "title": "Goodnight, Little Lights",
    "body": "The sky was turning purple {at}. \"It's time to light the lanterns,\" said Luna. \"Who wants to help?\" \"Me!\" said {A}. \"Me too!\" said {B}.\n\nFor the first lights, Luna used {u} blue mana. For the next lights, she used {r} red mana. \"How many is that?\" asked {A}. They counted together. \"{sum!}!\"\n\nOne lantern would not glow. Inside it sat {pal}, all curled up. \"Is this your house?\" Luna asked softly. {thepal!} nodded. \"Then we will hang our lights around you.\"\n\nBlue, red, purple. Soon {spot} twinkled from top to bottom.\n\n\"Goodnight, little lights,\" said {A}. \"Goodnight, Luna,\" said the lights. At least, that is what it sounded like. And everyone went home smiling."
   }
+ ],
+ "friends": [
+  {
+   "id": "pip",
+   "e": "🐦",
+   "name": "Pip the bird"
+  },
+  {
+   "id": "flutter",
+   "e": "🦋",
+   "name": "Flutter the butterfly"
+  },
+  {
+   "id": "buzz",
+   "e": "🐝",
+   "name": "Buzz the bee"
+  },
+  {
+   "id": "hoot",
+   "e": "🦉",
+   "name": "Hoot the owl"
+  },
+  {
+   "id": "soar",
+   "e": "🦅",
+   "name": "Soar the eagle"
+  },
+  {
+   "id": "quackers",
+   "e": "🦆",
+   "name": "Quackers the duck"
+  },
+  {
+   "id": "dot",
+   "e": "🐞",
+   "name": "Dot the ladybug"
+  },
+  {
+   "id": "waddle",
+   "e": "🐧",
+   "name": "Waddle the penguin"
+  },
+  {
+   "id": "honey",
+   "e": "🐻",
+   "name": "Honey the bear"
+  },
+  {
+   "id": "mittens",
+   "e": "🐱",
+   "name": "Mittens the cat"
+  },
+  {
+   "id": "biscuit",
+   "e": "🐶",
+   "name": "Biscuit the dog"
+  },
+  {
+   "id": "clover",
+   "e": "🐰",
+   "name": "Clover the bunny"
+  },
+  {
+   "id": "twinkle",
+   "e": "🦄",
+   "name": "Twinkle the unicorn"
+  },
+  {
+   "id": "ember",
+   "e": "🐉",
+   "name": "Ember the dragon"
+  },
+  {
+   "id": "bamboo",
+   "e": "🐼",
+   "name": "Bamboo the panda"
+  },
+  {
+   "id": "snooze",
+   "e": "🐨",
+   "name": "Snooze the koala"
+  },
+  {
+   "id": "rusty",
+   "e": "🦊",
+   "name": "Rusty the fox"
+  },
+  {
+   "id": "hop",
+   "e": "🐸",
+   "name": "Hop the frog"
+  },
+  {
+   "id": "pebble",
+   "e": "🐢",
+   "name": "Pebble the turtle"
+  },
+  {
+   "id": "splash",
+   "e": "🐬",
+   "name": "Splash the dolphin"
+  },
+  {
+   "id": "inky",
+   "e": "🐙",
+   "name": "Inky the octopus"
+  },
+  {
+   "id": "beep",
+   "e": "🤖",
+   "name": "Beep the robot"
+  },
+  {
+   "id": "flurry",
+   "e": "⛄",
+   "name": "Flurry the snowman"
+  },
+  {
+   "id": "crumbs",
+   "e": "🐭",
+   "name": "Crumbs the mouse"
+  }
+ ],
+ "riddles": [
+  {
+   "q": "I am white and fluffy. I float in the sky. Sometimes I rain. What am I?",
+   "a": [
+    "☁️",
+    "cloud"
+   ],
+   "w": [
+    [
+     "🍎",
+     "apple"
+    ],
+    [
+     "🚗",
+     "car"
+    ]
+   ]
+  },
+  {
+   "q": "I have wings, but I am not a bird. People ride inside me. What am I?",
+   "a": [
+    "✈️",
+    "airplane"
+   ],
+   "w": [
+    [
+     "🚲",
+     "bike"
+    ],
+    [
+     "🐦",
+     "bird"
+    ]
+   ]
+  },
+  {
+   "q": "I come out after the rain. I have seven colors. What am I?",
+   "a": [
+    "🌈",
+    "rainbow"
+   ],
+   "w": [
+    [
+     "🌙",
+     "moon"
+    ],
+    [
+     "🍌",
+     "banana"
+    ]
+   ]
+  },
+  {
+   "q": "I shine in the day and keep you warm. What am I?",
+   "a": [
+    "☀️",
+    "sun"
+   ],
+   "w": [
+    [
+     "⛄",
+     "snowman"
+    ],
+    [
+     "🧢",
+     "cap"
+    ]
+   ]
+  },
+  {
+   "q": "I say hoot, and I stay up all night. What am I?",
+   "a": [
+    "🦉",
+    "owl"
+   ],
+   "w": [
+    [
+     "🐶",
+     "dog"
+    ],
+    [
+     "🐟",
+     "fish"
+    ]
+   ]
+  },
+  {
+   "q": "I carry my house on my back, and I am very slow. What am I?",
+   "a": [
+    "🐢",
+    "turtle"
+   ],
+   "w": [
+    [
+     "🐰",
+     "bunny"
+    ],
+    [
+     "🐴",
+     "horse"
+    ]
+   ]
+  },
+  {
+   "q": "You open me when it rains. What am I?",
+   "a": [
+    "☂️",
+    "umbrella"
+   ],
+   "w": [
+    [
+     "🎈",
+     "balloon"
+    ],
+    [
+     "🎂",
+     "cake"
+    ]
+   ]
+  },
+  {
+   "q": "I start small and crawl. Then I grow beautiful wings. What am I?",
+   "a": [
+    "🦋",
+    "butterfly"
+   ],
+   "w": [
+    [
+     "🐱",
+     "cat"
+    ],
+    [
+     "🚂",
+     "train"
+    ]
+   ]
+  },
+  {
+   "q": "I make honey and I say buzz. What am I?",
+   "a": [
+    "🐝",
+    "bee"
+   ],
+   "w": [
+    [
+     "🐸",
+     "frog"
+    ],
+    [
+     "🐘",
+     "elephant"
+    ]
+   ]
+  },
+  {
+   "q": "Hold my string, or I will float away! What am I?",
+   "a": [
+    "🎈",
+    "balloon"
+   ],
+   "w": [
+    [
+     "⚽",
+     "ball"
+    ],
+    [
+     "🍪",
+     "cookie"
+    ]
+   ]
+  },
+  {
+   "q": "I am full of pages, and I tell you stories. What am I?",
+   "a": [
+    "📚",
+    "book"
+   ],
+   "w": [
+    [
+     "🎩",
+     "hat"
+    ],
+    [
+     "🍕",
+     "pizza"
+    ]
+   ]
+  },
+  {
+   "q": "I have a horn on my head and I love sparkles. What am I?",
+   "a": [
+    "🦄",
+    "unicorn"
+   ],
+   "w": [
+    [
+     "🐧",
+     "penguin"
+    ],
+    [
+     "🐭",
+     "mouse"
+    ]
+   ]
+  },
+  {
+   "q": "I have hands, but I can't clap. I tell you when it is bedtime. What am I?",
+   "a": [
+    "⏰",
+    "clock"
+   ],
+   "w": [
+    [
+     "🐻",
+     "bear"
+    ],
+    [
+     "🤖",
+     "robot"
+    ]
+   ],
+   "night": 1
+  },
+  {
+   "q": "Sometimes I am round. Sometimes I am shaped like a banana. I come out at night. What am I?",
+   "a": [
+    "🌙",
+    "moon"
+   ],
+   "w": [
+    [
+     "🍌",
+     "banana"
+    ],
+    [
+     "⚽",
+     "ball"
+    ]
+   ],
+   "night": 1
+  },
+  {
+   "q": "I can fly without wings, and I can cry without eyes. What am I?",
+   "a": [
+    "☁️",
+    "cloud"
+   ],
+   "w": [
+    [
+     "🐦",
+     "bird"
+    ],
+    [
+     "🐱",
+     "cat"
+    ]
+   ],
+   "night": 1
+  },
+  {
+   "q": "I have a lock's best friend for a name, and I open doors. I live on a ring, but not on a finger. What am I?",
+   "a": [
+    "🔑",
+    "key"
+   ],
+   "w": [
+    [
+     "💍",
+     "ring"
+    ],
+    [
+     "🚪",
+     "door"
+    ]
+   ],
+   "night": 1
+  },
+  {
+   "q": "I have ears, but I can't hear. You eat me in the summer. What am I?",
+   "a": [
+    "🌽",
+    "corn"
+   ],
+   "w": [
+    [
+     "🐰",
+     "bunny"
+    ],
+    [
+     "🍓",
+     "strawberry"
+    ]
+   ],
+   "night": 1
+  },
+  {
+   "q": "I go up when the rain comes down. What am I?",
+   "a": [
+    "☂️",
+    "umbrella"
+   ],
+   "w": [
+    [
+     "🌈",
+     "rainbow"
+    ],
+    [
+     "🍂",
+     "leaf"
+    ]
+   ],
+   "night": 1
+  },
+  {
+   "q": "I sleep upside down, and I fly at night without feathers. What am I?",
+   "a": [
+    "🦇",
+    "bat"
+   ],
+   "w": [
+    [
+     "🦉",
+     "owl"
+    ],
+    [
+     "🐨",
+     "koala"
+    ]
+   ],
+   "night": 1
+  },
+  {
+   "q": "I wear a white coat in winter, and I disappear when it gets warm. What am I?",
+   "a": [
+    "⛄",
+    "snowman"
+   ],
+   "w": [
+    [
+     "🐑",
+     "sheep"
+    ],
+    [
+     "🐧",
+     "penguin"
+    ]
+   ],
+   "night": 1
+  }
  ]
 }

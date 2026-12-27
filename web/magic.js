@@ -1,6 +1,6 @@
-/* Magic made on the tablet, with no server: living pictures, paintings, repaint styles and built-in stories.
+/* Magic made on the tablet, with no server: living pictures, paintings, repaint styles, built-in stories, and Sky Trip.
    web/build.py puts this file into the app's script at the MAGIC mark, so it shares every name with web/app.html and
-   goes through the same checks (tools/check.py). Nothing here runs until she taps something. */
+   goes through the same checks (tools/check.py). Apart from Sky Trip's little home-screen plane, nothing here runs until she taps something. */
 
 /* ---------- living pictures ---------- */
 /* Pictures she has made move. The tablet animates them itself; a real clip from the server takes over once there is one. */
@@ -143,3 +143,142 @@ function packStory(chosen, opts){
   const other = chosen[1] || rnd(opts.filter(o => o !== chosen[0] && o.name !== chosen[0].name));
   return tellStory(rnd(fresh), storyWhere, [chosen[0].name, other.name]);
 }
+
+/* ---------- SKY TRIP: six clouds, six spoken puzzles, a new sky friend at each ----------
+   The first landing brings out a quiet moon; tapping it opens the Night Flight (harder puzzles, one friend more).
+   sky = { f: friends found, n: day landings, m: night landings }. Nothing is timed and nothing is ever lost. */
+const sky = Object.assign({ f: {}, n: 0, m: 0 }, load("luna_sky", {}));
+const trip = { i: 0, night: false, list: [], q: null, done: false, spins: 0 };
+const TRIP_KINDS = ["next", "sum", "odd", "riddle", "most", "peek"];
+const SKY_PRIZES = [{ at: 8, own: "acc:plane", emo: "✈️", name: "Little airplane", where: "Your creatures can wear it! Find it in Make a Creature." },
+                    { at: 16, own: "theme:sky", emo: "🌅", name: "Sunset sky colors", where: "Find them in the Star Shop!" },
+                    { at: 24, emo: "🏅", name: "Captain's medal", where: "You found every sky friend, Captain Luna!" }];
+const shuffled = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(q => q[1]);
+const SKY_THINGS = [["☁️", "cloud"], ["⭐", "star"], ["🌙", "moon"], ["🎈", "balloon"], ["🦋", "butterfly"], ["☀️", "sun"], ["🌈", "rainbow"], ["🐦", "bird"]];
+const SORTS = [["an animal", [["🐶", "dog"], ["🐱", "cat"], ["🐰", "bunny"], ["🦊", "fox"], ["🐼", "panda"]]], ["something to eat", [["🍎", "apple"], ["🍕", "pizza"], ["🍪", "cookie"], ["🍓", "strawberry"], ["🍌", "banana"]]],
+               ["something to ride", [["✈️", "airplane"], ["🚗", "car"], ["🚂", "train"], ["🚲", "bike"], ["⛵", "boat"]]], ["something to wear", [["👒", "hat"], ["👟", "shoe"], ["👗", "dress"], ["👕", "shirt"], ["👓", "glasses"]]]];
+const choice = ([e, label]) => ({ e, label });
+/* One puzzle: what she hears, what she sees, and picture answers (opts) with exactly one right. lv is 1 to 5. */
+function tripPuzzle(kind, lv, night){
+  const q = { kind, show: "" }, ask = (right, wrong) => { q.opts = shuffled([right, ...wrong].map(choice)); q.right = q.opts.findIndex(o => o.label === right[1]); };
+  const row = a => `<div class="skyrow">${a.map(e => `<span>${e}</span>`).join("")}</div>`, int = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  if (kind === "next"){
+    const [a, b, c, d] = shuffled(SKY_THINGS), unit = rnd(night ? [[a, b, c], [a, a, b, c], [a, b, b, c]] : lv > 2 ? [[a, b, c], [a, a, b], [a, b, b]] : [[a, b], [a, a, b], [a, b, b]]);
+    const len = unit.length * 2 + int(0, unit.length - 1), seq = Array.from({ length: len }, (_, i) => unit[i % unit.length]), right = unit[len % unit.length];
+    q.seq = seq.map(x => x[1]); q.show = row([...seq.map(x => x[0]), "❓"]); q.say = `What comes next? ${q.seq.join(", ")}. And then?`;
+    ask(right, [a, b, c, d].filter(x => x !== right).slice(0, 2));
+  } else if (kind === "sum"){
+    const [e, name] = rnd([["🐦", "birds"], ["🎈", "balloons"], ["⭐", "stars"], ["🦋", "butterflies"]]), top = night ? 6 + lv : 3 + lv, a = int(2, top), b = int(1, top), away = night ? int(1, Math.min(5, a + b - 1)) : 0, n = a + b - away;
+    q.show = `<div class="skysum"><span>${e.repeat(a)}</span><b>+</b><span>${e.repeat(b)}</span>${away ? `<b>−</b><span class="away">${e.repeat(away)}</span>` : ""}</div>`;
+    q.say = `${a} ${name}, and ${b} more. ${away ? `Then ${away} fly away. How many are left?` : "How many altogether?"}`;
+    const near = shuffled([n - 2, n - 1, n + 1, n + 2].filter(v => v >= 0)).slice(0, 2); ask([n, String(n)], near.map(v => [v, String(v)]));
+  } else if (kind === "odd"){
+    const [s, t] = shuffled(SORTS), same = shuffled(s[1]).slice(0, 3); q.say = "Which one doesn't belong with the others?"; q.why = `The others are each ${s[0]}.`; ask(rnd(t[1]), same);
+  } else if (kind === "riddle"){
+    const r = rnd(PACK.riddles.filter(x => !!x.night === night)); q.say = r.q; ask(r.a, r.w);
+  } else if (kind === "most"){
+    const few = Math.random() < (night ? .6 : .3), mid = int(3, 4 + lv + (night ? 3 : 0)), gap = lv > 2 || night ? 1 : 2, v = [mid, mid + gap, mid + gap * 2], right = few ? v[0] : v[2], dots = n => [`<span class="skydots">${"<i></i>".repeat(n)}</span>`, String(n)];
+    q.say = `Which cloud has the ${few ? "fewest" : "most"} gold dots?`; ask(dots(right), v.filter(x => x !== right).map(dots));
+  } else {
+    const set = shuffled(SKY_THINGS).slice(0, night ? 5 : lv > 2 ? 4 : 3), gone = rnd(set), left = shuffled(set.filter(x => x !== gone));
+    q.first = row(set.map(x => x[0])); q.show = row([...left.map(x => x[0]), "💨"]); q.say = `Look carefully! ${set.map(x => x[1]).join(", ")}. Tap ready, and one will hide.`; q.then = "Whoosh! Which one is hiding?";
+    ask(gone, shuffled(SKY_THINGS.filter(x => !set.includes(x)).concat(night ? [] : left)).filter((x, i, all) => all.indexOf(x) === i).slice(0, 2));
+  }
+  return q;
+}
+function saveSky(){ store("luna_sky", sky); }
+/* The next sky friend she hasn't met. Returns nothing once she has them all. */
+function skyFriend(){
+  const f = rnd(PACK.friends.filter(x => !sky.f[x.id])); if (!f) return null;
+  sky.f[f.id] = Date.now(); saveSky();
+  const n = Object.keys(sky.f).length;
+  SKY_PRIZES.forEach(p => {
+    if (n < p.at || (p.own ? owned[p.own] : n !== p.at)) return;
+    if (p.own){ owned[p.own] = Date.now(); store("luna_owned", owned); renderAccRow(); }
+    queueCelebrate({ emo: p.emo, title: `${p.name}!`, sub: p.where, spoken: `${n} sky friends! You won the ${p.name}! ${p.where}` });
+  });
+  renderAlbum(); return f;
+}
+function renderAlbum(){
+  const A = $("tpAlbum"), n = Object.keys(sky.f).length; A.innerHTML = ""; $("tpCount").textContent = `${n} of ${PACK.friends.length}`;
+  PACK.friends.forEach(f => { const got = !!sky.f[f.id], b = document.createElement("button"); b.textContent = got ? f.e : "❓"; b.setAttribute("aria-label", got ? f.name : "A sky friend to find");
+    b.onclick = () => say(got ? `${f.name}!` : "Somebody is hiding here! Fly to more clouds to find them."); A.appendChild(b); });
+  $("tpMoon").classList.toggle("hidden", !sky.n);
+}
+/* Back from another game in the middle of a flight: carry on where she was. */
+function tripEnter(){ if (trip.q && trip.i){ renderAlbum(); renderPath(); $("tpQ").onclick(); } else tripOpen(); }
+function tripOpen(night = false, found = ""){
+  Object.assign(trip, { i: 0, night, done: false, list: shuffled(TRIP_KINDS) }); $("trip").classList.toggle("night", night); renderAlbum();
+  const hello = found + (night ? "The Night Flight! Shhh, the stars are out, and the puzzles are trickier. " : "Welcome aboard, Captain Luna! Let's visit six clouds. ");
+  if (window.__quietCelebrations) return tripCloud(hello);
+  tripCloud(null); const q = trip.q, to = night ? "the moon" : "the clouds";
+  showCelebrate({ emo: night ? "🌙" : "✈️", title: "Your boarding pass!", sub: `Seat 1A. Off to ${to}!`, spoken: `${found}Here is your boarding pass, Captain Luna! Off to ${to}!`,
+    boarding: { name: "Luna", from: "Home", to: night ? "The moon" : "The clouds", gate: "A" + (sky.n + sky.m + 1), seat: "1A" }, then: () => { if (current === "trip" && trip.q === q) say(hello.slice(found.length) + q.say); } });
+}
+function renderPath(){
+  $("tpPath").innerHTML = trip.list.map((_, i) => `<i class="${i < trip.i ? "been" : ""}">${i < trip.i ? "⭐" : "☁️"}</i>`).join("") + "<i>🏝️</i>";
+  $("tpPlane").style.left = `${Math.min(trip.i, 6) * 11.6}%`;
+}
+function tripCloud(hello = ""){
+  const q = trip.q = tripPuzzle(trip.list[trip.i], gameLevel("trip"), trip.night); trip.done = false; renderPath();
+  $("tpNext").classList.add("hidden"); $("tpAns").innerHTML = ""; $("tpQ").textContent = q.say; $("tpShow").innerHTML = q.first || q.show;
+  $("tpReady").classList.toggle("hidden", !q.first); if (!q.first) tripAnswers();
+  if (hello !== null) say(hello + q.say);
+}
+function tripAnswers(){
+  const q = trip.q, A = $("tpAns"); A.classList.toggle("four", q.opts.length === 4);
+  q.opts.forEach((o, i) => { const b = document.createElement("button"); b.className = "ans"; b.innerHTML = o.e; b.setAttribute("aria-label", q.kind === "most" ? `${o.label} dots` : o.label); b.onclick = () => tripTap(i, b); A.appendChild(b); });
+}
+function tripTap(i, b){
+  const q = trip.q; if (trip.done) return;
+  if (i !== q.right){ boop(); b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); say(`${q.kind === "most" ? "" : `Not ${q.opts[i].label}. `}Try again! ${q.then || q.say}`); return; }
+  trip.done = true; b.classList.add("right"); addStar(); trip.i++; renderPath(); chime(); burst(20);
+  const f = skyFriend();
+  $("tpShow").innerHTML = `<div class="skygift">${f ? f.e : "🎁"}</div>`; $("tpQ").textContent = f ? `${f.name} wants to fly with you!` : "All your sky friends cheer for you!";
+  $("tpNext").textContent = trip.i < 6 ? "Fly on! ✈️" : "Land the plane! 🏝️"; $("tpNext").classList.remove("hidden");
+  say(`Yes! ${q.why || ""} You found a present. ${f ? `It's ${f.name}!` : "All your sky friends cheer for you!"}`);
+}
+/* The end-of-flight surprise: a postcard of her own creature looking out of the plane. */
+function postcard(){
+  const W = 480, H = 360, cv = newCanvas(W, H), x = cv.getContext("2d"), g = x.createLinearGradient(0, 0, 0, H), n = trip.night, p = pets.length ? rnd(pets) : null;
+  (n ? ["#0B1040", "#3B2A86", "#A05BC8"] : ["#4FB3F6", "#BDE6FF", "#FFE9C9"]).forEach((c, i) => g.addColorStop(i / 2, c)); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const r = seeded("post" + Math.random()); if (n) for (let i = 0; i < 60; i++){ x.fillStyle = "#fff"; x.globalAlpha = r(); x.fillRect(r() * W, r() * H * .8, 2, 2); } x.globalAlpha = 1;
+  emoAt(x, n ? "🌙" : "☀️", 62, 420, 60); if (!n) emoAt(x, "🌈", 90, 70, 80);
+  for (let i = 0; i < 6; i++) emoAt(x, "☁️", 60 + r() * 50, i * 96 + r() * 30, 270 + r() * 60);
+  x.fillStyle = "#fff"; x.strokeStyle = "#7B4BE0"; x.lineWidth = 6; x.beginPath(); x.moveTo(60, 190); x.quadraticCurveTo(70, 120, 200, 116); x.lineTo(330, 116); x.quadraticCurveTo(430, 130, 440, 190); x.quadraticCurveTo(400, 236, 250, 236); x.lineTo(110, 232); x.quadraticCurveTo(70, 226, 60, 190); x.fill(); x.stroke();
+  x.fillStyle = "#C9A7FF"; x.beginPath(); x.moveTo(66, 180); x.lineTo(34, 92); x.lineTo(92, 100); x.lineTo(130, 140); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = "#FF8FD0"; x.beginPath(); x.moveTo(220, 214); x.lineTo(160, 296); x.lineTo(216, 292); x.lineTo(320, 214); x.closePath(); x.fill(); x.stroke();
+  const found = shuffled(PACK.friends.filter(f => sky.f[f.id])).slice(0, 2);
+  [150, 235, 335].forEach((wx, i) => { const q = i === 2 ? 40 : 28; x.fillStyle = "#DDF3FF"; x.beginPath(); x.arc(wx, 168, q, 0, 7); x.fill(); x.stroke();
+    if (i < 2){ if (found[i]) emoAt(x, found[i].e, 36, wx, 170); return; }
+    x.save(); x.beginPath(); x.arc(wx, 168, q - 3, 0, 7); x.clip(); x.drawImage(p ? petArt(p, "body") : petArt({ kind: "unicorn", color: "P" }, "body"), wx - 66, 118, 132, 99); x.restore(); });
+  x.font = "700 30px Fredoka,sans-serif"; x.textAlign = "center"; x.lineWidth = 6; x.strokeStyle = "#2B1650"; x.fillStyle = "#FFE27A"; const t = n ? "Captain Luna's Night Flight" : "Captain Luna's Sky Trip"; x.strokeText(t, W / 2, 340); x.fillText(t, W / 2, 340);
+  return cv.toDataURL("image/jpeg", .85);
+}
+function tripLand(){
+  const first = trip.night ? !sky.m : !sky.n; if (trip.night) sky.m++; else sky.n++; saveSky();
+  const extra = trip.night ? skyFriend() : null, img = postcard(); let kept = false;
+  if (first){ drawings.push({ id: "p" + Date.now().toString(36), img, at: Date.now() }); kept = store("luna_drawings", drawings); if (!kept) drawings.pop(); }
+  const more = (extra ? `${extra.name} came along, too! ` : "") + (kept ? "Your postcard is in Art Studio. " : "");
+  addStar(2); starShower(); renderAlbum();
+  showCelebrate({ img, title: "Happy landing, Captain Luna!", sub: more + "+2 stars", spoken: `Happy landing, Captain Luna! Here is your postcard! ${more}${first && !trip.night ? "And look, is that a moon up there?" : ""}` });
+  const night = trip.night; Object.assign(trip, { i: 0, night: false }); $("trip").classList.remove("night");
+  trip.list = shuffled(TRIP_KINDS); trip.q = null; trip.done = true; renderPath(); $("tpAns").innerHTML = ""; $("tpShow").innerHTML = `<div class="skygift">${night ? "🌙" : "🏝️"}</div>`;
+  $("tpQ").textContent = "Where shall we fly next?"; $("tpNext").textContent = "Fly again! ✈️"; $("tpNext").classList.remove("hidden");
+}
+$("tpNext").onclick = () => { if (!trip.q) tripOpen(); else if (trip.i < 6) tripCloud(); else tripLand(); };
+$("tpReady").onclick = () => { const q = trip.q; $("tpReady").classList.add("hidden"); $("tpShow").innerHTML = q.show; $("tpQ").textContent = q.then; tripAnswers(); tick(6); say(q.then); };
+$("tpQ").onclick = () => say(trip.q && !trip.done ? (trip.q.first && !$("tpReady").classList.contains("hidden") ? trip.q.say : trip.q.then || trip.q.say) : $("tpQ").textContent);
+$("tpMoon").onclick = () => { tripOpen(true, findEgg("moon") ? "You found the secret moon! " : ""); };
+$("tpPlane").onclick = () => {
+  const b = $("tpPlane"); tick(++trip.spins + 2); b.classList.remove("roll"); void b.offsetWidth; b.classList.add("roll");
+  if (trip.spins >= 5){ trip.spins = 0; if (!findEgg("roll")) say("Wheee! A barrel roll!"); }
+};
+/* Now and then a little plane crosses the top of the home screen. Catching it is a secret. */
+function flyby(){
+  if (current !== "home" || $("flyby") || document.querySelector(".celebrate:not(.hidden),.pmodal:not(.hidden),.paint:not(.hidden)")) return;
+  const b = document.createElement("button"); b.id = "flyby"; b.textContent = "✈️"; b.setAttribute("aria-label", "A little plane");
+  b.onclick = () => { b.remove(); if (!findEgg("plane")){ starShower(); say("You caught the little plane again! Wheee!"); } };
+  b.onanimationend = () => b.remove(); setTimeout(() => b.remove(), 14000); document.body.appendChild(b);
+}
+if (!window.__noDailyHello){ setTimeout(flyby, 20000); setInterval(flyby, 75000); }  // tests call flyby() themselves

@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- ✈️ New game Sky Trip: Captain Luna flies to six clouds. Each has a spoken puzzle with picture answers (patterns, sums,
+  riddles, what doesn't belong, most and fewest, what's hiding) and a present with one of 24 sky friends. Every landing
+  brings a postcard of her own creature in the plane, and friends earn prizes: an airplane for creatures, Sunset sky colors, and
+  the captain's medal. It gets trickier with the game's level.
+- 🌙 Three new secrets to find, and a secret level. (No spoilers here: the hints are in My Spellbook.)
 - 🪄 Magic that works with no internet. The tablet now does all of this by itself, at once; a Spell Car server only makes
   it fancier, and if the server fails she still gets her magic instead of "it didn't work":
   - 🎬 Make it move: her creatures hop and dance, and cards and paintings sway and sparkle. They all join Movie night.
