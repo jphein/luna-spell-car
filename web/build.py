@@ -11,6 +11,7 @@ src = open(os.path.join(W, "app.html"), encoding="utf-8").read()
 cards = json.load(open(os.path.join(W, "cards.json"), encoding="utf-8"))
 pack = json.load(open(os.path.join(W, "pack.json"), encoding="utf-8"))
 version = open(os.path.join(ROOT, "VERSION")).read().strip()
+src = src.replace("/*__MAGIC__*/", open(os.path.join(W, "magic.js"), encoding="utf-8").read())
 src = src.replace("__CARDS__", json.dumps(cards)).replace("__PACK__", json.dumps(pack)).replace("__VERSION__", version)
 
 web = src.replace("<!--SHIM-->", "")

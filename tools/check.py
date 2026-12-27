@@ -3,7 +3,9 @@
 import json, os, re, sys
 from collections import Counter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-src = open(os.path.join(ROOT, "web", "app.html"), encoding="utf-8").read()
+app = open(os.path.join(ROOT, "web", "app.html"), encoding="utf-8").read()
+magic = open(os.path.join(ROOT, "web", "magic.js"), encoding="utf-8").read()  # built into the same script, so checked as one
+src = app.replace("/*__MAGIC__*/", magic)
 fails = []
 def check(ok, msg):
     print(("  ok   " if ok else "  FAIL ") + msg); ok or fails.append(msg)
@@ -80,5 +82,7 @@ if _tag:
 _smoke = open(os.path.join(ROOT, "tests", "smoke.py"), encoding="utf-8").read()
 _undecorated = re.findall(r"(?<!@test\n)^async def (\w+)\(pg, mode\)", _smoke, re.M)  # a lost @test silently stops a test
 check(not _undecorated, "every smoke test has @test" + (f": {_undecorated}" if _undecorated else ""))
-check(len(src) < 400_000, f"app.html source size {len(src)//1024} KB")
+check(app.count("/*__MAGIC__*/") == 1 and "</script" not in magic, "magic.js is built in")
+check(len(app) < 400_000, f"app.html source size {len(app)//1024} KB")
+check(len(magic) < 60_000, f"magic.js source size {len(magic)//1024} KB")
 print("\n" + ("All checks passed." if not fails else f"{len(fails)} check(s) failed.")); sys.exit(1 if fails else 0)
