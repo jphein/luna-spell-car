@@ -41,7 +41,7 @@ Providers, keys and today's status: [BACKENDS.md](BACKENDS.md).
 |---|---|---|
 | Story Time | the tile is hidden, so her **saved** stories can't be reached either (gap; offline stories are planned, see BACKENDS.md) | "The story got lost on the way", then she can try again |
 | ✨ AI picture, repaint a drawing | the button is hidden | "The magic paint didn't work this time" |
-| Making a **new** magic movie | the button is hidden | "The movie magic didn't work"; movies already made still play |
+| Making a **new** magic movie with Google Veo | the tablet makes its own moving picture instead (since #60) | the same; movies already made still play |
 | Downloading Rootha's movies | the ones already on the tablet play | the rest download next time |
 | Cloud voice (only when a grown-up picks "everywhere") | the built-in voice speaks | the built-in voice speaks |
 
