@@ -509,6 +509,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .fogpic{border-radius:18px;overflow:hidden;aspect-ratio:4/3;background:#ddd}
 #fogImg{width:100%;height:100%;object-fit:cover;display:block;transition:filter 1.6s linear,transform 1.6s ease-in-out}
 @media (prefers-reduced-motion:reduce){#fogImg{transition:filter 1.6s linear}}
+[data-pad].skip::after{content:"🚫";font-size:38px}
 .fogopts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .fogopts.four{grid-template-columns:repeat(4,1fr);gap:8px}
 .fogopts button{padding:0;border-radius:16px;overflow:hidden;aspect-ratio:1;box-shadow:0 4px 0 var(--line);border:3px solid transparent}
@@ -3393,17 +3394,21 @@ function echoNext(){ if (!echo.on) return; echo.seq.push(rnd(["U", "R", "P", "G"
 function echoStop(){ echo.on = false; echo.busy = false; echo.gen++; }  // gen: a stopped game's pending steps do nothing
 function echoLater(fn, ms){ const gen = echo.gen; setTimeout(() => { if (gen === echo.gen) fn(); }, ms); }
 /* 🚀 Rocket: copy the colors backwards, starting with two. */
+/* 🐉 on top of that, leave out the gold ones */
+const echoWant = () => (echo.back ? echo.seq.slice().reverse() : echo.seq).filter(k => !echo.skip || k !== "G");
 function echoOpen(){
-  echo.seq = []; echo.back = rocketOn("echo"); renderEchoTop(); $("echoGo").textContent = "Start ▶"; $("echoGo").classList.remove("hidden");
-  $("echoHint").textContent = echo.back ? "⬅️ Watch the colors, then tap them backwards: last one first." : "Watch the colors light up, then tap them in the same order.";
-  say(echo.back ? "Rocket! Watch the colors, then tap them backwards. Last one first! Tap start!"
+  echo.seq = []; echo.back = rocketOn("echo"); echo.skip = dragonOn("echo"); document.querySelector('[data-pad="G"]').classList.toggle("skip", echo.skip); renderEchoTop(); $("echoGo").textContent = "Start ▶"; $("echoGo").classList.remove("hidden");
+  $("echoHint").textContent = echo.skip ? "⬅️ Backwards, and skip the gold ones 🚫" : echo.back ? "⬅️ Watch the colors, then tap them backwards: last one first." : "Watch the colors light up, then tap them in the same order.";
+  say(echo.skip ? "Dragon level! Watch the colors, then tap them backwards, but skip the gold ones! Tap start!"
+    : echo.back ? "Rocket! Watch the colors, then tap them backwards. Last one first! Tap start!" + dragonInvite("echo")
     : "Spell Echo! Watch the colors light up, then tap them in the same order. Tap start!" + rocketInvite("echo"));
 }
-ROCKET.echo = { restart(){ echoStop(); echoOpen(); } };
+ROCKET.echo = DRAGON.echo = { restart(){ echoStop(); echoOpen(); } };
 $("echoGo").onclick = () => {
-  echoStop(); echo.on = true; echo.seq = []; echo.done = 0; echo.back = rocketOn("echo"); echo.startBest = echo.best; $("echoGo").classList.add("hidden"); renderEchoTop();
-  const lv = gameLevel("echo"); for (let i = 0; i < (echo.back ? 1 : lv >= 5 ? 2 : lv >= 3 ? 1 : 0); i++) echo.seq.push(rnd(["U", "R", "P", "G"]));  // higher levels start longer
-  say(echo.back ? "Rocket! Watch the colors, then tap them backwards!" : "Watch the magic colors, then copy them!"); echoLater(echoNext, 1500);
+  echoStop(); echo.on = true; echo.seq = []; echo.done = 0; echo.back = rocketOn("echo"); echo.skip = dragonOn("echo"); echo.startBest = echo.best; $("echoGo").classList.add("hidden"); renderEchoTop();
+  const lv = gameLevel("echo"); if (echo.skip) echo.seq.push(...[rnd(["U", "R", "P"]), "G"].sort(() => Math.random() - 0.5));
+  else for (let i = 0; i < (echo.back ? 1 : lv >= 5 ? 2 : lv >= 3 ? 1 : 0); i++) echo.seq.push(rnd(["U", "R", "P", "G"]));  // higher levels start longer
+  say(echo.skip ? "Backwards, and skip the gold!" : echo.back ? "Rocket! Watch the colors, then tap them backwards!" : "Watch the magic colors, then copy them!"); echoLater(echoNext, 1500);
 };
 function echoEnd(){
   echoStop(); const r = echo.back ? echo.done : echo.seq.length - 1;
@@ -3415,9 +3420,10 @@ document.querySelectorAll("[data-pad]").forEach(b => b.onclick = () => {
   const k = b.dataset.pad;
   if (!echo.on || echo.busy){ echoLight(k, 300); return; }
   echoLight(k, 320);
-  if (k === echo.seq[echo.back ? echo.seq.length - 1 - echo.pos : echo.pos]){
+  const want = echoWant();
+  if (k === want[echo.pos]){
     echo.pos++;
-    if (echo.pos === echo.seq.length){
+    if (echo.pos === want.length){
       echo.busy = true; const r = echo.seq.length; echo.done = r;
       if (r >= (echo.back ? 2 : 3)) addStar();
       chal("echo", r, true);
