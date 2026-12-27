@@ -1145,6 +1145,25 @@ async def faerie_pop_color_marker(pg, mode):
         await home(pg)
 
 @test
+async def faerie_pop_wrong_tap_leaves(pg, mode):
+    # A faerie of the wrong color still flies away by itself after a tap. If it stayed, wrong taps would fill all nine pools
+    # and no new faerie could come. 🚀 and 🐉.
+    keep = await pg.evaluate("JSON.stringify(stats)")
+    try:
+        for dragon in (False, True):
+            await pg.evaluate("d => { stats.big = { pop: true }; stats.dragon = { pop: d }; stats.rocket = { pop: 3 }; go('pop', true); }", dragon)
+            await pg.click("#popGo"); await pg.evaluate("clearTimeout(pop.timer); popStop(); pop.on = true")
+            n = await pg.evaluate("""(() => { for (let n = 0; n < 60; n++) popShow(); window.__hit = [];
+                Object.keys(pop.up).forEach(k => { if ((pop.up[k].color === pop.call) === pop.dg){ __hit.push(pop.up[k]); popHit(+k); popHit(+k); } }); return __hit.length; })()""")
+            assert n and await pg.evaluate("pop.score") == 0, "no wrong color to tap"
+            await pg.wait_for_timeout(1900); left = await pg.evaluate("Object.values(pop.up).filter(u => __hit.includes(u)).length")
+            assert left == 0, f"{left} faeries stay forever after a wrong tap (dragon {dragon})"
+            await pg.evaluate("popStop()")
+    finally:
+        await pg.evaluate("k => { popStop(); Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, JSON.parse(k)); store('luna_stats', stats); }", keep)
+        await home(pg)
+
+@test
 async def faerie_pop_dragon(pg, mode):
     # 🐉: a purple faerie joins, and Rootha calls the one color to leave alone. It changes halfway.
     await home(pg)
