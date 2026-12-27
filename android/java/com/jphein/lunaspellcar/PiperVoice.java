@@ -124,10 +124,11 @@ final class PiperVoice {
             if (!workedBefore()) setStrikes(strikes() + 1);
             result = engine.loadModel(inDir, model.getPath(), tokens.getPath(), Math.min(4, Runtime.getRuntime().availableProcessors()));
             if ("Success".equals(result)) {
-                sampleRate = engine.getSampleRate(); loaded = true;
+                sampleRate = engine.getSampleRate();
                 prefs().edit().putString("worked", build()).commit();
                 if (fresh) try (OutputStream o = new FileOutputStream(done)) { o.write(build().getBytes("UTF-8")); }
                 Log.i(TAG, "loaded unpack_ms=" + (t1 - t0) + " load_ms=" + (SystemClock.elapsedRealtime() - t1) + " rate=" + sampleRate);
+                if (tooSlow()) result = "too slow on this tablet"; else loaded = true;
             }
         } catch (Throwable t) { result = String.valueOf(t); }
         setStrikes(0);
@@ -135,6 +136,16 @@ final class PiperVoice {
         Log.w(TAG, "not loaded: " + result);
         usable = false;
         Listener l = listener; if (l != null) l.changed();
+    }
+
+    /** On a slow tablet every new line would start after a long silence; there the tablet's own voice is the kinder one.
+        One sentence is made and thrown away: more than 1.5 s of work for each second of speech is too slow. */
+    private boolean tooSlow() {
+        long t0 = SystemClock.elapsedRealtime();
+        byte[] pcm = engine.generateAudioPCM("Hooray, you found the sparkle!", 1f, 1f);
+        long make = SystemClock.elapsedRealtime() - t0, audio = pcm == null ? 0 : pcm.length / 2 * 1000L / sampleRate;
+        Log.i(TAG, "speed make_ms=" + make + " audio_ms=" + audio);
+        return make > audio * 3 / 2;
     }
 
     private void unpack(String asset, File to) throws Exception {
