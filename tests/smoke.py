@@ -2809,6 +2809,86 @@ async def home_flyby(pg, mode):
     finally:
         await dismiss(pg); await pg.evaluate(TRIP_BACK, keep); await home(pg)
 
+@test
+async def dragon_tier_core(pg, mode):
+    # 🐉 Dragon level: earned above 🚀 (three rocket wins in that game, or level 2 for Dragon Party), chosen with the
+    # same top-bar button, with its own wins and prizes. Dragon Party is the first game that has one.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp, week, seenGames])")
+    lit = "[document.getElementById('rocketBtn').textContent, rocketOn('count'), dragonOn('count')]"
+    async def tap():
+        await dismiss(pg); await pg.click("#rocketBtn")
+    try:
+        await pg.evaluate("""window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); };
+            window.__q = []; window.__qc = queueCelebrate; queueCelebrate = c => { __q.push(c.title); };
+            window.__real = [ROCKET.count, DRAGON.count]; window.__r = 0; ROCKET.count = { restart(){ window.__r++ } }; DRAGON.count = { restart(){} };
+            ['gxp', 'rocket', 'big', 'dragon', 'dwins'].forEach(k => delete stats[k]); delete owned['brush:pheart']""")
+        await pg.evaluate("go('count', true)")
+        await tap(); assert await pg.evaluate(lit) == ["🚀", True, False]
+        await tap(); assert await pg.evaluate(lit) == ["🚀", False, False], "an unearned dragon showed up"
+        await tap(); await pg.evaluate("addStar(1); addStar(1)")
+        assert await pg.evaluate("!dragonOpen('count')"), "open too early"
+        await pg.evaluate("addStar(1)")
+        assert await pg.evaluate("dragonOpen('count') && __q.filter(t => t.startsWith('Dragon level')).length === 1"), "3 rocket wins didn't open it, once"
+        assert "more" in await pg.get_attribute("#rocketBtn", "class"), "no sign that the dragon is waiting"
+        n = await pg.evaluate("__r"); await tap()
+        assert await pg.evaluate(lit) == ["🐉", True, True] and await pg.evaluate("__r") == n + 1, "second tap didn't bring the dragon"
+        await pg.set_viewport_size({"width": 360, "height": 780})
+        assert await pg.evaluate("document.getElementById('screenTitle').offsetHeight < 40 && document.documentElement.scrollWidth <= innerWidth + 1"), "header breaks at 360px"
+        await pg.set_viewport_size({"width": 400, "height": 860})
+        await pg.evaluate("addStar(1)")
+        assert await pg.evaluate("stats.dwins.count === 1 && stats.rocket.count === 4"), "a dragon star counts as both wins"
+        await tap(); assert await pg.evaluate(lit) == ["🚀", False, False], "third tap didn't go back to normal"
+        # Dragon Party: no button until level 2, then the dragon alone
+        await pg.evaluate("go('party', true)")
+        assert not await pg.is_visible("#rocketBtn"), "Dragon Party shows a button before it's earned"
+        await pg.evaluate("stats.gxp.party = 10; go('party', true)")
+        assert await pg.is_visible("#rocketBtn") and await pg.inner_text("#rocketBtn") == "🐉"
+        assert "tap the dragon" in await pg.evaluate("__said.at(-1)"), "no dragon invite"
+        await tap()
+        line = await pg.evaluate("__said.at(-1)")
+        assert await pg.evaluate("dragonOn('party') && (party.need === 8 || party.need === 9)") and "exactly three friends" in line, line
+        for _ in range(30):
+            assert await pg.evaluate("party.hand.some((a, i) => party.hand.some((b, j) => j > i && party.hand.some((c, k) => k > j && total(a) + total(b) + total(c) === party.need)))"), "nobody can finish this party"
+            await pg.evaluate("newParty()")
+        await pg.evaluate("party.need = 9; party.hand = ['Rootha', 'Goldspan Dragon', 'Faerie Mastermind', 'Prismari Pianist'].map(n => CARDS.find(c => c.name === n)); renderParty()")
+        costs = await pg.evaluate("party.hand.map(total)")
+        assert costs[:2] == [4, 5] and sorted(costs[2:]) == [2, 3], f"test hand changed: {costs}"
+        s0 = await pg.evaluate("stars"); g = lambda i: pg.click(f"#ptHand button >> nth={i}")
+        await g(0); await g(1)
+        assert await pg.evaluate("stars") == s0 and not await pg.is_visible("#ptNext"), "two friends finished a three-friend party"
+        assert "three friends" in await pg.evaluate("__said.at(-1)")
+        await g(1); await g(2); await g(3)
+        assert await pg.locator("#ptSeats i.got").count() == 3 and await pg.evaluate("stars") == s0 + 1, "4 + 2 + 3 didn't start the party"
+        assert await pg.evaluate("stats.dwins.party === 1 && !(stats.rocket.party)")
+        # prizes, Star Map, trophy, and Backup/Restore
+        await pg.evaluate("for (let i = 0; i < 3; i++) dragonWin('party')")
+        assert await pg.evaluate("dragonWins() === 5 && !!owned['brush:pheart'] && !owned['theme:amethyst']")
+        await pg.evaluate("for (let i = 0; i < 45; i++) dragonWin('party')")
+        assert await pg.evaluate("['theme:amethyst', 'acc:dragon', 'brush:dragon'].every(k => owned[k])"), "upper prizes missing"
+        await dismiss(pg); await pg.evaluate("go('studio', true)")
+        assert await pg.locator('.tool[data-tool="emo:💜"], .tool[data-tool="emo:🐉"]').count() == 2, "stamps not in Art Studio"
+        await pg.evaluate("go('stars', true)")
+        assert await pg.locator("#dGrid .tcard.got").count() == 6, "dragon ladder not drawn"
+        assert "🐉" in await pg.inner_text('#gGrid [data-game="party"]'), "no dragon on the trophy"
+        if mode == "web":
+            await pg.evaluate("store('luna_stats', stats); go('book', true)")
+            d = await fresh_backup(pg)
+            await pg.evaluate("delete stats.dwins; store('luna_stats', stats)")
+            await pg.set_input_files("#bkFile", files=[{"name": "b.json", "mimeType": "application/json", "buffer": json.dumps(d).encode()}])
+            await pg.wait_for_function("stats.dwins && stats.dwins.party === 49 && stats.dwins.count === 1", timeout=5000)
+    finally:
+        await pg.set_viewport_size({"width": 400, "height": 860})
+        await pg.evaluate("""k => { const [st, ow, s, x, wk, seen] = JSON.parse(k); if (window.__say) say = window.__say;
+            if (window.__qc) queueCelebrate = window.__qc;
+            if (window.__real){ const [r, d] = window.__real; if (r) ROCKET.count = r; else delete ROCKET.count; if (d) DRAGON.count = d; else delete DRAGON.count; }
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
+            Object.keys(seenGames).forEach(i => delete seenGames[i]); Object.assign(seenGames, seen); store('luna_seen', seenGames); renderNewTags();
+            Object.assign(week, wk); store('luna_week', week);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
+        await home(pg)
+
 async def run_mode(browser, mode):
     ctx = await browser.new_context(viewport={"width": 400, "height": 860}, has_touch=True)
     await ctx.add_init_script("window.__quietCelebrations = true; window.__noDailyHello = true;" + (FAKE_CLAUDE if mode == "web" else FAKE_ANDROID + NO_VOICE_PACK) + "if(!localStorage.getItem('luna_pets')){" + SEED_PETS + "}")

@@ -20,6 +20,8 @@
 - 🍿 A family build can carry Rootha's movies inside the APK (`SPELLCAR_APK_SHORTS`, see DEVELOPMENT.md). Never in
   public builds.
 - ✈️ Plane adventure colors (Star Shop → App colors, free): a sky with drifting clouds and a little plane, airport-ticket game cards, a window-seat scene on Window Magic, and a boarding-pass reward card (`showCelebrate({ boarding: { name, from, to, gate, seat } })`). Light and dark; nothing in any game changes.
+- 🐉 Dragon level, above the rocket and earned by playing, with its own prizes. First up, Dragon Party: invite exactly
+  three friends and use 8 or 9 mana.
 - 🎙️ The tablet app has its own voice now, with no internet: nearly every line is a recording (Piper en_GB-cori-high)
   shipped inside the app. Names she makes up, AI stories and anything new still use the tablet's own voice.
 - 🔵🔴 Faerie Pop rocket: each faerie now wears a thick ring and badge in her color, so blue and red are easy to tell apart.
