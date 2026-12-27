@@ -36,6 +36,21 @@ ONLY = set(filter(None, os.environ.get("SMOKE_ONLY", "").split(",")))  # e.g. SM
 def test(fn):
     results.append(fn); return fn
 
+async def dead(pg, path, status=502):
+    # The server's provider for one feature is down (status), or the network is (status=None).
+    async def answer(route):
+        if status is None: await route.abort()
+        else: await route.fulfill(status=status, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, body='{"error":"provider down"}')
+    async def handler(route):
+        if route.request.method == "OPTIONS": await route.fallback()
+        else: await answer(route)
+    await pg.route("**" + path, handler)
+SPY_SAY = "window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); }; true"
+async def said(pg): return await pg.evaluate("__said.join(' | ')")
+async def undead(pg, path):
+    await pg.unroute("**" + path)
+    await pg.evaluate("say = window.__say || say; cloudConnect(true)")
+
 async def dismiss(pg): await pg.evaluate("celebQueue.length = 0; ['celebrate','viewer','petModal','paint'].forEach(i => document.getElementById(i).classList.add('hidden'))")
 async def home(pg):
     # Random events (a natural 20 in Game Night, a surprise sticker) can open a celebration; clear it between tests.
@@ -406,6 +421,29 @@ async def story_time(pg, mode):
     assert await pg.inner_text("#storyTitle") == "The Purple Parade", "story not shown"
     assert "Characters:" in await pg.evaluate("window.__prompt"), "story prompt missing characters"
     await home(pg)
+
+@test
+async def story_offline(pg, mode):
+    # No server and no Claude (in the car): Story Time is still there and tells a built-in story about her picks.
+    await home(pg)
+    keep = await pg.evaluate("window.__caps = [cloudCaps, sampleCap]; cloudCaps = null; sampleCap = null; refreshCloudUI(); JSON.stringify([stories, stars, xp])")
+    try:
+        assert await pg.is_visible("#storyTile"), "Story Time hidden without a server"
+        await pg.click("[data-go=story]"); await pg.click('#storyWho .who >> nth=0'); await pg.click('#storyWhere .pick >> nth=3')
+        n0 = await pg.evaluate("stories.length")
+        await pg.click("#storyGo")
+        assert await pg.inner_text("#storyTitle") and "under the sea" in (await pg.inner_text("#storyText")).lower(), "no story for her place"
+        assert await pg.evaluate("stories.length") == n0 + 1, "story not saved"
+        bad = await pg.evaluate("""TALES.flatMap((t, i) => [['Princess Starmane'], ['Rootha', 'Muddle']].flatMap(who => PLACES.map(pl => {
+            const s = parseStory(builtinStory(who, pl.id, i)), n = s.body.split(/\\s+/).length, low = s.body.toLowerCase();
+            return n >= 140 && n <= 190 && s.title && low.includes('blue mana') && low.includes('red mana') && who.every(w => s.body.includes(w)) && !/[{}]|undefined/.test(s.title + s.body)
+              ? null : `tale ${i} ${who} ${pl.id}: ${n} words`; }))).filter(Boolean)""")
+        assert await pg.evaluate("TALES.length") >= 4 and not bad, bad[:4]
+        await home(pg)
+    finally:
+        await pg.evaluate("""k => { [cloudCaps, sampleCap] = window.__caps; const [s, st, x] = JSON.parse(k); stories = s; stars = st; xp = x;
+            store('luna_stories', stories); store('luna_stars', stars); store('luna_xp', xp); refreshCloudUI(); renderStars(); stopStory(); }""", keep)
+        await home(pg)
 
 @test
 async def art_studio(pg, mode):
@@ -1962,11 +2000,44 @@ async def cloud_story(pg, mode):
     await home(pg)
 
 @test
+async def story_server_down(pg, mode):
+    if mode != "android": return
+    keep = await pg.evaluate("JSON.stringify(stories)")
+    try:
+        for status in (502, None):
+            await pg.evaluate("cloudConnect(true)"); await pg.evaluate(SPY_SAY)
+            await dead(pg, "/story", status)
+            await home(pg); await pg.click("[data-go=story]"); await pg.click("#storyGo")
+            await pg.wait_for_function("document.getElementById('storyBtns').classList.contains('hidden') === false", timeout=8000)
+            assert await pg.inner_text("#storyTitle") != "Oops!" and "lost" not in await said(pg), await said(pg)
+            assert await pg.evaluate("cloudCaps.story === false"), "still asking a dead story service"
+            await home(pg); assert await pg.is_visible("#storyTile"), "Story Time went away"
+            await undead(pg, "/story")
+    finally:
+        await pg.unroute("**/story")
+        await pg.evaluate("k => { say = window.__say || say; stopStory(); stories = JSON.parse(k); store('luna_stories', stories); }", keep)
+        await home(pg)
+
+@test
 async def cloud_ai_picture(pg, mode):
     if mode != "android": return
     await pg.click("[data-go=maker]"); assert await pg.is_visible("#artAI"), "AI picture button missing"
     await pg.click("#artAI"); await pg.wait_for_function("draft.artBy === 'ai' && draft.art.startsWith('data:image/jpeg')", timeout=8000)
     await home(pg)
+
+@test
+async def ai_picture_server_down(pg, mode):
+    if mode != "android": return
+    try:
+        await pg.evaluate("cloudConnect(true)"); await pg.evaluate(SPY_SAY)
+        await dead(pg, "/image")
+        await pg.click("[data-go=maker]"); await pg.click("#artAI")
+        await pg.wait_for_selector("#artAI", state="hidden", timeout=8000)
+        line = await said(pg)
+        assert "paint it ourselves" in line and "didn't work" not in line, line
+        assert await pg.is_visible("#artDraw"), "no way to draw it herself"
+    finally:
+        await undead(pg, "/image"); await home(pg)
 
 @test
 async def cloud_magic_words(pg, mode):
@@ -2061,6 +2132,31 @@ async def cloud_painting_magic(pg, mode):
     await dismiss(pg); await home(pg)
 
 @test
+async def paintbrush_server_down(pg, mode):
+    if mode != "android": return
+    keep = await pg.evaluate("JSON.stringify(drawings)")
+    try:
+        # her drawing on a creature (server error), then a painting in the studio (no network)
+        await pg.evaluate("cloudConnect(true)"); await pg.evaluate(SPY_SAY)
+        await dead(pg, "/remix")
+        await pg.click("[data-go=maker]")
+        await pg.evaluate("draft = newDraft(); draft.art = document.createElement('canvas').toDataURL('image/jpeg', .8); draft.artBy = 'draw'; renderMaker()")
+        await pg.click("#artRemix"); await pg.wait_for_selector("#artRemix", state="hidden", timeout=8000)
+        assert await pg.evaluate("draft.artBy") == "draw", "her drawing was lost"
+        line = await said(pg)
+        assert "paint it ourselves" in line and "didn't work" not in line, line
+        await home(pg); await undead(pg, "/remix")
+        await pg.evaluate(SPY_SAY); await dead(pg, "/remix", None)
+        await pg.evaluate("drawings = [{ id: 'p-dead', img: document.createElement('canvas').toDataURL('image/jpeg', .8), at: Date.now() }]; go('studio', true)")
+        await pg.click('[data-magic="p-dead"]'); await pg.wait_for_selector('[data-magic]', state="detached", timeout=8000)
+        line = await said(pg)
+        assert "paint it ourselves" in line and "didn't work" not in line, line
+    finally:
+        await undead(pg, "/remix")
+        await pg.evaluate("k => { drawings = JSON.parse(k); store('luna_drawings', drawings); }", keep)
+        await home(pg)
+
+@test
 async def cloud_voice(pg, mode):
     if mode != "android": return
     n0 = len([x for x in FakeAzure.seen if "cognitive" in x[0]])
@@ -2070,6 +2166,18 @@ async def cloud_voice(pg, mode):
     await pg.click("[data-cv=off]"); calls0 = await pg.evaluate("window.__calls.length")
     await pg.evaluate("say('Back to the tablet voice')"); await pg.wait_for_timeout(200)
     assert await pg.evaluate(f"window.__calls.slice({calls0}).some(c => c && c.t === 'Back to the tablet voice')"), "tablet voice not used when cloud voice is off"
+
+@test
+async def cloud_voice_server_down(pg, mode):
+    if mode != "android": return
+    try:
+        await pg.evaluate("cloudConnect(true)")
+        await dead(pg, "/tts")
+        await pg.evaluate("window.__mode = cloud.voiceMode; cloud.voiceMode = 'all'; ttsCache.clear(); window.__calls.length = 0; say('The voice service is asleep')")
+        await pg.wait_for_function("window.__calls.some(c => c && c.t === 'The voice service is asleep')", timeout=5000)
+    finally:
+        await pg.unroute("**/tts")
+        await pg.evaluate("cloud.voiceMode = window.__mode; ttsCache.clear(); stopSpeech()")
 
 @test
 async def voice_cache(pg, mode):

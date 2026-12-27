@@ -657,7 +657,7 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
     </div>
     <div class="games">
       <button class="game-btn" data-go="window"><div class="ico" data-ico="window"></div><b>Window Magic</b><span>Spot colors outside</span></button>
-      <button class="game-btn hidden" data-go="story" id="storyTile"><div class="ico" data-ico="story"></div><b>Story Time</b><span>Stories with your creatures</span></button>
+      <button class="game-btn" data-go="story" id="storyTile"><div class="ico" data-ico="story"></div><b>Story Time</b><span>Stories with your creatures</span></button>
       <button class="game-btn" data-go="studio"><div class="ico" data-ico="studio"></div><b>Art Studio</b><span>Paint anything!</span></button>
       <button class="game-btn" data-go="maker"><div class="ico" data-ico="maker"></div><b>Make a Creature</b><span>Unicorns, kitties, and more</span></button>
       <button class="game-btn" data-go="echo"><div class="ico" data-ico="echo"></div><b>Spell Echo</b><span>Copy the magic colors</span></button>
@@ -992,7 +992,7 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
 </div>
 <div class="pmodal hidden" id="petModal" role="dialog" aria-modal="true">
   <div class="box"><div id="pmCard"></div>
-    <div class="rowbtns"><button id="pmMovie">🎬 Magic movie</button><button id="pmEdit">✏️ Edit</button><button id="pmStory" class="hidden">📖 Story</button><button id="pmSay">🔊</button></div>
+    <div class="rowbtns"><button id="pmMovie">🎬 Magic movie</button><button id="pmEdit">✏️ Edit</button><button id="pmStory">📖 Story</button><button id="pmSay">🔊</button></div>
     <div class="rowbtns"><button id="pmDel" class="danger">Remove</button><button id="pmClose">Close</button></div>
   </div>
 </div>
@@ -2107,7 +2107,6 @@ window.__back = () => {
   if (!window.claude || !window.claude.use) return;
   try { sampleCap = await window.claude.use("sample"); } catch (e) {}
   try { downloadsCap = await window.claude.use("downloads"); } catch (e) {}
-  updateStoryAvail();
   if (current === "book") renderBook();
 })();
 
@@ -2145,6 +2144,48 @@ const PLACES = [
   { id: "school", emo: "🏫", label: "Magic school", text: "Strixhaven, a school for young wizards" },
   { id: "car", emo: "🚗", label: "Car trip", text: "a family car trip where magic happens outside the window" },
 ];
+// Stories that live on the tablet, for the car and whenever no storyteller can be reached. {team} is always plural
+// ("Luna and Muddle"), {a} is her first pick, {At} is the place she chose.
+const TALE_AT = { castle: "at a sparkly castle on a hill", meadow: "in a rainbow meadow full of flowers and butterflies",
+  sky: "up in the night sky, among friendly stars", sea: "in a shimmering kingdom under the sea",
+  school: "at Strixhaven, the school for young wizards", car: "on a car trip, where magic happens outside the window" };
+const TALES = [
+  ["The Lost Sparkle", `One happy day, {team} were {At}. They were playing a spell game when they heard a tiny voice. "Oh dear," said a little star. "I lost my sparkle, and I can't find it anywhere."
+
+"We can help," said Luna. {a} looked high. Luna looked low. They peeked under things, behind things, and even inside a very big hat. They found a button, a sock, and a purple feather, but no sparkle.
+
+Then Luna had an idea. "Let's make a new one!" She held up her hands and counted out loud. "One blue mana. Two blue mana. And one red mana!" Blue light swirled and red light danced. Whoosh! A brand new sparkle popped into the air and landed right on the little star.
+
+The star glowed so brightly that everyone giggled. "Thank you, friends," it said. "You can share my sparkle whenever you like." Then {team} waved goodbye and went home for cocoa.`],
+  ["The Sleepy Rainbow", `One magical day, {team} were {At}. Something funny was going on. The rainbow was snoring! "Honk, shoo, honk, shoo," went the rainbow, curled up like a big sleepy cat.
+
+"The rainbow has to wake up," said {a}. "It is time for the color parade!" So {a} sang a silly song. The rainbow just rolled over. Luna tickled its purple stripe. The rainbow giggled, but its eyes stayed shut.
+
+"I know," said Luna. "A wake-up spell!" She counted on her fingers. "One blue mana, for a splash of cool water. One red mana, for a warm little glow. Two magic colors, all together!" Puff! A cloud of bubbles floated up and popped right on the rainbow's nose.
+
+"Good morning!" yawned the rainbow. It stretched all the way across the sky. Then it let {team} slide down its colors, again and again, until they were laughing too hard to stand up. What a lovely way to start a parade!`],
+  ["The Bubble Parade", `One sunny morning, {team} were {At}. They wanted to have a parade, but a parade needs music, hats, and something special. "What could be special?" asked Luna.
+
+{a} thought very hard. "Bubbles," said {a}. "Big, round, wobbly bubbles!" Everyone agreed that bubbles were the best idea of all.
+
+Luna closed her eyes and counted her magic. "One blue mana, two blue mana, three blue mana," she whispered. "And one red mana to make them shine!" Fizz, pop, whoosh! Hundreds of bubbles floated out of her hands. Some were as small as peas. One was as big as a pony.
+
+A friendly unicorn trotted by and caught a bubble on its horn. Then a family of bunnies joined in, and a turtle wearing a tiny crown. {a} led the way, marching and waving. The parade went round and round until the sun began to set. It was the bubbliest, happiest parade ever.`],
+  ["The Very Big Sneeze", `One day, {team} were {At}. They met a baby dragon with a very tickly nose. "Ah, ah, ah," said the baby dragon. "Choo!" Out came a puff of glitter. It covered everyone from head to toe.
+
+{a} laughed and shook off the glitter. "Bless you!" said Luna. But the little dragon kept sneezing. Every sneeze made more glitter, until everything was sparkly and the dragon could not see its own tail.
+
+"You need a soft, warm hanky," said Luna. She counted carefully. "One blue mana. One red mana. And one more red mana, so it stays toasty!" With a swish of her hands, the biggest, coziest hanky in the world appeared.
+
+The baby dragon wiped its nose and smiled. "All better," it said. To say thank you, it gave {team} one last gentle sneeze, just for fun. Now they all twinkled like stars the whole way home, and Luna still had glitter in her hair at bedtime.`],
+];
+let lastTale = Math.floor(Math.random() * TALES.length);
+function builtinStory(names, place, i){
+  if (i === undefined) i = lastTale = (lastTale + 1) % TALES.length;
+  const list = ["Luna", ...names], team = list.length < 3 ? list.join(" and ") : list.slice(0, -1).join(", ") + ", and " + list[list.length - 1];
+  const fill = { team, a: names[0], At: TALE_AT[place] || TALE_AT.castle };
+  return TALES[i][0] + "\n\n" + TALES[i][1].replace(/\{(team|a|At)\}/g, (m, k) => fill[k]);
+}
 let storyWho = [], storyWhere = "castle", storyCtl = null, stories = load("luna_stories", []), readIdx = -1, reading = false;
 function whoOptions(){
   const ps = pets.slice().reverse().map(p => ({ key: "pet:" + p.id, name: p.name, img: petImg(p), desc: petToCard(p).desc }));
@@ -2229,7 +2270,6 @@ $("storyRead").onclick = readStory;
 $("storyStop").onclick = () => { stopStory(); };
 $("storyNew").onclick = () => { stopStory(); $("storyBox").classList.add("hidden"); $("storyPick").classList.remove("hidden"); scrollTo({ top: 0, behavior: "smooth" }); say("Pick who's in the next story!"); };
 $("storyGo").onclick = async () => {
-  if (!sampleCap && !(cloudCaps && cloudCaps.story)) return;
   stopStory();
   const opts = whoOptions(), chosen = storyWho.map(k => opts.find(o => o.key === k)).filter(Boolean);
   const place = PLACES.find(p => p.id === storyWhere);
@@ -2238,10 +2278,19 @@ Characters: ${chosen.map(c => c.desc).join("; and ")}. Luna is in the story too,
 Setting: ${place.text}.
 Rules: 140 to 190 words. Simple words and short sentences a young child understands. Gentle, happy, and a little funny. Nothing scary or sad, and no villains; any problem is small and solved with kindness and teamwork. Include one small moment where Luna counts her blue mana and red mana out loud to cast a sparkly spell. End warmly.
 Format: the first line is only the title (no quotes, no "Title:"). Then the story in 3 to 5 short paragraphs separated by blank lines. Plain text only, no markdown, no emoji.`;
+  const keepStory = text => {
+    const p = parseStory(text); if (!p.body) throw { code: "empty_completion" };
+    showStory(p.title, p.body);
+    stories.unshift({ title: p.title, body: p.body, place: storyWhere, who: chosen.map(c => c.name).join(" & "), at: Date.now() });
+    stories = stories.slice(0, 20); store("luna_stories", stories); renderStoryList();
+    addStar(); readStory();
+  };
+  const ownStory = () => keepStory(builtinStory(chosen.map(c => c.name), storyWhere));
   $("storyPick").classList.add("hidden"); $("storyBox").classList.remove("hidden"); $("storyTitle").textContent = "";
+  if (!sampleCap && !(cloudCaps && cloudCaps.story)) return ownStory();
   $("storyText").innerHTML = `<div class="thinking"><i>✦</i> Rootha is writing your story…</div>`; $("storyBtns").classList.add("hidden");
   say("Rootha is writing your story. Get cozy!");
-  storyCtl = new AbortController(); let started = false;
+  const ctl = storyCtl = new AbortController(); let started = false;
   try {
     let text;
     if (sampleCap){
@@ -2249,15 +2298,19 @@ Format: the first line is only the title (no quotes, no "Title:"). Then the stor
         if (!text.trim()) return; started = true; const p = parseStory(text); showStory(p.title, p.body, true);
       }}));
     } else {
-      try { ({ text } = await (await cloudFetch("/story", { characters: chosen.map(c => c.desc), place: storyWhere }, storyCtl.signal)).json()); }
-      catch (e) { throw { code: e && e.name === "AbortError" ? "cancelled" : e && e.status === 429 ? "rate_limited" : "upstream_error" }; }
+      // Any trouble with the server ends in one of our stories; her tapping away (ctl aborted) ends quietly.
+      const slow = new AbortController(), t = setTimeout(() => slow.abort(), 30000);
+      ctl.signal.addEventListener("abort", () => slow.abort());
+      try { ({ text } = await (await cloudFetch("/story", { characters: chosen.map(c => c.desc), place: storyWhere }, slow.signal)).json()); }
+      catch (e) {
+        if (ctl.signal.aborted) return;
+        if (isOutage(e)) featureDown("story");
+        storyCtl = null; return ownStory();
+      } finally { clearTimeout(t); }
+      if (ctl.signal.aborted) return;
     }
     storyCtl = null;
-    const p = parseStory(text); if (!p.body) throw { code: "empty_completion" };
-    showStory(p.title, p.body);
-    stories.unshift({ title: p.title, body: p.body, place: storyWhere, who: chosen.map(c => c.name).join(" & "), at: Date.now() });
-    stories = stories.slice(0, 20); store("luna_stories", stories); renderStoryList();
-    addStar(); readStory();
+    keepStory(text);
   } catch (e) {
     storyCtl = null;
     const code = e && e.code;
@@ -2572,9 +2625,12 @@ async function cloudFetch(path, body, signal){
     return r;
   } finally { clearTimeout(t); }
 }
-function updateStoryAvail(){
-  const ok = !!sampleCap || !!(cloudCaps && cloudCaps.story);
-  $("storyTile").classList.toggle("hidden", !ok); $("pmStory").classList.toggle("hidden", !ok); updateHomeGrid();
+// A server feature whose provider or network is down is switched off until the next connect, and she gets the tablet's own way.
+const isOutage = e => !!e && (e.status >= 500 || e.name === "AbortError" || e instanceof TypeError);
+function featureDown(k){
+  if (cloudCaps) cloudCaps[k] = false;
+  refreshCloudUI();
+  if (current === "studio") renderStudio();
 }
 function refreshCloudUI(msg){
   if (msg !== undefined) $("cloudStatus").textContent = msg;
@@ -2588,7 +2644,6 @@ function refreshCloudUI(msg){
   $("cloudVoiceSel").parentElement.classList.toggle("hidden", !(cloudCaps && cloudCaps.tts));
   document.querySelectorAll("[data-cv]").forEach(b => b.classList.toggle("on", b.dataset.cv === cloud.voiceMode));
   $("cloudVoiceSel").value = cloud.voice;
-  updateStoryAvail();
 }
 async function cloudConnect(quiet){
   cloudCaps = null;
@@ -2651,7 +2706,8 @@ function renderMagicWords(){
 function remixError(e){
   boop();
   if (e && e.status === 501){ cloudCaps.remix = false; renderMaker(); renderStudio(); say("This magic paintbrush can't repaint drawings. Ask a grown-up!"); }
-  else say(e && e.status === 429 ? "The magic paintbrush needs a rest. Try again tomorrow!" : e && e.status === 422 ? "Let's try a different drawing!" : "The magic paint didn't work this time. Try again!");
+  else if (isOutage(e)){ featureDown("remix"); say("Let's paint it ourselves!"); }
+  else say(e && e.status === 429 ? "The magic paintbrush needs a rest. Try again tomorrow!" : e && e.status === 422 ? "Let's try a different drawing!" : "Let's paint it ourselves!");
 }
 $("artRemix").onclick = async () => {
   if (aiBusy || !(cloudCaps && cloudCaps.remix) || !draft.art) return;
@@ -2700,7 +2756,9 @@ $("artAI").onclick = async () => {
                                                          words: draft.words || [], scene: bgOf(draft) || "sparkle" })).json();
     draft.art = await toCardArt(image); draft.artBy = "ai"; renderMaker(); chime(); burst(20); say("Ta-da! Do you like it?");
   } catch (e) {
-    boop(); say(e && e.status === 429 ? "The magic paintbrush needs a rest. Try again tomorrow!" : e && e.status === 422 ? "Let's try a different creature!" : "The magic paint didn't work this time. Try again!");
+    boop();
+    if (isOutage(e)){ featureDown("image"); say("Let's paint it ourselves!"); }
+    else say(e && e.status === 429 ? "The magic paintbrush needs a rest. Try again tomorrow!" : e && e.status === 422 ? "Let's try a different creature!" : "Let's paint it ourselves!");
   } finally { aiBusy = false; wrap.classList.remove("painting"); }
 };
 
