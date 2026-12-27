@@ -407,6 +407,16 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .vmedia img,.vmedia video{width:100%;height:100%;object-fit:cover;display:block}
 .vmedia .snd{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:20px}
 .vmedia .brew{position:absolute;inset:0;display:grid;place-items:center;background:rgba(43,22,80,.6);color:#fff;font-size:19px;font-weight:700;text-align:center;padding:12px}
+/* a magic movie made on the tablet: the picture comes alive when the server can't make a real one */
+.magicmovie{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;padding:0;border:0;background:none}
+.magicmovie img.mmback{position:absolute;inset:0;filter:blur(14px) brightness(.8);transform:scale(1.15)}
+.magicmovie img.mmpic{position:absolute;inset:0;object-fit:contain;animation:mmzoom var(--mm) ease-in-out both}
+.mmsway{position:absolute;inset:0;transform-origin:50% 90%;animation:mmsway calc(var(--mm) / 4) ease-in-out 4}
+.mmspark{position:absolute;pointer-events:none;opacity:0;animation:mmtwinkle 1.7s ease-in-out infinite}
+@keyframes mmzoom{to{transform:scale(1.2)}}
+@keyframes mmsway{25%{transform:translateY(-4%) rotate(-3deg)}50%{transform:translateY(0) scale(1.04)}75%{transform:translateY(-2%) rotate(3deg)}}
+@keyframes mmtwinkle{0%{opacity:0;transform:translateY(10px) scale(.4)}50%{opacity:1;transform:translateY(-6px) scale(1.1) rotate(45deg)}100%{opacity:0;transform:translateY(-26px) scale(.4) rotate(90deg)}}
+@media (prefers-reduced-motion:reduce){.mmsway{animation-duration:calc(var(--mm) / 2);animation-iteration-count:2}.mmspark{animation-duration:3.6s}}
 .celmedia{margin-bottom:4px}
 .bk .mv{position:absolute;bottom:26%;right:6px;background:rgba(0,0,0,.5);color:#fff;font-size:13px;border-radius:99px;padding:2px 7px}
 /* levels, shop, secrets */
@@ -508,6 +518,35 @@ body.theme-starlight{--bg:#E8E4FF;--bg2:#FFF4D6;--violet:#5B3FD6;--line:#D9CFFF;
 body.theme-garden{--bg:#F2FBF1;--bg2:#FFE6F0;--violet:#C93F82;--line:#CDEBCF;--chip:#F5FCF2}
 body.theme-galaxy{--bg:#ECEBFF;--bg2:#E3D4FF;--violet:#4B3AB8;--line:#D3CBF7;--chip:#F0EEFF}
 body.theme-forest{--bg:#ECF8EE;--bg2:#D5F0DA;--violet:#2E9B5C;--line:#C6E8CE;--chip:#EEF9F0}
+/* plane adventure (a flight: sky, clouds, airport cards, a window seat) */
+body.theme-plane{--bg:#E3F4FF;--bg2:#BFE3FF;--violet:#1F6FD1;--line:#B9DBF5;--chip:#E8F5FF;--btn:#1A62B5;
+  --cloud:#fff;--sky1:#6FBDF7;--sky2:#D9F1FF;--cabin:#F1ECE4;--seat:#5B84D6;--frame:#fff;--stripe:#E5483A}
+@media (prefers-color-scheme:dark){
+  body.theme-plane{--bg:#0A1730;--bg2:#16335E;--surface:#132A4D;--violet:#8CC2FF;--line:#2B4C7F;--chip:#1B3760;--btn:#1A62B5;
+    --cloud:rgba(190,215,255,.16);--sky1:#050E24;--sky2:#1E3F7A;--cabin:#27304A;--seat:#3A5A9A;--frame:#3A4466}
+}
+.plane-decor{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.plane-decor svg{width:100%;height:100%;display:block}
+.plane-decor .pc{fill:var(--cloud);animation:pdrift 70s ease-in-out infinite alternate}
+.plane-decor .pc.c2{animation-duration:90s;animation-delay:-30s}.plane-decor .pc.c3{animation-duration:80s;animation-delay:-50s}.plane-decor .pc.c4{animation-duration:100s;animation-delay:-10s}
+@keyframes pdrift{from{translate:-40px 0}to{translate:60px 0}}
+.plane-decor .pplane{animation:pfly 42s linear infinite}
+@keyframes pfly{from{transform:translateX(-160px)}to{transform:translateX(560px)}}
+body.theme-plane .game-btn{position:relative;background-image:linear-gradient(90deg,var(--stripe) 0 33%,var(--btn) 33% 100%),radial-gradient(130% 80% at 50% 0%,color-mix(in srgb,var(--tint) 15%,var(--surface)),var(--surface) 70%);
+  background-size:100% 7px,100% 100%;background-repeat:no-repeat;border-radius:22px}
+body.theme-plane .game-btn::before{content:"";position:absolute;inset:9px 8px 7px;border:2px dashed color-mix(in srgb,var(--violet) 32%,transparent);border-radius:16px;pointer-events:none}
+body.theme-plane .game-btn::after{content:"\2708";position:absolute;top:12px;right:14px;font-size:15px;color:var(--violet);opacity:.75;pointer-events:none}
+#seatScene{display:none;margin:0 0 10px}
+body.theme-plane #seatScene{display:block}
+#seatScene svg{display:block;width:100%;max-height:130px}
+#seatScene .sun{display:block}#seatScene .moon,#seatScene .star{display:none}
+@media (prefers-color-scheme:dark){#seatScene .sun{display:none}#seatScene .moon,#seatScene .star{display:block}}
+.celebrate .box.boarding{background:linear-gradient(180deg,var(--sky1,#6FBDF7),var(--sky2,#D9F1FF));border:3px solid #fff}
+.celebrate .box.boarding h2{color:#12305F}.celebrate .box.boarding p{color:#1F4A80}
+.celebrate .box.boarding .bigemo{font-size:56px}
+.celebrate .box .bpass{margin:6px 0 4px;filter:drop-shadow(0 6px 10px rgba(10,30,80,.3))}.celebrate .box .bpass svg{display:block;width:100%;height:auto}
+@media (prefers-color-scheme:dark){.celebrate .box.boarding{background:linear-gradient(180deg,#050E24,#1E3F7A);border-color:#8CC2FF}.celebrate .box.boarding h2{color:#F6F0FF}.celebrate .box.boarding p{color:#CFE0FF}}
+@media (prefers-reduced-motion:reduce){.plane-decor .pc,.plane-decor .pplane{animation:none}.plane-decor .pplane{display:none}}
 @media (prefers-color-scheme:dark){
   body.theme-rainbow{--bg:#2A1236;--bg2:#123A52;--surface:#3A1F4E;--violet:#FF7AC3;--line:#5B3470;--chip:#4A2A60}
   body.theme-ocean{--bg:#06263A;--bg2:#0C4A66;--surface:#0F3550;--violet:#4FC3F7;--line:#1F5878;--chip:#164563}
@@ -712,6 +751,7 @@ body.theme-rainbow{--btn:#B8336F} body.theme-ocean{--btn:#176A9C} body.theme-can
 
   <!-- WINDOW MAGIC -->
   <section id="window" class="hidden">
+    <div id="seatScene" aria-hidden="true"></div>
     <div id="wishBox"></div>
     <div class="pool">
       <button class="mana-btn blue" id="addBlue" aria-label="Add blue mana"><span id="symBlue"></span><span class="count" id="blueCount">0</span>I saw blue!</button>
@@ -1509,9 +1549,11 @@ function burst(n = 18){
     L.appendChild(s); setTimeout(() => s.remove(), 1300);
   }
 }
-function showCelebrate({ img, emo, title, sub, spoken, clip, treasure }){
-  const bx = document.querySelector("#celebrate .box"); bx.classList.toggle("treasure", treasure !== undefined);
+function showCelebrate({ img, emo, title, sub, spoken, clip, treasure, boarding }){
+  const bx = document.querySelector("#celebrate .box"); bx.classList.toggle("treasure", treasure !== undefined); bx.classList.toggle("boarding", !!boarding);
   const old = bx.querySelector(".tmap"); if (old) old.remove();
+  const bp = bx.querySelector(".bpass"); if (bp) bp.remove();
+  if (boarding){ const m = document.createElement("div"); m.className = "bpass"; m.innerHTML = boardingPassSVG(boarding); $("celTitle").before(m); }
   if (treasure !== undefined){ const m = document.createElement("div"); m.className = "tmap"; m.innerHTML = skySVG(treasure, true); $("celTitle").before(m); }
   $("celImg").classList.toggle("hidden", !img); if (img) $("celImg").src = img;
   $("celMedia").classList.add("hidden"); $("celMedia").innerHTML = "";
@@ -2120,7 +2162,6 @@ window.__back = () => {
 let modalPet = null;
 function openPet(p){
   modalPet = p; $("pmCard").innerHTML = petCardHTML(p); $("petModal").classList.remove("hidden");
-  $("pmMovie").classList.toggle("hidden", !(cloudCaps && cloudCaps.video) && !clipKeys.has(clipKeyFor(petToCard(p))));
   say(`${p.name}. Power ${p.p}, toughness ${p.t}.`);
 }
 $("pmClose").onclick = () => $("petModal").classList.add("hidden");
@@ -2599,7 +2640,7 @@ async function cloudConnect(quiet){
   cloudCaps = null;
   if (!cloudBase()){ refreshCloudUI(); return; }
   if (!quiet) refreshCloudUI("Connecting…");
-  try { cloudCaps = await (await cloudFetch("/health")).json(); refreshCloudUI(); if (!quiet) say("Connected to the Spell Car server!"); syncClips(); syncShorts(); }
+  try { cloudCaps = await (await cloudFetch("/health")).json(); if (!quiet){ videoDown = false; magicOnly.clear(); } refreshCloudUI(); if (!quiet) say("Connected to the Spell Car server!"); syncClips(); syncShorts(); }
   catch (e) { refreshCloudUI(e && e.status === 401 ? "❌ The token doesn't match the server." : "❌ Can't reach the server. Check the address and that the tablet is online."); }
 }
 if (!window.claude){
@@ -2810,19 +2851,23 @@ async function pollClips(){
         if (viewerCard && clipKeyFor(viewerCard) === key){ await renderViewer(); playClipIn($("vMedia"), key, viewerCard.img); }
       } else if (st.status === "failed"){
         delete clipJobs[key]; store("luna_clipjobs", clipJobs);
-        if (!job.quiet) say(`The magic movie for ${nameForKey(key)} didn't work this time. We can try again later.`);
-        if (viewerCard && clipKeyFor(viewerCard) === key) renderViewer();
+        if (!useOurMovie(key) && !job.quiet) say(`Rootha's magic is ready for ${nameForKey(key)}! Open the picture and tap make it move.`);
       }
-    } catch (e) { if (e && e.status === 404){ delete clipJobs[key]; store("luna_clipjobs", clipJobs); } }
+    } catch (e) {
+      // A job we can't ask about may still finish, so only a 404 forgets it (the next sync finds a finished one).
+      if (e && e.status === 404){ delete clipJobs[key]; store("luna_clipjobs", clipJobs); }
+      else noteVideoFail(e);
+      useOurMovie(key);
+    }
   }
   if (Object.keys(clipJobs).length) clipTimer = setTimeout(pollClips, clipPollMs);
 }
 function kickClips(){ if (!clipTimer && Object.keys(clipJobs).length) clipTimer = setTimeout(pollClips, Math.min(clipPollMs, 2000)); }
-async function makeClip(c, quiet){
+async function makeClip(c, quiet, signal){
   const key = clipKeyFor(c), req = clipRequestFor(c);
   if (!key || !req || clipKeys.has(key) || clipJobs[key]) return "skip";
   const image = await frame16x9(c.img);
-  const r = await (await cloudFetch("/animate", Object.assign({ image, ref: key.slice(0, 120) }, req))).json();
+  const r = await (await cloudFetch("/animate", Object.assign({ image, ref: key.slice(0, 120) }, req), signal)).json();
   clipJobs[key] = { id: r.id, at: Date.now(), quiet: !!quiet }; store("luna_clipjobs", clipJobs);
   if (r.status === "done"){ await pollClips(); return "done"; }
   kickClips(); return "started";
@@ -2844,22 +2889,49 @@ async function syncClips(){
   return got;
 }
 let viewerCard = null;
+
+/* ---------- OUR OWN MAGIC MOVIE: for the car, and whenever the server can't make a real one ---------- */
+let videoDown = false, magicMs = 8000, magicGen = 0;   // videoDown: the video service failed, so no more paid tries this session
+const magicOnly = new Set();                             // movies the server couldn't make: she gets ours instead
+const canServerMovie = () => !!(cloudCaps && cloudCaps.video) && !videoDown;
+function noteVideoFail(e){ if (!(e && e.status) || e.status >= 500) videoDown = true; }  // network, timeout or server trouble
+function playMagic(line){
+  const c = viewerCard; if (!c) return;
+  const gen = ++magicGen, box = $("vMedia"), cols = ["#FFC94A", "#fff", "#FF8FD0", "#5AB0FF", "#A27BFF"];
+  const sparks = Array.from({ length: 16 }, (_, i) => `<svg class="mmspark" viewBox="0 0 24 24" width="${14 + i % 4 * 6}" height="${14 + i % 4 * 6}" style="left:${(i * 37 + 5) % 92}%;top:${(i * 53 + 9) % 84}%;animation-delay:${(i * .31 % 1.7).toFixed(2)}s"><path d="M12 0C13 9 15 11 24 12 15 13 13 15 12 24 11 15 9 13 0 12 9 11 11 9 12 0z" fill="${cols[i % cols.length]}"/></svg>`).join("");
+  box.innerHTML = `<button class="magicmovie" aria-label="Watch it again" style="--mm:${magicMs}ms"><img class="mmback" src="${c.img}" alt=""><span class="mmsway"><img class="mmpic" src="${c.img}" alt=""></span>${sparks}</button>`;
+  box.firstChild.onclick = () => playMagic();
+  $("vPlay").classList.add("hidden"); $("vMake").classList.add("hidden"); $("vNote").textContent = "";
+  tone([784, 988, 1319, 1568], 0.2, "sine", 0.16, 0.12);
+  setTimeout(() => { if (gen === magicGen) tone([1319, 1568, 2093], 0.2, "sine", 0.12, 0.08); }, magicMs / 2);
+  setTimeout(() => { if (gen !== magicGen) return; $("vPlay").classList.remove("hidden"); $("vNote").textContent = "Tap to watch it again."; }, magicMs);
+  say(line || `${c.say.charAt(0).toUpperCase() + c.say.slice(1)} is moving! Rootha's magic!`);
+}
+// The server gave up on this movie: if she's looking at that picture, play ours. True when it did (or already had).
+function useOurMovie(key){
+  const seen = magicOnly.has(key); magicOnly.add(key);
+  if (!viewerCard || clipKeyFor(viewerCard) !== key) return false;
+  if (!seen){ renderViewer(); playMagic(); }
+  return true;
+}
 async function renderViewer(){
   const c = viewerCard; if (!c) return;
-  const key = clipKeyFor(c), has = clipKeys.has(key), brewing = !!clipJobs[key], canMake = !!(cloudCaps && cloudCaps.video);
+  const key = clipKeyFor(c), has = clipKeys.has(key), brewing = !has && !!clipJobs[key] && canServerMovie() && !magicOnly.has(key);
+  magicGen++;
   $("vName").textContent = c.name;
   const box = $("vMedia"); box.innerHTML = `<img src="${c.img}" alt="">`;
   if (brewing) box.insertAdjacentHTML("beforeend", '<div class="brew">🪄 Making a magic movie…<br>It takes a few minutes.</div>');
-  $("vPlay").classList.toggle("hidden", !has); $("vMake").classList.toggle("hidden", has || brewing || !canMake);
-  $("vNote").textContent = has ? "Tap the movie to watch it again." : brewing ? "You can keep playing. I'll tell you when it's ready!" : canMake ? "" : "";
+  $("vPlay").classList.toggle("hidden", !has); $("vMake").classList.toggle("hidden", has || brewing);
+  $("vNote").textContent = has ? "Tap the movie to watch it again." : brewing ? "You can keep playing. I'll tell you when it's ready!" : "";
 }
-function openViewer(c){
+// play: she tapped a 🎬 button, so with no server to ask, start our movie straight away.
+function openViewer(c, play){
   viewerCard = c; $("viewer").classList.remove("hidden"); renderViewer();
-  const key = clipKeyFor(c);
+  const key = clipKeyFor(c), server = canServerMovie() && !magicOnly.has(key);
   if (clipKeys.has(key)){ playClipIn($("vMedia"), key, c.img); say(`${c.say}!`); }
-  else if (clipJobs[key]) say("The magic movie is still being made.");
-  else if (cloudCaps && cloudCaps.video) say(`Want to see ${c.say} move? Tap make it move!`);
-  else say(`${c.say}!`);
+  else if (clipJobs[key] && server) say("The magic movie is still being made.");
+  else if (play && !server) playMagic();
+  else say(`Want to see ${c.say} move? Tap make it move!`);
 }
 /* ---------- MOVIE NIGHT: every magic movie she has, back to back ---------- */
 const theater = { list: [], i: 0, gen: 0 };
@@ -2883,15 +2955,21 @@ function closeTheater(){ theater.gen++; $("theater").classList.add("hidden"); $(
 $("theaterBtn").onclick = () => { theater.list = theaterList(); if (!theater.list.length) return; $("theater").classList.remove("hidden"); tick(4); theaterAt(0); };
 $("thNext").onclick = () => theaterAt(theater.i + 1);
 $("thStop").onclick = () => { closeTheater(); say("Okay!"); };
-$("vPlay").onclick = () => { const key = clipKeyFor(viewerCard); playClipIn($("vMedia"), key, viewerCard.img); };
-$("vClose").onclick = () => { $("viewer").classList.add("hidden"); $("vMedia").innerHTML = ""; viewerCard = null; };
+$("vPlay").onclick = () => { const key = clipKeyFor(viewerCard); if (clipKeys.has(key)) playClipIn($("vMedia"), key, viewerCard.img); else playMagic(); };
+$("vClose").onclick = () => { magicGen++; $("viewer").classList.add("hidden"); $("vMedia").innerHTML = ""; viewerCard = null; };
 $("vMake").onclick = async () => {
-  const c = viewerCard; $("vMake").classList.add("hidden");
+  const c = viewerCard, key = clipKeyFor(c); $("vMake").classList.add("hidden");
+  if (!canServerMovie() || magicOnly.has(key)) return playMagic();
   say(`Rootha is making a magic movie of ${c.say}! It takes a few minutes. You can keep playing.`);
-  try { await makeClip(c); renderViewer(); }
-  catch (e) { renderViewer(); boop(); say(e && e.status === 429 ? "We've made lots of movies today. Let's make more tomorrow!" : "The movie magic didn't work. Let's try again later."); }
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);  // weak signal in the car: don't leave her waiting
+  try { await makeClip(c, false, ctl.signal); if (viewerCard === c) renderViewer(); }
+  catch (e) {
+    noteVideoFail(e); magicOnly.add(key);
+    if (viewerCard !== c) return;
+    renderViewer(); playMagic(e && e.status === 429 ? "We've made lots of movies today. Let's make more tomorrow! Here's some of Rootha's magic." : undefined);
+  } finally { clearTimeout(t); }
 };
-$("pmMovie").onclick = () => { const c = petToCard(modalPet); $("petModal").classList.add("hidden"); openViewer(c); };
+$("pmMovie").onclick = () => { const c = petToCard(modalPet); $("petModal").classList.add("hidden"); openViewer(c, true); };
 $("pmCard").onclick = () => { const c = petToCard(modalPet); if (clipKeys.has(clipKeyFor(c))){ $("petModal").classList.add("hidden"); openViewer(c); } };
 $("clipAll").onclick = async () => {
   const todo = CARDS.filter(c => !clipKeys.has(clipKeyFor(c)) && !clipJobs[clipKeyFor(c)]);
@@ -3029,9 +3107,9 @@ $("titleSpark").onclick = () => {
 })();
 
 /* ---------- STAR SHOP ---------- */
-const THEMES = { night: "Night sky", rainbow: "Rainbow", ocean: "Ocean", candy: "Candy", forest: "Forest", starlight: "Starlight", garden: "Secret Garden", galaxy: "Galaxy" };
+const THEMES = { night: "Night sky", rainbow: "Rainbow", ocean: "Ocean", candy: "Candy", forest: "Forest", plane: "Plane adventure", starlight: "Starlight", garden: "Secret Garden", galaxy: "Galaxy" };
 let theme = load("luna_theme", "night");
-function applyTheme(){ Object.keys(THEMES).forEach(t => document.body.classList.toggle("theme-" + t, t === theme && t !== "night")); gardenPetals(theme === "garden"); }
+function applyTheme(){ Object.keys(THEMES).forEach(t => document.body.classList.toggle("theme-" + t, t === theme && t !== "night")); gardenPetals(theme === "garden"); planeDecor(theme === "plane"); }
 function gardenPetals(on){
   const old = $("petals"); if (old) old.remove();
   if (!on || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -3041,11 +3119,55 @@ function gardenPetals(on){
   document.body.prepend(box);
 }
 applyTheme();
+$("seatScene").innerHTML = windowSeatSVG();
+/* ---- plane adventure art (inline SVG; colors come from the theme's CSS variables, so it follows light and dark) ---- */
+const svgEsc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function planeDecor(on){
+  const old = $("planeDecor"); if (old) old.remove();
+  if (!on) return;
+  const cl = (c, x, y, k) => `<use href="#pcl" class="pc ${c}" transform="translate(${x} ${y}) scale(${k})"/>`;
+  const d = document.createElement("div"); d.className = "plane-decor"; d.id = "planeDecor"; d.setAttribute("aria-hidden", "true");
+  d.innerHTML = `<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice"><defs>
+    <g id="pcl"><circle cx="30" cy="34" r="16"/><circle cx="55" cy="24" r="22"/><circle cx="82" cy="32" r="17"/><rect x="14" y="34" width="86" height="16" rx="8"/></g>
+    <g id="pln"><path style="fill:#fff;stroke:var(--violet);stroke-width:2.5;stroke-linejoin:round" d="M6 22c0-6 8-9 20-9h52c14 0 28 6 34 12-6 5-20 9-34 9H26C14 34 6 30 6 22z"/><path style="fill:#fff;stroke:var(--violet);stroke-width:2.5;stroke-linejoin:round" d="M12 16L4 3h13l10 13z"/><path style="fill:#fff;stroke:var(--violet);stroke-width:2.5;stroke-linejoin:round" d="M58 27l-20 20h14l28-20z"/><circle style="fill:var(--violet)" cx="80" cy="21" r="2.6"/><circle style="fill:var(--violet)" cx="92" cy="21" r="2.6"/><circle style="fill:var(--violet)" cx="104" cy="22" r="2.6"/></g></defs>
+    ${cl("c1", 20, 90, 1.5)}${cl("c2", 230, 250, 1.2)}${cl("c3", -10, 470, 1.7)}${cl("c4", 250, 640, 1.4)}
+    <g class="pplane"><g transform="translate(0 40) scale(1.1)"><use href="#pln"/></g></g></svg>`;
+  document.body.prepend(d);
+}
+function windowSeatSVG(){
+  const cl = (x, y, k) => `<g fill="var(--cloud)" transform="translate(${x} ${y}) scale(${k})"><circle cx="14" cy="14" r="8"/><circle cx="26" cy="9" r="11"/><circle cx="40" cy="14" r="8"/><rect x="6" y="14" width="42" height="8" rx="4"/></g>`;
+  const seat = x => `<rect x="${x}" y="16" width="64" height="110" rx="24" fill="var(--seat)"/><rect x="${x + 10}" y="8" width="44" height="34" rx="14" fill="var(--seat)"/><rect x="${x + 10}" y="8" width="44" height="34" rx="14" fill="#fff" opacity=".16"/><rect x="${x + 8}" y="96" width="48" height="6" rx="3" fill="#000" opacity=".12"/>`;
+  return `<svg viewBox="0 0 360 130" role="img" aria-label="A seat by the airplane window"><defs>
+    <linearGradient id="seatSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient>
+    <clipPath id="seatClip"><rect x="112" y="16" width="136" height="100" rx="48"/></clipPath></defs>
+    <rect x="0" y="0" width="360" height="130" rx="22" fill="var(--cabin)"/>
+    ${seat(14)}${seat(282)}
+    <rect x="101" y="5" width="158" height="122" rx="62" fill="var(--frame)" stroke="var(--line)" stroke-width="3"/>
+    <g clip-path="url(#seatClip)"><rect x="112" y="16" width="136" height="100" fill="url(#seatSky)"/>
+      <circle class="sun" cx="214" cy="48" r="13" fill="#FFC94A"/>
+      <g class="moon"><circle cx="216" cy="46" r="12" fill="#FFF6D6"/><circle cx="222" cy="41" r="11" fill="#1E3F7A"/></g>
+      <g class="star" fill="#FFF6D6"><circle cx="140" cy="40" r="1.7"/><circle cx="170" cy="30" r="1.4"/><circle cx="158" cy="62" r="1.6"/><circle cx="236" cy="76" r="1.3"/></g>
+      ${cl(120, 56, 1.3)}${cl(184, 74, 1)}
+      <path d="M252 104L186 118H108V100Q176 92 252 82z" fill="#fff" stroke="var(--line)" stroke-width="2" opacity=".95"/><circle cx="124" cy="106" r="3.4" fill="var(--stripe)"/>
+      <rect x="112" y="16" width="136" height="26" fill="var(--cabin)"/><rect x="162" y="36" width="36" height="9" rx="4.5" fill="var(--line)"/></g></svg>`;
+}
+function boardingPassSVG({ name, from, to, gate, seat }){
+  const t = (x, y, sz, w, fill, txt) => `<text x="${x}" y="${y}" font-size="${sz}" font-weight="${w}" fill="${fill}">${svgEsc(txt)}</text>`;
+  const L = (x, y, txt) => t(x, y, 11, 600, "#5B6B8F", txt), V = (x, y, txt) => t(x, y, 21, 700, "#12305F", String(txt).slice(0, 12));
+  let bars = ""; [3, 1, 2, 1, 3, 2, 1, 1, 3, 1, 2].reduce((x, w) => { bars += `<rect x="${x}" y="124" width="${w}" height="16" fill="#12305F"/>`; return x + w + 3; }, 262);
+  return `<svg viewBox="0 0 340 150" role="img" aria-label="Boarding pass for ${svgEsc(name)}, gate ${svgEsc(gate)}, seat ${svgEsc(seat)}" font-family="Fredoka,Trebuchet MS,sans-serif">
+    <rect x="3" y="3" width="334" height="144" rx="18" fill="#fff"/><path d="M3 21a18 18 0 0 1 18-18h298a18 18 0 0 1 18 18v14H3z" fill="#1F6FD1"/><rect x="3" y="31" width="110" height="4" fill="#E5483A"/>
+    ${t(16, 26, 15, 700, "#fff", "BOARDING PASS")}<text x="318" y="27" font-size="18" text-anchor="end" fill="#fff">✈</text>
+    <line x1="244" y1="44" x2="244" y2="140" stroke="#B9C8E4" stroke-width="2" stroke-dasharray="5 5"/>
+    ${L(16, 58, "PASSENGER")}${V(16, 80, name)}${L(16, 100, "FROM")}${V(16, 122, from)}${L(130, 100, "TO")}${V(130, 122, to)}
+    ${L(262, 58, "GATE")}${V(262, 80, gate)}${L(262, 100, "SEAT")}${t(262, 118, 21, 700, "#12305F", seat)}${bars}
+  </svg>`;
+}
 const SHOP = [].concat(
   KINDS.filter(k => k.shop).map(k => ({ id: "kind:" + k.id, cat: "New creatures", emo: k.emo, icon: k.icon, name: k.name, price: k.shop })),
   ACCS.filter(a => a.shop).map(a => ({ id: "acc:" + a.id, cat: "Accessories", emo: a.emo, name: a.label, price: a.shop, prize: a.prize })),
   [{ id: "theme:night", emo: "🌙", price: 0 }, { id: "theme:rainbow", emo: "🌈", price: 25 }, { id: "theme:ocean", emo: "🌊", price: 25 },
-   { id: "theme:candy", emo: "🍬", price: 25 }, { id: "theme:forest", emo: "🌳", price: 25 }, { id: "theme:starlight", emo: "🌌", price: 999 }, { id: "theme:garden", emo: "🌷", price: 999 }, { id: "theme:galaxy", emo: "🌌", price: 999, prize: true }].map(t => ({ ...t, cat: "App colors", name: THEMES[t.id.slice(6)] })),
+   { id: "theme:candy", emo: "🍬", price: 25 }, { id: "theme:forest", emo: "🌳", price: 25 }, { id: "theme:plane", emo: "✈️", price: 0 }, { id: "theme:starlight", emo: "🌌", price: 999 }, { id: "theme:garden", emo: "🌷", price: 999 }, { id: "theme:galaxy", emo: "🌌", price: 999, prize: true }].map(t => ({ ...t, cat: "App colors", name: THEMES[t.id.slice(6)] })),
   [{ id: "brush:gold", emo: "🌟", name: "Gold glitter crayon", price: 12 }, { id: "brush:unicorn", emo: "🦄", name: "Unicorn stamp", price: 12 },
    { id: "brush:star", emo: "⭐", name: "Star stamp", price: 12 },
    { id: "brush:planet", emo: "🪐", name: "Planet stamp", price: 999, prize: true }, { id: "brush:comet", emo: "🌠", name: "Shooting star stamp", price: 999, prize: true }].map(b => ({ ...b, cat: "Art Studio" }))
@@ -3990,9 +4112,9 @@ function renderStudio(){
     const el = document.createElement("div"); el.className = "bk";
     el.innerHTML = `<img src="${isImgData(d.img) ? d.img : ""}" alt="Painting"><div class="nm">${new Date(d.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</div><button class="del" aria-label="Remove painting">✕</button>`;
     const pc_ = paintingCard(d);
-    if ((cloudCaps && cloudCaps.video) || clipKeys.has(clipKeyFor(pc_)) || clipJobs[clipKeyFor(pc_)]){
+    if (pc_.img){
       const mb = document.createElement("button"); mb.className = "mvbtn"; mb.dataset.movie = d.id; mb.setAttribute("aria-label", "Make my painting move"); mb.textContent = "🎬";
-      mb.onclick = ev => { ev.stopPropagation(); openViewer(pc_); }; el.appendChild(mb);
+      mb.onclick = ev => { ev.stopPropagation(); openViewer(pc_, true); }; el.appendChild(mb);
     }
     if (cloudCaps && cloudCaps.remix && !d.magic){
       const mg = document.createElement("button"); mg.className = "mgbtn"; mg.dataset.magic = d.id; mg.setAttribute("aria-label", "Make my painting magic"); mg.textContent = "🌟";
