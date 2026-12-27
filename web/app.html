@@ -110,11 +110,12 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .wish{display:flex;gap:14px;align-items:center;justify-content:center;margin-bottom:12px}
 .wish .mini{flex:none;width:118px;opacity:1;filter:none}
 .wish .side{display:grid;gap:8px;justify-items:center;font-weight:700;font-size:18px;text-align:center}
-.slots{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:200px}
-.slot{width:42px;height:42px;border-radius:50%;border:3px dashed var(--muted);display:grid;place-items:center}
+#wishBox .slots{justify-self:stretch}
+.wish.long{flex-wrap:wrap}.wish.long .side{flex-basis:100%}
+.slot{width:42px;min-width:0;aspect-ratio:1;border-radius:50%;border:3px dashed var(--muted);display:grid;place-items:center}
 .slot.U{border-color:#2E8FE0}.slot.R{border-color:#EF5A31}
 .slot.full{border:0}
-.slot .sym{width:42px;height:42px}
+
 
 /* stage */
 .stage{background:var(--surface);border-radius:28px;padding:16px;box-shadow:0 5px 0 var(--line),0 10px 24px var(--shadow);text-align:center}
@@ -148,8 +149,8 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .vs.duo{grid-template-columns:1fr auto 1fr auto 1fr;gap:4px;align-items:start}
 .vs.duo .nm{font-size:13px}
 /* dragon party: mana circles, and the friends she can invite */
-#ptMana{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
-#ptMana i{width:30px;height:30px;border-radius:50%;border:3px dashed var(--violet)}
+#ptMana{display:flex;gap:6px;justify-content:center;align-items:center;margin:12px 0}
+#ptMana i{width:30px;min-width:0;aspect-ratio:1;border-radius:50%;border:3px dashed var(--violet)}
 #ptMana i.got{border-style:solid;border-color:var(--gold);background:var(--gold)}
 #ptSeats{display:flex;gap:10px;justify-content:center;margin-bottom:12px}
 #ptSeats i{width:44px;height:44px;border-radius:12px;border:3px dashed var(--violet)}
@@ -341,15 +342,17 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .palette .tool.on{box-shadow:0 0 0 4px var(--gold)}
 .palette .tool small{font-size:13px;font-weight:600}
 /* bubbles */
-.bub-top{display:flex;align-items:center;gap:14px;text-align:left;padding:12px}
+.bub-top{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:14px;text-align:left;padding:12px}
+.bub-top>div{display:contents}  /* the circles get the whole width under the picture: one row, even for 7 */
+#bbSlots{grid-column:1/-1}
 .bub-top img{width:92px;height:92px;border-radius:16px;object-fit:cover;flex:none}
 .bb-name{font-size:21px;font-weight:700;line-height:1.15}
-.slots{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.slot{width:46px;height:46px;border-radius:50%;border:3px dashed var(--line);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--muted)}
+.slots{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:8px}
+.slot{width:46px;min-width:0;aspect-ratio:1;border-radius:50%;border:3px dashed var(--line);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--muted)}
 .slot.U{border-color:#2E8FE0}.slot.R{border-color:#EF5A31}.slot.N{border-color:#9C93AF}
 .slot.full{border-style:solid;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
 .slot.glow{box-shadow:0 0 0 5px var(--gold),0 0 16px 6px var(--gold);transform:scale(1.15)}  /* 🚀 the circle to fill next */
-.slot .sym{width:40px;height:40px}
+.slot .sym{width:100%;height:100%;max-width:40px;max-height:40px}
 .bubfield{position:relative;height:min(54vh,820px);border-radius:26px;overflow:hidden;background:radial-gradient(120% 90% at 50% 100%,#6A3BC4,#2B1658 70%);margin-top:12px;touch-action:manipulation}
 .bub{position:absolute;bottom:-96px;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;padding:0;animation:rise var(--d) linear forwards;box-shadow:inset -6px -8px 14px rgba(0,0,0,.25),inset 6px 8px 14px rgba(255,255,255,.35)}
 .bub.U{background:radial-gradient(circle at 32% 30%,#D4ECFF,#4BA6F5 45%,#1F6FC4)}
@@ -1781,7 +1784,7 @@ function renderWish(){
   const spare = [...Array(Math.max(0, wish.U - c.u)).fill("U"), ...Array(Math.max(0, wish.R - c.r)).fill("R")];
   const slots = [...Array.from({ length: c.u }, (_, i) => ["U", i < wish.U && "U"]), ...Array.from({ length: c.r }, (_, i) => ["R", i < wish.R && "R"]),
                  ...Array.from({ length: c.g }, (_, i) => ["N", spare[i]])];
-  box.innerHTML = `<div class="wish"><button class="mini${full ? " ready" : ""}"><img src="${c.img}" alt="">${c.pet ? '<span class="pettag">💖</span>' : ""}<div class="cost">${costHTML(c)}</div></button>
+  box.innerHTML = `<div class="wish${total(c) > 3 ? " long" : ""}"><button class="mini${full ? " ready" : ""}"><img src="${c.img}" alt="">${c.pet ? '<span class="pettag">💖</span>' : ""}<div class="cost">${costHTML(c)}</div></button>
     <div class="side">🌟 Rootha's wish<div class="slots">${slots.map(([k, got]) => `<span class="slot ${k}${got ? " full" : ""}">${got ? sym(got, 0) : ""}</span>`).join("")}</div></div></div>`;
   const b = box.querySelector(".mini"); b.setAttribute("aria-label", `Cast ${c.name}, costs ${total(c)}`); b.onclick = castWish;
   $("winHint").textContent = full ? "Tap the card to cast it!" : `${wish.U + wish.R} of ${total(c)} mana`;

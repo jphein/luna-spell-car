@@ -367,6 +367,31 @@ async def mana_bubbles_rocket(pg, mode):
         await home(pg)
 
 @test
+async def mana_circles_one_row(pg, mode):
+    # The circles she counts stay in one row on a small phone, even for the biggest spell (7) and the biggest party (9).
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, pets])")
+    row = """sel => { const c = [...document.querySelectorAll(sel)];
+        return { n: c.length, rows: new Set(c.map(e => e.offsetTop)).size, min: Math.min(...c.map(e => e.offsetWidth)), round: c.every(e => Math.abs(e.offsetWidth - e.offsetHeight) <= 1),
+                 fits: c.every(e => e.getBoundingClientRect().right <= innerWidth) && document.documentElement.scrollWidth <= innerWidth + 1 }; }"""
+    async def one_row(sel, n, where):
+        r = await pg.evaluate(row, sel)
+        assert r["n"] == n and r["rows"] == 1 and r["min"] >= 24 and r["round"] and r["fits"], f"{where}: {r}"
+    try:
+        await pg.set_viewport_size({"width": 360, "height": 800})
+        await pg.evaluate("stats.big = {}; stats.gxp = {}; pets = pets.concat([{ id: 'big7', kind: 'unicorn', color: 'P', p: 9, t: 9, power: 'fly', acc: 'none', name: 'Big Seven' }]); go('bubbles', true)")
+        await pg.evaluate("bb.slots = ['U', 'R', 'N', 'N', 'N', 'N', 'N'].map(k => ({ k })); renderSlots()")
+        await one_row("#bbSlots .slot", 7, "Mana Bubbles")
+        await pg.evaluate("go('home', true); stats.big = { window: true }; go('window', true); wish = { name: 'Big Seven', U: 0, R: 0 }; renderShelf()")
+        await one_row("#wishBox .slot", 7, "Rootha's wish")
+        await pg.evaluate("go('home', true); stats.gxp = { party: 100 }; go('party', true)")
+        await one_row("#ptMana i", 9, "Dragon Party")
+    finally:
+        await pg.set_viewport_size({"width": 400, "height": 860})
+        await pg.evaluate("k => { const [st, pt] = JSON.parse(k); stats = st; pets = pt; wish = null; store('luna_stats', stats); store('luna_pets', pets); }", keep)
+        await home(pg)
+
+@test
 async def rootha_says(pg, mode):
     await pg.click("[data-go=says]"); await pg.click("#saysPlay"); await pg.wait_for_timeout(3500)
     txt = await pg.inner_text("#saysCmd")
