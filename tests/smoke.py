@@ -1587,6 +1587,8 @@ async def treasure_catch_rocket(pg, mode):
         await dismiss(pg)
         await pg.set_viewport_size({"width": 360, "height": 800})
         assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "scrolls sideways at 360"
+        await pg.click("#rocketBtn")  # her three chests earned the 🐉, so that comes next, and then off
+        assert await pg.evaluate("dragonOn('catch')"), "three rocket chests didn't earn the dragon"
         await pg.click("#rocketBtn"); await pg.click("#catchGo")
         assert await pg.is_visible("#catch .poptime") and await pg.locator("#catchPips i").count() == 0, "rocket off didn't restore the old game"
     finally:
@@ -1596,6 +1598,49 @@ async def treasure_catch_rocket(pg, mode):
             Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned);
             Object.assign(week, wk); store('luna_week', week);
             stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); renderBrushes(); renderAccRow(); }""", keep)
+        await home(pg)
+
+@test
+async def treasure_catch_dragon(pg, mode):
+    # 🐉 Make ten: every chest holds 10 and starts partly full; coins 1-5. Too many goes back to where it started.
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([stats, owned, stars, xp, week])")
+    drop = "v => { catchSpawn(v); const it = tc.items[tc.items.length - 1]; it.x = tc.x; it.y = 0.8; catchAdvance(0.2); }"
+    try:
+        await pg.evaluate("window.__said = []; window.__say = say; say = (t, f) => { __said.push(String(t)); __say(t, f); }; delete stats.big; delete stats.dragon; stats.rocket = { catch: 3 }")
+        await pg.click("[data-go=catch]"); await pg.click("#rocketBtn")
+        assert "tap the dragon" in await pg.evaluate("__said.at(-1)"), "no dragon invite"
+        await pg.click("#rocketBtn")
+        line = await pg.evaluate("__said.at(-1)")
+        assert line.startswith("Dragon level!") and "ten" in line, line
+        for _ in range(20):
+            assert await pg.evaluate("(newChests(), tc.need === 10 && tc.sum === tc.start && tc.start >= 2 && tc.start <= 7)"), "odd chest"
+        await pg.evaluate("newChests(); renderCatchTop()")
+        await pg.click("#catchGo"); await pg.evaluate("tc.spawnIn = 1e9")
+        start = await pg.evaluate("tc.start")
+        assert f"already has {start}" in await pg.evaluate("__said.at(-1)"), "the start isn't spoken"
+        assert await pg.locator("#catchPips i").count() == 10 and await pg.locator("#catchPips i.got").count() == start
+        vals = await pg.evaluate("(() => { const out = []; for (let i = 0; i < 80; i++){ catchSpawn(); const it = tc.items.pop(); out.push(it.pts); it.el.remove(); } return out; })()")
+        assert set(vals) == {1, 2, 3, 4, 5}, f"coin values {set(vals)}"
+        s0 = await pg.evaluate("stars")
+        await pg.evaluate("tc.sum = 9"); await pg.evaluate(drop, 5)
+        assert await pg.evaluate("tc.sum === tc.start && tc.chests === 0") and await pg.evaluate("stars") == s0, "something was lost"
+        assert "back to" in await pg.evaluate("__said.at(-1)") and await pg.locator("#catchPips.back").count() == 1, "not spoken or not shown gently"
+        for chest in (1, 2, 3):
+            while await pg.evaluate("tc.chests") < chest:
+                await pg.evaluate(drop, await pg.evaluate("Math.min(5, tc.need - tc.sum)"))
+        assert await pg.evaluate("!tc.on && stats.dwins.catch === 3")
+        await dismiss(pg)
+        await pg.set_viewport_size({"width": 360, "height": 800})
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "scrolls sideways at 360"
+        await pg.click("#rocketBtn")
+        assert await pg.evaluate("tc.start === 0 && tc.sum === 0") and await pg.locator("#catchPips i").count() == 0, "off should be as before"
+    finally:
+        await pg.set_viewport_size({"width": 400, "height": 860})
+        await pg.evaluate("""k => { const [st, ow, s, x, wk] = JSON.parse(k); if (window.__say) say = window.__say; catchStop(); celebQueue.length = 0;
+            Object.keys(stats).forEach(i => delete stats[i]); Object.assign(stats, st); store('luna_stats', stats);
+            Object.keys(owned).forEach(i => delete owned[i]); Object.assign(owned, ow); store('luna_owned', owned); Object.assign(week, wk); store('luna_week', week);
+            stars = s; xp = x; store('luna_stars', s); store('luna_xp', x); renderStars(); }""", keep)
         await home(pg)
 
 @test
