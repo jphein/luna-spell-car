@@ -948,7 +948,7 @@ body.theme-plane .game-btn{background:linear-gradient(90deg,var(--stripe) 0 33%,
       <div class="wtiles" id="wTiles"></div>
       <button class="next hidden" id="wNext">Next word ▶</button>
     </div>
-    <div class="hint">Tap the letters to spell the picture. Tap the picture to hear it again.</div>
+    <div class="hint" id="wHint">Tap the letters to spell the picture. Tap the picture to hear it again.</div>
   </section>
 
   <!-- SPELL ECHO -->
@@ -2228,7 +2228,7 @@ function renderWordSlots(){
     : `<div class="wslot">${wd.lv === 1 || (i === wd.pos && wd.misses >= 2) ? `<span class="ghost">${c}</span>` : ""}</div>`).join("");
 }
 function newWord(hello = ""){
-  wd.lv = gameLevel("words");
+  wd.dg = dragonOn("words"); wd.lv = wd.dg ? 5 : gameLevel("words");  // 🐉 by ear: long words, no letters to copy
   const set = wd.lv >= 4 ? WORDS4 : WORDS3, last = wd.word;
   wd.word = rnd(Object.keys(set).filter(w => w !== last)); wd.pos = 0; wd.misses = 0;
   const extra = "aoemstrnlhkfg".split("").filter(c => !wd.word.includes(c)).sort(() => Math.random() - 0.5).slice(0, [1, 1, 2, 2, 3][wd.lv - 1]);
@@ -2237,13 +2237,16 @@ function newWord(hello = ""){
     const b = document.createElement("button"); b.className = "wtile"; b.dataset.c = c; b.textContent = c; b.setAttribute("aria-label", "Letter " + c.toUpperCase());
     b.onclick = () => wordTap(b); T.appendChild(b);
   });
-  $("wPic").textContent = set[wd.word]; $("wNext").classList.add("hidden"); renderWordSlots(); say(hello + wordAsk());
+  $("wPic").textContent = wd.dg ? "🐉" : set[wd.word];
+  $("wHint").textContent = wd.dg ? "Listen, then tap the letters. Tap the dragon to hear the word again." : "Tap the letters to spell the picture. Tap the picture to hear it again."; $("wNext").classList.add("hidden"); renderWordSlots();
+  say(wd.dg ? `Dragon level! The dragon is hiding the picture. Listen. ${wordAsk()}` : hello + wordAsk() + (hello ? dragonInvite("words") : ""));
 }
 function wordTap(b){
   if (wd.pos >= wd.word.length) return;
   const c = b.dataset.c;
   if (c !== wd.word[wd.pos]){
     wd.misses++; boop(); b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); renderWordSlots();
+    if (wd.dg && wd.misses === 2) $("wPic").textContent = WORDS4[wd.word];  // the dragon peeks away
     say(wd.misses === 2 ? "Try again! Look, a little hint." : "Try again!"); return;
   }
   b.disabled = true; wd.pos++; wd.misses = 0; renderWordSlots(); tone([523 + wd.pos * 130], 0.1);
@@ -2253,6 +2256,7 @@ function wordTap(b){
 }
 $("wPic").onclick = () => say(wordAsk());
 $("wNext").onclick = () => newWord();
+DRAGON.words = { restart(){ newWord("Spell Words! "); } };
 
 /* ---------- SPELLBOOK ---------- */
 function bookHello(){
