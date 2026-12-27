@@ -2307,6 +2307,43 @@ async def voice_never_hangs_on_plane_wifi(pg, mode):
             except Exception: pass  # the app gave up on it already
         await pg.unroute("http://hang.test/**"); await home(pg)
 
+@test
+async def cori_is_rootha_s_voice(pg, mode):
+    # The tablet build carries its own voice (Piper, Cori). It is used from the first start, also when an older version
+    # had saved one of the tablet's voices; a voice a grown-up picks after that is kept; and the slow first line on an
+    # old tablet is never cut off or talked over.
+    if mode != "android": return
+    await home(pg)
+    keep = await pg.evaluate("JSON.stringify([voicePref, load('luna_cori', false), cloud])")
+    last = "window.__calls.filter(c => c.t).at(-1)"
+    try:
+        await pg.evaluate("""window.__bv = AndroidBridge.voices; window.__bs = AndroidBridge.speak;
+          AndroidBridge.voices = () => JSON.stringify([{ name: 'piper-x', lang: 'en-GB', network: false, builtin: true, label: 'Cori' }].concat(JSON.parse(window.__bv())));
+          voicePref = 'en-us-a'; store('luna_cori', false); window.__ttsReady(); say('Hello from Cori')""")
+        assert await pg.evaluate(last + ".v") == "piper-x", "the built-in voice isn't used"
+        assert await pg.evaluate("[...document.getElementById('voiceSel').options].some(o => o.textContent === 'Cori')"), "Cori isn't in the voice list"
+        # stories: the server's voice only when a grown-up asked for it everywhere
+        assert await pg.evaluate("cloudCaps = { tts: true }, cloud.voiceMode = 'stories', useCloudVoice('long')") is False, "stories leave the built-in voice for the server"
+        assert await pg.evaluate("cloud.voiceMode = 'all', useCloudVoice('long')") is True
+        await pg.evaluate("cloudCaps = null")
+        # a grown-up's later choice wins, also after the list is read again
+        await pg.select_option("#voiceSel", "en-gb-b", force=True)
+        await pg.evaluate("window.__ttsReady(); say('Picked')")
+        assert await pg.evaluate(last + ".v") == "en-gb-b", "her grown-up's choice was overruled"
+        # a line that takes 5 s to start is not given up on, and the wait counts from when it starts
+        await pg.select_option("#voiceSel", "piper-x", force=True)
+        await pg.evaluate("""AndroidBridge.speak = (t, id) => { window.__calls.push({ t, id }); setTimeout(() => window.__ttsEvent(id, 'start'), 4500); setTimeout(() => window.__ttsEvent(id, 'end'), 5500); };
+          window.__t0 = performance.now(); window.__took = 0; say('Slow start', () => { window.__took = performance.now() - window.__t0; })""")
+        await pg.wait_for_function("window.__took > 0", timeout=9000)
+        assert await pg.evaluate("window.__took") > 5400, "the app moved on before Rootha had finished"
+        # Piper drops out: the tablet's voice takes over
+        await pg.evaluate("AndroidBridge.speak = window.__bs; AndroidBridge.voices = window.__bv; window.__ttsReady(); say('Still talking')")
+        assert await pg.evaluate(last + ".v") in ("en-us-a", "en-gb-b"), "no fallback voice"
+    finally:
+        await pg.evaluate("""k => { const [v, c, cl] = JSON.parse(k); AndroidBridge.speak = window.__bs; AndroidBridge.voices = window.__bv; stopSpeech();
+          voicePref = v; store('luna_voicename', v); store('luna_cori', c); cloud = cl; cloudCaps = null; window.__ttsReady(); refreshCloudUI(); }""", keep)
+        await home(pg)
+
 async def run_mode(browser, mode):
     ctx = await browser.new_context(viewport={"width": 400, "height": 860}, has_touch=True)
     await ctx.add_init_script("window.__quietCelebrations = true; window.__noDailyHello = true;" + (FAKE_CLAUDE if mode == "web" else FAKE_ANDROID) + "if(!localStorage.getItem('luna_pets')){" + SEED_PETS + "}")

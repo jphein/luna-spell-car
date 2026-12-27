@@ -1248,7 +1248,11 @@ let voice = null, rateMul = load("luna_rate", 1), voicePref = load("luna_voicena
 function pickVoice(){
   if (!("speechSynthesis" in window)) return;
   const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
-  voice = vs.find(v => v.name === voicePref) || vs.find(v => /samantha|female|zira|aria|jenny|google us english/i.test(v.name)) || vs[0] || null;
+  // The tablet build carries Rootha's own voice (Piper, Cori). The first time it's there it becomes the voice, whatever an
+  // older version had saved; what a grown-up picks after that is kept.
+  const own = vs.find(v => v.builtin);
+  if (own && !load("luna_cori", false)){ voicePref = own.name; store("luna_voicename", voicePref); store("luna_cori", true); }
+  voice = vs.find(v => v.name === voicePref) || own || vs.find(v => /samantha|female|zira|aria|jenny|google us english/i.test(v.name)) || vs[0] || null;
   renderVoiceSettings();
 }
 function renderVoiceSettings(){
@@ -1271,10 +1275,14 @@ function stopSpeech(){
 function deviceSpeak(text, rate, pitch, done){
   if (!("speechSynthesis" in window)){ setTimeout(done, 900 + text.length * 55); return; }
   const u = new SpeechSynthesisUtterance(text); u.rate = rate * rateMul; u.pitch = pitch; if (voice) u.voice = voice;
-  u.onend = done; u.onerror = done; setTimeout(done, 2500 + text.length * 90);
+  // If the voice never says it's done, move on; count from when it starts. The built-in voice always says so, and gets
+  // longer: on an old tablet its first line waits for the model to load.
+  const room = 2500 + text.length * 90 / rateMul + (voice && voice.builtin ? 20000 : 0); let late = setTimeout(done, room);
+  u.onstart = () => { clearTimeout(late); late = setTimeout(done, room); };
+  u.onend = u.onerror = () => { clearTimeout(late); done(); };
   speechSynthesis.speak(u);
 }
-function useCloudVoice(kind){ return !!(cloudCaps && cloudCaps.tts) && (cloud.voiceMode === "all" || (cloud.voiceMode === "stories" && kind === "long")); }
+function useCloudVoice(kind){ return !!(cloudCaps && cloudCaps.tts) && (cloud.voiceMode === "all" || (cloud.voiceMode === "stories" && kind === "long" && !(voice && voice.builtin))); }
 /* In-flight Wi-Fi can swallow a request without ever answering. A line waits VOICE_WAIT at most, then the device says it;
    for a minute after that, lines go straight to the device (clips already on the tablet still play). */
 const VOICE_WAIT = 4000; let voiceDownUntil = 0;

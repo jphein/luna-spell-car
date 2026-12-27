@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- 🗣️ Rootha has her own voice on the tablet: Cori, a natural British voice, built into the app. She talks with no
+  internet and needs nothing installed. If it can't load, the tablet's voice takes over. The app is about 80 MB now.
 - ✈️ On plane or hotel Wi-Fi that never answers, Rootha keeps talking: a cloud-voice line waits 4 seconds at most (it
   was 60, in silence, for every line), then the tablet says it. A new page, docs/OFFLINE.md, lists what works with no
   internet, and the tests now fail if any game reaches for anything outside the tablet.

@@ -19,6 +19,7 @@
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:hardwareAccelerated="true"
         android:allowBackup="true"
+        android:extractNativeLibs="true"
         android:usesCleartextTraffic="true">
 
         <activity

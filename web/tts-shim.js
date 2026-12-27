@@ -8,8 +8,8 @@
     try {
       voices = JSON.parse(B.voices()).map(function (v, i) {
         var region = (v.lang.split("-")[1] || "").toUpperCase();
-        return { name: v.name, lang: v.lang, voiceURI: v.name, localService: !v.network, default: false,
-                 label: "Voice " + (i + 1) + (region ? " (" + region + ")" : "") + (v.network ? " · needs internet" : "") };
+        return { name: v.name, lang: v.lang, voiceURI: v.name, localService: !v.network, default: false, builtin: !!v.builtin,
+                 label: v.label || "Voice " + (i + 1) + (region ? " (" + region + ")" : "") + (v.network ? " · needs internet" : "") };
       });
     } catch (e) { voices = []; }
   }

@@ -18,7 +18,20 @@ something new with AI, or fetch it from the Spell Car server, need the internet,
 | Backup and Restore | file saving | Android bridge |
 | Letters on screen | Fredoka | `assets/fonts/` in the APK (Google Fonts only in the web build) |
 | Magic movies and Rootha's movies **already on the tablet** | the downloaded clip | IndexedDB; Movie Night plays them |
-| Rootha's voice | a voice on the tablet | Android TextToSpeech: works offline only if an offline English voice is installed (Settings → For grown-ups lists each voice, and marks the ones that need the internet) |
+| Rootha's voice | the built-in voice: Piper `en_GB-cori-medium` | in the APK (`PiperVoice.java`, VoxSherpa's engine-lib). If it can't load, the tablet's own Android TextToSpeech voice takes over |
+
+## Rootha's voice
+
+- **What it is:** the Piper voice Cori (medium), spoken on the tablet by [VoxSherpa's](https://github.com/techempower-org/VoxSherpa-TTS)
+  engine-lib and sherpa-onnx, the same pair Candela uses. `tools/fetch_voice.py` downloads them at build time and checks
+  each one against a SHA-256. sherpa-onnx stays on 1.x: version 2 removed espeak-ng, which Piper voices need.
+- **On the tablet:** the first start unpacks the model to the app's no-backup folder, so it doesn't use up Android's
+  25 MB backup of Luna's own things. A first start therefore takes longer than later ones.
+- **When it can't speak:** the tablet's own voice says the line. If the voice crashes the app twice while loading, the app
+  stops trying until the next install.
+- **Choosing another voice** still works in For grown-ups, and that choice is kept.
+- **License:** engine-lib and espeak-ng are GPL-3.0, so an APK that contains them is shared under GPL-3.0. This repo's own
+  source stays MIT. The voice's recordings are public domain (LibriVox).
 
 ## Needs the internet (through the Spell Car server)
 
@@ -30,13 +43,14 @@ Providers, keys and today's status: [BACKENDS.md](BACKENDS.md).
 | ✨ AI picture, repaint a drawing | the button is hidden | "The magic paint didn't work this time" |
 | Making a **new** magic movie | the button is hidden | "The movie magic didn't work"; movies already made still play |
 | Downloading Rootha's movies | the ones already on the tablet play | the rest download next time |
-| Cloud voice | the tablet's voice speaks | the tablet's voice speaks |
+| Cloud voice (only when a grown-up picks "everywhere") | the built-in voice speaks | the built-in voice speaks |
 
 ## In-flight Wi-Fi is worse than none
 
 A captive network accepts a request and never answers. Before this audit a cloud-voice line then waited 60 seconds in
 silence, for every line. Now a line waits at most 4 seconds, the tablet says it, and for the next minute lines go
-straight to the tablet. **Airplane mode with Wi-Fi off is still the best setting for the flight.**
+straight to the tablet. With the built-in voice, lines don't use the network at all unless a grown-up picked the cloud
+voice everywhere. **Airplane mode with Wi-Fi off is still the best setting for the flight.**
 
 ## Before a flight
 
@@ -49,4 +63,6 @@ straight to the tablet. **Airplane mode with Wi-Fi off is still the best setting
 
 - `tests/smoke.py` plays every game in the tablet build and fails if any request leaves the tablet for anything but the
   Spell Car server ("left the tablet: …").
+- `make plane` (`tests/plane_mode.py`) runs the real APK on an Android emulator in airplane mode: it opens every screen and
+  rocket level, and checks that the built-in voice makes sound.
 - `voice_never_hangs_on_plane_wifi` holds a request open forever and checks that Rootha still talks.

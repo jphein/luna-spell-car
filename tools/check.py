@@ -32,7 +32,7 @@ stored = set(re.findall(r'store\("(luna_\w+)"', script)); loaded = set(re.findal
 check(stored <= loaded, "every saved key is loaded back" + (f": {sorted(stored - loaded)}" if stored - loaded else ""))
 # CLAUDE.md: new kinds of data go in Backup/Restore. Each saved key is in the backup (and read back on restore), or is
 # listed here as per-device/in-the-moment state on purpose. (#36: her best scores had been missed.)
-DEVICE_ONLY = {"luna_bubspeed", "luna_clipjobs", "luna_clipsound", "luna_cloud", "luna_night", "luna_pool", "luna_quiet",
+DEVICE_ONLY = {"luna_bubspeed", "luna_clipjobs", "luna_clipsound", "luna_cloud", "luna_cori", "luna_night", "luna_pool", "luna_quiet",
                "luna_rate", "luna_voice2", "luna_voicename"}
 _bk = re.search(r'\$\("bkSave"\)\.onclick[\s\S]*?JSON\.stringify\(\{(.*?)\}\)', script).group(1)
 _fields = set(re.findall(r"(?:^|,)\s*(\w+)", _bk))
