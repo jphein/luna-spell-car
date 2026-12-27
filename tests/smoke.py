@@ -27,12 +27,15 @@ window.AndroidBridge = {
   saveFile: (n, b, m) => { window.__calls.push({ saved: n, mime: m }); return 'ok'; }
 };
 """
+# Tests listen to the app through the fake engine, so the recordings are off except in voice_pack_* (its own page).
+NO_VOICE_PACK = "Object.defineProperty(window, '__VOICE_PACK__', { value: {}, writable: false });"
 SEED_PETS = """localStorage.setItem('luna_pets', JSON.stringify([
  {id:'p1',kind:'unicorn',color:'P',p:4,t:2,power:'sparkle',name:'Princess Starmane',acc:'crown'},
  {id:'p2',kind:'kitty',color:'U',p:2,t:3,power:'fly',name:'Captain Whiskers'}]));"""
 
 LOCAL_ONLY = ("file:", "data:", "blob:", "about:", "http://127.0.0.1:", "http://localhost:", "http://hang.test/")  # hang.test: the dead-network test
 results = []
+SPOKEN, SPOKEN_LOG = set(), os.environ.get("SPOKEN_LOG")  # SPOKEN_LOG=file: save every line the Android run spoke
 ONLY = set(filter(None, os.environ.get("SMOKE_ONLY", "").split(",")))  # e.g. SMOKE_ONLY=home_renders,art_studio
 def test(fn):
     results.append(fn); return fn
@@ -2469,6 +2472,80 @@ async def cori_is_rootha_s_voice(pg, mode):
           voicePref = v; store('luna_voicename', v); store('luna_cori', c); cloud = cl; cloudCaps = null; window.__ttsReady(); refreshCloudUI(); }""", keep)
         await home(pg)
 
+@test
+async def voice_pack_speaks_recorded_lines(pg, mode):
+    """A line plays its recordings when all its sentences have one; anything else goes to the tablet's voice."""
+    if mode != "android": return
+    ctx = await pg.context.browser.new_context()
+    try:
+        await ctx.add_init_script(FAKE_ANDROID + "window.__noDailyHello = true;" + """window.__audio = [];
+          const play = HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play = function(){ window.__audio.push(this); return window.__noAudio ? Promise.reject(new Error('no audio')) : play.call(this); };""")
+        p = await ctx.new_page(); await p.goto(AND); await p.wait_for_timeout(500)
+        # speak a line through the shim; report what played, what the engine was given, and the events
+        speak = lambda t: p.evaluate("""async t => { __audio.length = 0; __calls.length = 0; const ev = [];
+            const u = new SpeechSynthesisUtterance(t); u.onstart = () => ev.push('start');
+            await new Promise(r => { u.onend = u.onerror = () => { ev.push('end'); r(); }; speechSynthesis.speak(u); setTimeout(r, 15000); });
+            return { files: __audio.map(a => a.src.split('/').slice(-2).join('/')), heard: __audio.reduce((n, a) => n + a.currentTime, 0),
+                     engine: __calls.filter(c => c.t).map(c => c.t), ev }; }""", t)
+        await p.evaluate("speechSynthesis.cancel()")
+        clips = await p.evaluate("(window.__VOICE_PACK__ || {}).clips || {}")
+
+        unknown = "Zorblax likes pickles."
+        r = await speak(unknown)
+        assert r["engine"] == [unknown] and not r["files"] and r["ev"] == ["start", "end"], f"a line with no recording must fall through: {r}"
+
+        r = await speak("Hooray! You used all 5 mana.  It's a dragon party!")  # three sentences, and a stray double space
+        want = ["voice/" + clips[k] for k in ["Hooray!", "You used all 5 mana.", "It's a dragon party!"]] if clips else ["(no pack)"]
+        assert r["files"] == want and not r["engine"] and r["ev"] == ["start", "end"], f"recorded line: {r}, wanted {want}"
+        assert r["heard"] > 1.5, f"the recordings did not really play: {r}"
+
+        r = await speak("cloud, star, moon.")  # a list in any order is put together from its words
+        want = ["voice/" + clips.get(k, "?") for k in ["cloud,", "star,", "moon."]]
+        assert r["files"] == want and not r["engine"], f"a list from its pieces: {r}, wanted {want}"
+
+        r = await speak("Hooray! " + unknown)
+        assert r["engine"] == ["Hooray! " + unknown] and not r["files"], f"one voice per line, so one missing sentence sends all of it: {r}"
+
+        await p.evaluate("window.__noAudio = true"); r = await speak("Hooray! It's a dragon party!"); await p.evaluate("window.__noAudio = false")
+        assert r["engine"] == ["Hooray! It's a dragon party!"] and r["ev"] == ["start", "end"], f"a recording that won't play must fall through: {r}"
+
+        r = await p.evaluate("""async () => { __audio.length = 0; __calls.length = 0; let ended = false;
+            const u = new SpeechSynthesisUtterance("Hooray! It's a dragon party!"); u.onend = () => { ended = true; };
+            speechSynthesis.speak(u); await new Promise(r => setTimeout(r, 200)); speechSynthesis.cancel(); await new Promise(r => setTimeout(r, 1500));
+            return { ended, played: __audio.length, paused: __audio.every(a => a.paused), engine: __calls.filter(c => c.t).length }; }""")
+        assert r == {"ended": False, "played": 1, "paused": True, "engine": 0}, f"stopping must silence a recorded line: {r}"
+
+        # the recordings are one voice in the settings: a grown-up's pick of a tablet voice wins, and can be undone
+        pick = lambda v: p.evaluate("v => { const s = document.getElementById('voiceSel'); s.value = v; s.onchange({ target: s }); speechSynthesis.cancel(); return s.value; }", v)
+        said = lambda: p.evaluate("""async () => { __audio.length = 0; __calls.length = 0; say("It's a dragon party!"); await new Promise(r => setTimeout(r, 300));
+            const r = { played: __audio.length, engine: __calls.filter(c => c.t).map(c => c.v) }; stopSpeech(); return r; }""")
+        assert await said() == {"played": 1, "engine": []}, f"the recordings are the voice to start with: {await said()}"
+        assert await pick("en-gb-b") == "en-gb-b"; r = await said()
+        assert r == {"played": 0, "engine": ["en-gb-b"]}, f"a tablet voice picked in settings must be used: {r}"
+        assert await pick("en_GB-cori-high") == "en_GB-cori-high"; r = await said()
+        assert r == {"played": 1, "engine": []}, f"picking Rootha's voice brings the recordings back: {r}"
+        await p.evaluate("localStorage.removeItem('luna_cori'); localStorage.setItem('luna_voicename', '\"en-gb-b\"')")
+        await p.reload(); await p.wait_for_timeout(500); r = await said()
+        assert r == {"played": 1, "engine": []}, f"a voice saved before the app had recordings must not switch them off: {r}"
+
+        # a built-in story about two card friends is read aloud from recordings, title to last line
+        told = await p.evaluate("""() => { const st = tellStory(PACK.stories[0], 'plane', ['Rootha', 'Muddle']);
+            showStory(st.title, st.body); return [st.title, ...[...document.querySelectorAll('#storyText .s')].map(e => e.textContent)]; }""")
+        sys.path.insert(0, os.path.join(ROOT, "tools")); import voice_lines
+        # and Sky Trip: many random puzzles of every kind and level, day and night, with every wrong answer
+        told += await p.evaluate("""() => { const out = []; for (let n = 0; n < 40; n++) for (const k of TRIP_KINDS) for (const lv of [1, 3, 5]) for (const night of [false, true]){
+            const q = tripPuzzle(k, lv, night); out.push(q.say, q.why || '', q.then || ''); if (k !== 'most') q.opts.forEach(o => out.push(`Not ${o.label}.`)); } return out; }""")
+        gaps = sorted({x for t in told for s in voice_lines.sentences(t) for x in ([s] if s in clips else voice_lines.pieces(s)) if x not in clips})
+        assert len(told) > 5 and not gaps, f"{len(gaps)} story or Sky Trip lines with no recording: {gaps[:12]}"
+        lines = await p.evaluate(open(os.path.join(ROOT, "tools", "voice_lines.js"), encoding="utf-8").read())
+        need = voice_lines.all_sentences(voice_lines.source_lines() | set(lines))
+        missing = [x for x in need if x not in clips]
+        # some slack, so a change to the words doesn't have to re-record the pack in the same commit
+        assert len(missing) <= len(need) * 0.05, f"{len(missing)} of {len(need)} sentences have no recording, e.g. {missing[:3]}: see Voice pack in DEVELOPMENT.md"
+    finally:
+        await ctx.close()
+
 NO_SERVER = "window.__caps = cloudCaps; cloudCaps = null; videoDown = false; magicOnly.clear(); Object.keys(magicDown).forEach(k => delete magicDown[k]); refreshCloudUI();"
 BACK_ONLINE = "cloudCaps = window.__caps; videoDown = false; magicOnly.clear(); Object.keys(magicDown).forEach(k => delete magicDown[k]); refreshCloudUI();"
 
@@ -2614,11 +2691,132 @@ async def bundled_movies(pg, mode):
         os.remove(os.path.join(ROOT, "android", "assets", "smoke-short.mp4"))
         await pg.evaluate("shortHave.delete('v:smoke-short'); bundledShorts = []; SHORT_DIR = window.__dir; shortsIndex = window.__idx; delete seenGames['short:smoke-short']; store('luna_seen', seenGames); renderShorts(); " + BACK_ONLINE); await home(pg)
 
+TRIP_KEEP = "JSON.stringify([sky, eggs, stats, stars, xp, owned, drawings, theme, week])"
+TRIP_BACK = """k => { say = window.__say || say; const [sk, eg, st, a, b, ow, dr, th, wk] = JSON.parse(k);
+    const put = (o, v, key) => { Object.keys(o).forEach(i => delete o[i]); Object.assign(o, v); store(key, o); };
+    put(sky, sk, 'luna_sky'); put(eggs, eg, 'luna_eggs'); put(stats, st, 'luna_stats'); put(owned, ow, 'luna_owned'); put(week, wk, 'luna_week');
+    stars = a; xp = b; store('luna_stars', a); store('luna_xp', b); drawings = dr; store('luna_drawings', dr); theme = th; store('luna_theme', th); applyTheme(); renderStars(); renderAccRow(); renderSecrets(); }"""
+HEAR = "window.__said = []; window.__say = window.__say || say; say = (t, f) => { __said.push(String(t)); __say(t, f); };"
+
+async def fly(pg, clouds=6):
+    """Answers every puzzle of a flight with real taps, the first one wrong once; returns the kinds of puzzle seen."""
+    kinds = []
+    for i in range(clouds):
+        if await pg.is_visible("#tpReady"): await pg.click("#tpReady")
+        q = await pg.evaluate("({ kind: trip.q.kind, right: trip.q.right, n: trip.q.opts.length, friends: Object.keys(sky.f).length, stars })"); kinds.append(q["kind"])
+        if i == 0:
+            await pg.click(f"#tpAns .ans >> nth={(q['right'] + 1) % q['n']}")
+            assert await pg.evaluate("stars") == q["stars"] and not await pg.is_visible("#tpNext"), "a wrong answer counted"
+            assert "try again" in (await pg.evaluate("__said.at(-1)")).lower(), "no gentle try again"
+        await pg.click(f"#tpAns .ans >> nth={q['right']}")
+        assert await pg.evaluate("stars") > q["stars"], "no star for the right answer"
+        assert await pg.evaluate("Object.keys(sky.f).length") == min(24, q["friends"] + 1), "no new sky friend"
+        assert await pg.is_visible("#tpNext"), "no way to fly on"
+        await pg.click("#tpNext")
+    return kinds
+
+@test
+async def sky_trip(pg, mode):
+    # ✈️ Six clouds, six kinds of puzzle, a new sky friend at each, and a landing party. Then the secret moon and its Night Flight.
+    keep = await pg.evaluate(TRIP_KEEP)
+    try:
+        await pg.evaluate(HEAR + "trip.i = 0; sky.f = {}; sky.n = 0; sky.m = 0; delete eggs.moon; delete eggs.roll; delete (stats.gxp || {}).trip; true"); await home(pg)
+        await pg.click("[data-go=trip]")
+        said = await pg.evaluate("__said.at(-1)"); assert "Captain Luna" in said and await pg.evaluate("trip.q.say") in said, f"the flight opens without its puzzle: {said}"
+        assert await pg.locator("#tpAlbum button").count() == 24 and not await pg.is_visible("#tpMoon"), "album or moon wrong at the start"
+        assert await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "scrolls sideways"
+        kinds = await fly(pg); assert len(set(kinds)) == 6, f"a flight should have six kinds of puzzle: {kinds}"
+        assert await pg.is_visible("#celebrate") and await pg.evaluate("$('celImg').src.startsWith('data:image/jpeg')"), "no landing party postcard"
+        assert await pg.evaluate("drawings.at(-1).img === $('celImg').src"), "the first postcard isn't in Art Studio"
+        await dismiss(pg)
+        assert "6 of 24" in await pg.inner_text("#tpCount")
+        assert await pg.is_visible("#tpMoon"), "no secret moon after the first landing"
+        await pg.click("#tpMoon"); assert await pg.evaluate("!!eggs.moon && trip.night"), "the moon didn't open the Night Flight"; await dismiss(pg)
+        await fly(pg); assert await pg.evaluate("sky.m === 1 && Object.keys(sky.f).length === 13"), "Night Flight should end with an extra friend"
+        await dismiss(pg)
+        for _ in range(5): await pg.click("#tpPlane")
+        assert await pg.evaluate("!!eggs.roll"), "barrel roll secret not found"
+    finally:
+        await dismiss(pg); await pg.evaluate(TRIP_BACK, keep); await home(pg)
+
+@test
+async def sky_trip_boarding_and_pause(pg, mode):
+    # Every flight starts with a boarding pass, and going Home in the middle never loses the flight.
+    keep = await pg.evaluate(TRIP_KEEP)
+    try:
+        await pg.evaluate(HEAR + "sky.f = {}; sky.n = 2; sky.m = 0; trip.i = 0; window.__quietCelebrations = false; true"); await home(pg)
+        await pg.click("[data-go=trip]")
+        txt = await pg.evaluate("document.querySelector('#celebrate .box.boarding svg').textContent"); assert "Luna" in txt and "A3" in txt, f"no boarding pass: {txt}"
+        await pg.click("#celOk"); assert await pg.evaluate("trip.q.say") in await pg.evaluate("__said.at(-1)"), "the first puzzle isn't read out after the pass"
+        await pg.evaluate("window.__quietCelebrations = true")
+        if await pg.is_visible("#tpReady"): await pg.click("#tpReady")
+        await pg.click(f"#tpAns .ans >> nth={await pg.evaluate('trip.q.right')}"); await pg.click("#tpNext"); q = await pg.evaluate("trip.q.say")
+        await home(pg); await pg.click("[data-go=trip]")
+        assert await pg.evaluate("trip.i === 1") and await pg.evaluate("trip.q.say") == q, "going Home lost the flight"
+        assert q in await pg.evaluate("__said.at(-1)"), "the puzzle isn't read again on coming back"
+        assert not await pg.is_visible("#celebrate"), "a second boarding pass in the middle of a flight"
+    finally:
+        await pg.evaluate("window.__quietCelebrations = true; trip.i = 0; trip.q = null; true"); await dismiss(pg); await pg.evaluate(TRIP_BACK, keep); await home(pg)
+
+@test
+async def sky_trip_puzzles(pg, mode):
+    # 900 puzzles at every level: one right answer, no doubles, all of it said out loud, and the sums really add up.
+    if mode != "web": return
+    bad = await pg.evaluate("""(() => { const out = [], seen = new Set();
+      for (let lv = 1; lv <= 5; lv++) for (const night of [false, true]) for (const kind of TRIP_KINDS) for (let i = 0; i < 15; i++){
+        const q = tripPuzzle(kind, lv, night), labels = q.opts.map(o => o.label), where = `${kind} ${lv} ${night}`; seen.add(q.say);
+        if (new Set(labels).size !== labels.length || labels.length < 3 || labels.some(l => !l)) out.push(where + ' choices ' + labels);
+        if (!(q.right >= 0 && q.right < labels.length)) out.push(where + ' right');
+        if (!q.say || /undefined|NaN/.test(q.say + q.show + JSON.stringify(q.opts))) out.push(where + ' text ' + q.say);
+        if (kind === 'sum'){ const n = q.say.match(/\\d+/g).map(Number), want = /fly away/.test(q.say) ? n[0] + n[1] - n[2] : n[0] + n[1];
+          if (+labels[q.right] !== want || want < 0 || want > 20) out.push(where + ' sum ' + q.say + labels[q.right]); }
+        if (kind === 'most'){ const v = q.opts.map(o => +o.label), best = /fewest/.test(q.say) ? Math.min(...v) : Math.max(...v);
+          if (v[q.right] !== best || q.opts.some((o, j) => (o.e.match(/<i>/g) || []).length !== v[j])) out.push(where + ' most ' + v); }
+        if (kind === 'next'){ const s = q.seq.concat(labels[q.right]); if (![2, 3, 4].some(p => s.length > p + 1 && s.every((x, j) => j < p || x === s[j - p]))) out.push(where + ' pattern ' + s); }
+      } if (seen.size < 150) out.push('too few different puzzles: ' + seen.size); return [...new Set(out)].slice(0, 8); })()""")
+    assert not bad, f"bad puzzles: {bad}"
+
+@test
+async def sky_trip_prizes_and_backup(pg, mode):
+    keep = await pg.evaluate(TRIP_KEEP)
+    try:
+        await pg.evaluate("sky.f = {}; delete owned['acc:plane']; delete owned['theme:sky']; go('trip', true); for (let i = 0; i < 7; i++) skyFriend(); true")
+        assert not await pg.evaluate("!!owned['acc:plane']"), "prize too early"
+        await pg.evaluate("skyFriend()"); assert await pg.evaluate("!!owned['acc:plane'] && !owned['theme:sky']"), "8 friends: no airplane for creatures"
+        await pg.evaluate("for (let i = 0; i < 8; i++) skyFriend()"); assert await pg.evaluate("!!owned['theme:sky']"), "16 friends: no Sky colors"
+        await pg.evaluate("for (let i = 0; i < 12; i++) skyFriend()"); assert await pg.evaluate("Object.keys(sky.f).length") == 24, "more friends than there are"
+        if mode == "web":
+            await pg.evaluate("sky.n = 4; store('luna_sky', sky); go('book', true)"); d = await fresh_backup(pg)
+            d["sky"]["f"]["<b>"] = 1; await pg.evaluate("sky.f = {}; sky.n = 1; true")
+            await pg.set_input_files("#bkFile", files=[{"name": "b.json", "mimeType": "application/json", "buffer": json.dumps(d).encode()}])
+            await pg.wait_for_function("Object.keys(sky.f).length > 0", timeout=5000)
+            assert await pg.evaluate("Object.keys(sky.f).length === 24 && sky.n === 4 && !sky.f['<b>']"), "sky friends not restored cleanly"
+    finally:
+        await dismiss(pg); await pg.evaluate(TRIP_BACK, keep); await home(pg)
+
+@test
+async def home_flyby(pg, mode):
+    # A little plane crosses the top of the home screen now and then. Catching it is a secret; missing it costs nothing.
+    keep = await pg.evaluate(TRIP_KEEP)
+    try:
+        await home(pg); await pg.evaluate(HEAR + "delete eggs.plane; flyby()")
+        box = await pg.locator("#flyby").bounding_box(); assert box and box["width"] >= 52 and box["height"] >= 52, f"plane too small to catch: {box}"
+        await pg.evaluate("flyby()"); assert await pg.locator("#flyby").count() == 1, "two planes at once"
+        await pg.locator("#flyby").dispatch_event("click"); assert await pg.evaluate("!!eggs.plane"), "catching the plane isn't a secret"
+        assert await pg.locator("#flyby").count() == 0; await dismiss(pg)
+        await pg.evaluate("flyby(); go('count', true)"); assert await pg.locator("#flyby").count() == 0, "the plane followed her into a game"
+        await pg.evaluate("flyby()"); assert await pg.locator("#flyby").count() == 0, "a plane over a game"
+    finally:
+        await dismiss(pg); await pg.evaluate(TRIP_BACK, keep); await home(pg)
+
 async def run_mode(browser, mode):
     ctx = await browser.new_context(viewport={"width": 400, "height": 860}, has_touch=True)
-    await ctx.add_init_script("window.__quietCelebrations = true; window.__noDailyHello = true;" + (FAKE_CLAUDE if mode == "web" else FAKE_ANDROID) + "if(!localStorage.getItem('luna_pets')){" + SEED_PETS + "}")
+    await ctx.add_init_script("window.__quietCelebrations = true; window.__noDailyHello = true;" + (FAKE_CLAUDE if mode == "web" else FAKE_ANDROID + NO_VOICE_PACK) + "if(!localStorage.getItem('luna_pets')){" + SEED_PETS + "}")
     pg = await ctx.new_page(); errors = []
     pg.on("pageerror", lambda e: errors.append(str(e)))
+    if SPOKEN_LOG and mode == "android":
+        await ctx.add_init_script("{ const f = AndroidBridge.speak; AndroidBridge.speak = (t, ...a) => { console.debug('SPOKE ' + t); return f(t, ...a); }; }")
+        pg.on("console", lambda m: SPOKEN.add(m.text[6:]) if m.text.startswith("SPOKE ") else None)
     # A young child can't read a browser dialog: any confirm()/alert() a test reaches is a failure.
     pg.on("dialog", lambda d: (errors.append(f"native {d.type} dialog: {d.message}"), asyncio.ensure_future(d.dismiss())))
     pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and "fonts.g" not in m.text and "ERR_" not in m.text and not m.text.startswith("Failed to load resource") else None)
@@ -2648,12 +2846,13 @@ async def main():
     global STACK
     STACK = Stack()
     async with async_playwright() as p:
-        b = await p.chromium.launch()
+        b = await p.chromium.launch(args=["--disable-audio-output"])  # play recordings on a clock, not on this machine's sound card
         modes = [m for m in os.environ.get("SMOKE_MODES", "web,android").split(",") if m]  # e.g. SMOKE_MODES=android
         fails = 0
         for m in modes: fails += await run_mode(b, m)
         await b.close()
     STACK.close()
+    if SPOKEN_LOG: json.dump(sorted(SPOKEN), open(SPOKEN_LOG, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
     print("\n" + ("All smoke tests passed." if not fails else f"{fails} smoke test(s) failed. Screenshots in build/test-shots/"))
     sys.exit(1 if fails else 0)
 
