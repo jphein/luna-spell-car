@@ -13,9 +13,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: movie-android14, api: 34, fault: "" }
-          - { name: movie-android11, api: 30, fault: "" }
-          - { name: control-movie-frozen-android14, api: 34, fault: "1" }
+          - { name: movie-android14-1, api: 34, fault: "", noback: "" }
+          - { name: movie-android14-2, api: 34, fault: "", noback: "" }
+          - { name: movie-android14-3, api: 34, fault: "", noback: "" }
+          - { name: movie-android14-noback, api: 34, fault: "", noback: "1" }
+          - { name: movie-android11, api: 30, fault: "", noback: "" }
     env:
       ANDROID_AVD_HOME: ${{ github.workspace }}/.cache/avd
     steps:
@@ -46,7 +48,16 @@ jobs:
           path: .cache/voice
           key: voice-${{ hashFiles('tools/fetch_voice.py') }}
       - run: ABIS=x86_64 DEBUGGABLE=1 ./build_apk.sh
-      - run: python3 tests/movie_play.py
+      - run: |
+          rc=0; python3 tests/movie_play.py || rc=$?
+          A="$ANDROID_HOME/platform-tools/adb"; mkdir -p build/qa-shots
+          "$A" exec-out screencap -p > build/qa-shots/zz-end.png || true
+          "$A" logcat -d -b main,system,crash,events -v time > build/qa-shots/logcat.txt || true
+          "$A" shell dumpsys meminfo com.jphein.lunaspellcar > build/qa-shots/meminfo.txt || true
+          echo "== crash buffer"; "$A" logcat -d -b crash -v time | tail -40 || true
+          echo "== app, WebView and kills"; grep -E -i "lunaspellcar|chromium|cr_|aw_|renderer|lowmemory|lmkd|SIGSEGV|Fatal|ANR|am_kill|am_proc_died|Force finishing|finish" build/qa-shots/logcat.txt | tail -80 || true
+          exit $rc
+        env: { QA_NOBACK: "${{ matrix.noback }}" }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "shots-${{ matrix.name }}", path: build/qa-shots, retention-days: 7 }

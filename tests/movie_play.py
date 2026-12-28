@@ -76,6 +76,11 @@ def after_restart():
     if not js(f"!!$('cardBook').children[{i}].querySelector('.mv')"): raise AssertionError("the card lost its 🎬 mark")
     tap(f"$('cardBook').children[{i}]", "the card"); until(lambda: not hidden("viewer"), 3); watch("card after restart"); close_viewer()
 
+if os.environ.get("QA_NOBACK"):  # go home by script, not the Back key: tells "Back closed the app" from a crash
+    def _home():
+        D.clear_cards(); js("go('home', true); true")
+    D.home = _home
+
 def main():
     if not D.LOCAL:
         P.device(); P.sh("cmd connectivity airplane-mode disable"); was = until(P.online, 60, 2)
@@ -86,7 +91,7 @@ def main():
     check(js(SEED), "seeded: one creature, one painting, one cast card, no movies yet")
     check(not js("canServerMovie()"), "no server for movies, so the tablet makes its own")
     for f in (card, creature, painting, movie_night):
-        t = time.time()
+        t = time.time(); print(f"       start {f.__name__} at {time.strftime('%H:%M:%S')}", flush=True)
         try: f(); check(True, f"{f.__name__.replace('_', ' ')}: plays by touch, moves, ends by itself ({time.time() - t:.0f} s)")
         except AssertionError as e: shot(f"{f.__name__}-FAIL"); check(False, f"{f.__name__}: {e}"); js("closeTheater(); $('vClose').click(); $('petModal').classList.add('hidden'); true")
     if not D.LOCAL:
