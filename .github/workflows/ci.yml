@@ -13,17 +13,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: back-android14, api: 34, fault: "", noback: "", backwait: "2" }
-          - { name: speak-home-android14, api: 34, fault: "", noback: "speak", backwait: "2" }
-          - { name: quiet-home-android14, api: 34, fault: "", noback: "1", backwait: "2" }
+          - { name: speak-home-noaudio-android14, api: 34, fault: "", noback: "speak", backwait: "2", noaudio: "1", script: movie_play.py }
+          - { name: speak-home-android14, api: 34, fault: "", noback: "speak", backwait: "2", noaudio: "", script: movie_play.py }
+          - { name: func-android14, api: 34, fault: "", noback: "", backwait: "2", noaudio: "", script: func_play.py }
+          - { name: func-android11, api: 30, fault: "", noback: "", backwait: "2", noaudio: "", script: func_play.py }
     env:
       ANDROID_AVD_HOME: ${{ github.workspace }}/.cache/avd
     steps:
       - uses: actions/checkout@v4
-      - run: cp tests/dragon_play.py tests/movie_play.py "$RUNNER_TEMP/"
+      - run: cp tests/dragon_play.py tests/movie_play.py tests/func_play.py "$RUNNER_TEMP/"
       - uses: actions/checkout@v4
         with: { ref: 6a7fcfc316a45d218927c8bd0ecd97b5c20af27a, fetch-depth: 0 }
-      - run: git log -1 --format='testing %H tree %T %s' && git status --short && cp "$RUNNER_TEMP"/dragon_play.py "$RUNNER_TEMP"/movie_play.py tests/
+      - run: git log -1 --format='testing %H tree %T %s' && git status --short && cp "$RUNNER_TEMP"/dragon_play.py "$RUNNER_TEMP"/movie_play.py "$RUNNER_TEMP"/func_play.py tests/
       - if: matrix.fault  # the movie is frozen on purpose: the QA must notice
         run: |
           sed -i 's|if (now - last >= 30){|if (false){|' web/magic.js
@@ -48,8 +49,14 @@ jobs:
       - run: ABIS=x86_64 DEBUGGABLE=1 ./build_apk.sh
       - run: |
           A="$ANDROID_HOME/platform-tools/adb"; mkdir -p build/qa-shots
-          rc=0; timeout 1500 python3 tests/movie_play.py || rc=$?
-          echo "movie_play rc=$rc"
+          "$ANDROID_HOME/emulator/emulator" -avd luna-plane -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect ${{ matrix.noaudio && '-no-audio' || '' }} > build/qa-shots/emulator.log 2>&1 &
+          "$A" wait-for-device
+          rc=0; timeout 1500 python3 tests/${{ matrix.script }} || rc=$?
+          echo "player rc=$rc"
+          echo "== is the virtual machine still running?"; ps -eo pid,stat,pcpu,etime,args | grep -E "qemu|emulator" | grep -v grep | cut -c1-160 || true
+          timeout 15 "$A" devices || echo "adb devices: no answer"
+          timeout 15 "$A" emu avd name || echo "emulator console: no answer"
+          echo "== emulator log (last 40)"; tail -40 build/qa-shots/emulator.log || true
           timeout 30 "$A" exec-out screencap -p > build/qa-shots/zz-end.png || echo "screencap: no answer"
           timeout 30 "$A" shell dumpsys meminfo com.jphein.lunaspellcar > build/qa-shots/meminfo.txt || echo "meminfo: no answer"
           echo "== stream: $(wc -l < build/qa-shots/logcat-stream.txt) lines"
