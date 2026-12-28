@@ -4,7 +4,7 @@ With no server the tablet makes its own magic movie. This plays every way in, by
 tap helpers (tests/dragon_play.py): a deck card's "Make it move", a creature's 🎬, a painting's 🎬, Movie night to its end,
 and again after a restart. A movie passes when its picture changes, it ends by itself, and "Watch it move" comes back.
 The save is seeded (one creature, one painting, one cast card); everything after that is a tap. QA_LOCAL as in dragon_play."""
-import os, sys, time
+import os, subprocess, sys, time
 sys.path.insert(0, os.path.join(os.getcwd(), "tests"))
 import dragon_play as D
 import plane_mode as P
@@ -95,17 +95,23 @@ def logged_home():
     if js("current") != "home": D.note(f"{js('current')}: Back didn't go home"); js("go('home', true); true")
 if not D.LOCAL and not os.environ.get("QA_NOBACK"): D.home = logged_home
 
-if os.environ.get("QA_NOBACK"):  # go home by script, not the Back key: tells "Back closed the app" from a crash
+if os.environ.get("QA_NOBACK"):  # go home by script, not the Back key; QA_NOBACK=speak goes home the way Back does (Rootha talks)
     def _home():
-        D.clear_cards(); js("go('home', true); true")
+        D.clear_cards(); js("go('home'); true" if os.environ["QA_NOBACK"] == "speak" else "go('home', true); true")
     D.home = _home
+STREAM = None
+def stream_log():
+    """The device's log, written as it happens, so it survives the device going quiet."""
+    global STREAM
+    os.makedirs("build/qa-shots", exist_ok=True)
+    STREAM = subprocess.Popen([P.ADB, "logcat", "-v", "time", "-b", "main,system,crash,events"], stdout=open("build/qa-shots/logcat-stream.txt", "w"), stderr=subprocess.STDOUT)
 
 def main():
     if not D.LOCAL:
         P.device(); P.sh("cmd connectivity airplane-mode disable"); was = until(P.online, 60, 2)
         P.sh("cmd connectivity airplane-mode enable"); P.sh("svc wifi disable", ok=False); time.sleep(3)
         check(bool(was) and not P.online(), "airplane mode is on and cuts the network (it answered before)")
-        P.adb("uninstall", P.PKG, ok=False); P.adb("install", P.APK, timeout=300); P.sh("logcat -G 16M", ok=False); P.sh("logcat -c")
+        P.adb("uninstall", P.PKG, ok=False); P.adb("install", P.APK, timeout=300); P.sh("logcat -G 16M", ok=False); P.sh("logcat -c"); stream_log()
     D.open_page(); D.calibrate(); D.clear_cards()
     check(js(SEED), "seeded: one creature, one painting, one cast card, no movies yet")
     check(not js("canServerMovie()"), "no server for movies, so the tablet makes its own")

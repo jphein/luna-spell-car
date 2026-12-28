@@ -13,9 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: back-logged-android14-1, api: 34, fault: "", noback: "", backwait: "2" }
-          - { name: back-logged-android14-2, api: 34, fault: "", noback: "", backwait: "2" }
-          - { name: back-wait6-android14, api: 34, fault: "", noback: "", backwait: "6" }
+          - { name: back-android14, api: 34, fault: "", noback: "", backwait: "2" }
+          - { name: speak-home-android14, api: 34, fault: "", noback: "speak", backwait: "2" }
+          - { name: quiet-home-android14, api: 34, fault: "", noback: "1", backwait: "2" }
     env:
       ANDROID_AVD_HOME: ${{ github.workspace }}/.cache/avd
     steps:
@@ -48,12 +48,10 @@ jobs:
       - run: ABIS=x86_64 DEBUGGABLE=1 ./build_apk.sh
       - run: |
           A="$ANDROID_HOME/platform-tools/adb"; mkdir -p build/qa-shots
-          ( "$A" wait-for-device; sleep 20; "$A" logcat -v time -b main,system,crash,events > build/qa-shots/logcat-stream.txt 2>&1 ) & LP=$!
           rc=0; timeout 1500 python3 tests/movie_play.py || rc=$?
           echo "movie_play rc=$rc"
           timeout 30 "$A" exec-out screencap -p > build/qa-shots/zz-end.png || echo "screencap: no answer"
           timeout 30 "$A" shell dumpsys meminfo com.jphein.lunaspellcar > build/qa-shots/meminfo.txt || echo "meminfo: no answer"
-          kill $LP 2>/dev/null; pkill -f "adb.*logcat -v time" 2>/dev/null || true
           echo "== stream: $(wc -l < build/qa-shots/logcat-stream.txt) lines"
           grep -E -i "lunaspellcar|chromium|aw_|renderer|lowmemory|lmkd|SIGSEGV|Fatal|ANR|am_kill|am_proc_died|am_finish|Force finishing|onBackPressed|watchdog|Blocked|beginning of crash" build/qa-shots/logcat-stream.txt | tail -120 || true
           echo "== last 60 lines"; tail -60 build/qa-shots/logcat-stream.txt || true
