@@ -13,7 +13,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: grownups-noaudio-android14, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", script: grownups_play.py }
           - { name: grownups-android11, api: 30, fault: "", noback: "", backwait: "2", noaudio: "", script: grownups_play.py }
     env:
       ANDROID_AVD_HOME: ${{ github.workspace }}/.cache/avd

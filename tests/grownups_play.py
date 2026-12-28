@@ -57,22 +57,29 @@ def backup():
 def ui():
     P.sh("uiautomator dump /sdcard/ui.xml", ok=False, timeout=30); return P.sh("cat /sdcard/ui.xml", ok=False)
 
-def ui_tap(xml, pattern):
+def ui_tap(xml, pattern, k=0):
+    """Taps the node whose text matches; k varies the touch (tap at the text, a 150 ms press, a tap on the row's icon)."""
     for m in re.finditer(r'<node [^>]*>', xml):
         n = m.group(0); t = re.search(r' text="([^"]*)"', n); b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
         if t and b and re.search(pattern, t.group(1)):
-            x1, y1, x2, y2 = map(int, b.groups()); P.sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}"); return t.group(1)
+            x1, y1, x2, y2 = map(int, b.groups()); x, y = (x1 + x2) // 2, (y1 + y2) // 2
+            how = ("tap", "press", "icon")[k % 3]
+            if how == "tap": P.sh(f"input tap {x} {y}")
+            elif how == "press": P.sh(f"input touchscreen swipe {x} {y} {x} {y} 150")
+            else: P.sh(f"input tap 48 {y}")
+            return f"{t.group(1)} ({how} at {x},{y}; node {n[:160]})" if k < 3 else f"{t.group(1)} ({how})"
     return None
 
 def restore(name):
     js("pets = pets.filter(p => p.id !== 'qa1'); store('luna_pets', pets); renderBook(); true")  # Sparkle is lost, as on a new tablet
     M.go_home_tile("book"); tap("$('bkLoad')", "Restore a backup")
     steps = []
-    for _ in range(10):
+    for k in range(10):
         time.sleep(2.5)
-        if P.PKG in P.sh("dumpsys window | grep -m1 mCurrentFocus", ok=False) and js("pets.some(p => p.id === 'qa1')"): break
-        xml = ui()
-        got = ui_tap(xml, re.escape(name)) or ui_tap(xml, r"^(Files|Documents|Downloads|Download)$") or (ui_tap(xml, r"^(Just once|JUST ONCE)$"))
+        focus = P.sh("dumpsys window | grep -m1 mCurrentFocus", ok=False).strip()
+        if P.PKG in focus and js("pets.some(p => p.id === 'qa1')"): break
+        xml = ui(); open(f"build/qa-shots/ui-{k}.xml", "w").write(xml); print(f"       picker {k}: {focus}", flush=True)
+        got = ui_tap(xml, re.escape(name), k) or ui_tap(xml, r"^(Files|Documents|Downloads|Download)$") or (ui_tap(xml, r"^(Just once|JUST ONCE)$"))
         if not got:
             P.sh("input tap 60 140"); got = "the ☰ menu"  # DocumentsUI's roots drawer, top left
         steps.append(got)
