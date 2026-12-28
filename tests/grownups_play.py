@@ -79,6 +79,14 @@ def restore(name):
         focus = P.sh("dumpsys window | grep -m1 mCurrentFocus", ok=False).strip()
         if P.PKG in focus and js("pets.some(p => p.id === 'qa1')"): break
         xml = ui(); open(f"build/qa-shots/ui-{k}.xml", "w").write(xml); print(f"       picker {k}: {focus}", flush=True)
+        if k >= 1 and name in xml:  # Android 11's picker ignores injected taps (run 52328705422): focus the file's row with the keyboard and press Enter
+            ty = int(re.search(r'text="' + re.escape(name) + r'"[^>]*bounds="\[\d+,(\d+)\]', xml).group(1)); keys = []
+            for _ in range(14):
+                f = re.search(r'<node [^>]*focused="true"[^>]*bounds="\[\d+,(\d+)\]\[\d+,(\d+)\]"', ui())
+                if f and int(f.group(1)) <= ty <= int(f.group(2)) and "item_root" in f.group(0): break
+                key = "61" if not keys else "20"; P.sh(f"input keyevent {key}"); keys.append(key); time.sleep(0.4)
+            else: steps.append(f"keyboard: never focused the file row ({keys})"); continue
+            P.sh("input keyevent 66"); steps.append(f"keyboard: {len(keys)} keys to focus the file row, then Enter"); continue
         got = ui_tap(xml, re.escape(name), k) or ui_tap(xml, r"^(Files|Documents|Downloads|Download)$") or (ui_tap(xml, r"^(Just once|JUST ONCE)$"))
         if not got:
             P.sh("input tap 60 140"); got = "the ☰ menu"  # DocumentsUI's roots drawer, top left
