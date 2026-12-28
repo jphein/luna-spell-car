@@ -76,6 +76,25 @@ def after_restart():
     if not js(f"!!$('cardBook').children[{i}].querySelector('.mv')"): raise AssertionError("the card lost its 🎬 mark")
     tap(f"$('cardBook').children[{i}]", "the card"); until(lambda: not hidden("viewer"), 3); watch("card after restart"); close_viewer()
 
+BACK_WAIT = float(os.environ.get("QA_BACKWAIT") or 2)
+SPY = """(() => { if (window.__spied) return true; window.__spied = true; window.__backs = []; const ob = window.__back;
+  window.__back = () => { const was = current, r = ob(); __backs.push([Math.round(performance.now()), was, r]); return r; }; return true; })()"""
+def logged_home():
+    """dragon_play's home, with every Back press written down: when, from where, and what the page answered."""
+    D.clear_cards(); js(SPY)
+    for k in range(4):
+        if js("current") == "home": break
+        t = time.time(); print(f"       Back {k + 1} at {time.strftime('%H:%M:%S')} from {js('current')}", flush=True)
+        P.sh("input keyevent 4")
+        try:
+            ok = until(lambda: js("current") == "home", BACK_WAIT)
+            print(f"         after {time.time() - t:.1f} s: current={js('current')} backs={js('__backs')}", flush=True)
+        except SystemExit:
+            print(f"         the page went away {time.time() - t:.1f} s after Back {k + 1}; app pid: {P.sh(f'pidof {P.PKG}', ok=False, timeout=20)!r}", flush=True); raise
+        if ok: break
+    if js("current") != "home": D.note(f"{js('current')}: Back didn't go home"); js("go('home', true); true")
+if not D.LOCAL and not os.environ.get("QA_NOBACK"): D.home = logged_home
+
 if os.environ.get("QA_NOBACK"):  # go home by script, not the Back key: tells "Back closed the app" from a crash
     def _home():
         D.clear_cards(); js("go('home', true); true")

@@ -8,16 +8,14 @@ jobs:
   qa:
     name: qa ${{ matrix.name }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: movie-android14-1, api: 34, fault: "", noback: "" }
-          - { name: movie-android14-2, api: 34, fault: "", noback: "" }
-          - { name: movie-android14-3, api: 34, fault: "", noback: "" }
-          - { name: movie-android14-noback, api: 34, fault: "", noback: "1" }
-          - { name: movie-android11, api: 30, fault: "", noback: "" }
+          - { name: back-logged-android14-1, api: 34, fault: "", noback: "", backwait: "2" }
+          - { name: back-logged-android14-2, api: 34, fault: "", noback: "", backwait: "2" }
+          - { name: back-wait6-android14, api: 34, fault: "", noback: "", backwait: "6" }
     env:
       ANDROID_AVD_HOME: ${{ github.workspace }}/.cache/avd
     steps:
@@ -49,15 +47,18 @@ jobs:
           key: voice-${{ hashFiles('tools/fetch_voice.py') }}
       - run: ABIS=x86_64 DEBUGGABLE=1 ./build_apk.sh
       - run: |
-          rc=0; python3 tests/movie_play.py || rc=$?
           A="$ANDROID_HOME/platform-tools/adb"; mkdir -p build/qa-shots
-          "$A" exec-out screencap -p > build/qa-shots/zz-end.png || true
-          "$A" logcat -d -b main,system,crash,events -v time > build/qa-shots/logcat.txt || true
-          "$A" shell dumpsys meminfo com.jphein.lunaspellcar > build/qa-shots/meminfo.txt || true
-          echo "== crash buffer"; "$A" logcat -d -b crash -v time | tail -40 || true
-          echo "== app, WebView and kills"; grep -E -i "lunaspellcar|chromium|cr_|aw_|renderer|lowmemory|lmkd|SIGSEGV|Fatal|ANR|am_kill|am_proc_died|Force finishing|finish" build/qa-shots/logcat.txt | tail -80 || true
+          ( "$A" wait-for-device; sleep 20; "$A" logcat -v time -b main,system,crash,events > build/qa-shots/logcat-stream.txt 2>&1 ) & LP=$!
+          rc=0; timeout 1500 python3 tests/movie_play.py || rc=$?
+          echo "movie_play rc=$rc"
+          timeout 30 "$A" exec-out screencap -p > build/qa-shots/zz-end.png || echo "screencap: no answer"
+          timeout 30 "$A" shell dumpsys meminfo com.jphein.lunaspellcar > build/qa-shots/meminfo.txt || echo "meminfo: no answer"
+          kill $LP 2>/dev/null; pkill -f "adb.*logcat -v time" 2>/dev/null || true
+          echo "== stream: $(wc -l < build/qa-shots/logcat-stream.txt) lines"
+          grep -E -i "lunaspellcar|chromium|aw_|renderer|lowmemory|lmkd|SIGSEGV|Fatal|ANR|am_kill|am_proc_died|am_finish|Force finishing|onBackPressed|watchdog|Blocked|beginning of crash" build/qa-shots/logcat-stream.txt | tail -120 || true
+          echo "== last 60 lines"; tail -60 build/qa-shots/logcat-stream.txt || true
           exit $rc
-        env: { QA_NOBACK: "${{ matrix.noback }}" }
+        env: { QA_NOBACK: "${{ matrix.noback }}", QA_BACKWAIT: "${{ matrix.backwait }}" }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "shots-${{ matrix.name }}", path: build/qa-shots, retention-days: 7 }
