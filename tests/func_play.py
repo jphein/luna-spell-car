@@ -40,7 +40,7 @@ def picture():
 def painting_magic():
     M.go_home_tile("studio"); n = js("drawings.length")
     tap("document.querySelector('[data-magic=qa1]')", "the painting's 🌟")
-    if not until(lambda: js(f"drawings.length === {n + 1} && drawings.at(-1).magic === 'qa1'"), 20): raise AssertionError("no magic painting")
+    if not until(lambda: js(f"drawings.length === {n + 1} && drawings[drawings.length - 1].magic === 'qa1'"), 20): raise AssertionError("no magic painting")
     D.clear_cards(); shot("painting-magic")
 
 def sky_trip():
