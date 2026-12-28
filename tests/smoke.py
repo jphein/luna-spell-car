@@ -2265,6 +2265,18 @@ async def kid_tap_targets(pg, mode):
         });
       }
       return [...new Set(out)]; })()""")
+    # and in the dialogs she opens on top of a screen, which are hidden while the screens are measured
+    small += await pg.evaluate("""(() => { const out = [], open = { petModal: () => openPet(pets[0]), viewer: () => { openViewer(CARDS[0]); ['vPlay', 'vMake'].forEach(i => $(i).classList.remove('hidden')); },
+        paint: () => $('paint').classList.remove('hidden'), theater: () => $('theater').classList.remove('hidden') };
+      for (const [id, show] of Object.entries(open)){
+        go('book', true); show();
+        $(id).querySelectorAll('button').forEach(e => {
+          const w = e.offsetWidth, h = e.offsetHeight;  // layout size: the box pops in with a scale animation
+          if (w && h && (w < 52 || h < 52)) out.push(`${id}: ${e.id || e.className || e.tagName} "${e.textContent.trim().slice(0, 20)}" ${w}x${h}`);
+        });
+        $(id).classList.add('hidden');
+      }
+      magicGen++; $('vMedia').innerHTML = ''; viewerCard = null; stopSpeech(); return [...new Set(out)]; })()""")
     await home(pg)
     assert not small, f"tap targets under 52px: {small}"
 
