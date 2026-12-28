@@ -1,55 +1,33 @@
-name: ci
+name: rehearsal-movie-6a7fcfc3
 on:
   push:
-    branches: [main]
-    tags: ["v*"]
-  pull_request:
-
-# Read-only by default; only the tag-only release job below asks for write.
+    branches: [rehearsal-movie-6a7fcfc3]
 permissions:
   contents: read
-
 jobs:
-  test-and-build:
+  qa:
+    name: qa ${{ matrix.name }}
     runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: "17" }
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - name: Install Playwright
-        run: pip install playwright==1.56.0 && python -m playwright install --with-deps chromium
-      - name: Install Android SDK packages
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null
-      - uses: actions/setup-node@v4
-        with: { node-version: "22" }
-      - name: Install Wrangler (Worker tests)
-        run: cd worker && npm ci
-      - run: make test
-      - uses: actions/cache@v4  # Rootha's voice: downloaded once, checksummed on every build by tools/fetch_voice.py
-        with:
-          path: .cache/voice
-          key: voice-${{ hashFiles('tools/fetch_voice.py') }}
-      - run: make apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: luna-spell-car-apk
-          path: build/luna-spell-car.apk
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: test-screenshots
-          path: build/test-shots/
-
-  # The real APK on a real Android with the network off (tests/plane_mode.py). Read-only token, no secrets.
-  plane-mode:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: movie-android14, api: 34, fault: "" }
+          - { name: movie-android11, api: 30, fault: "" }
+          - { name: control-movie-frozen-android14, api: 34, fault: "1" }
     env:
-      ANDROID_AVD_HOME: ${{ github.workspace }}/.cache/avd  # runners differ in where they put it
+      ANDROID_AVD_HOME: ${{ github.workspace }}/.cache/avd
     steps:
       - uses: actions/checkout@v4
+      - run: cp tests/dragon_play.py tests/movie_play.py "$RUNNER_TEMP/"
+      - uses: actions/checkout@v4
+        with: { ref: 6a7fcfc316a45d218927c8bd0ecd97b5c20af27a, fetch-depth: 0 }
+      - run: git log -1 --format='testing %H tree %T %s' && git status --short && cp "$RUNNER_TEMP"/dragon_play.py "$RUNNER_TEMP"/movie_play.py tests/
+      - if: matrix.fault  # the movie is frozen on purpose: the QA must notice
+        run: |
+          sed -i 's|if (now - last >= 30){|if (false){|' web/magic.js
+          grep -c 'if (false){' web/magic.js
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: actions/setup-python@v5
@@ -59,30 +37,16 @@ jobs:
       - name: Install the Android SDK, emulator and a virtual tablet
         run: |
           S="$ANDROID_HOME/cmdline-tools/latest/bin"
-          yes | "$S/sdkmanager" "platforms;android-34" "build-tools;34.0.0" platform-tools emulator "system-images;android-30;default;x86_64" > /dev/null
+          yes | "$S/sdkmanager" "platforms;android-34" "build-tools;34.0.0" platform-tools emulator "system-images;android-${{ matrix.api }};default;x86_64" > /dev/null
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | "$S/avdmanager" create avd -n luna-plane -k "system-images;android-30;default;x86_64"
+          echo no | "$S/avdmanager" create avd -n luna-plane -k "system-images;android-${{ matrix.api }};default;x86_64"
           printf 'disk.dataPartition.size=2G\nhw.ramSize=2048\nhw.cpu.ncore=4\nhw.lcd.width=800\nhw.lcd.height=1280\nhw.lcd.density=213\n' >> "$ANDROID_AVD_HOME/luna-plane.avd/config.ini"
       - uses: actions/cache@v4  # Rootha's voice: downloaded once, checksummed on every build by tools/fetch_voice.py
         with:
           path: .cache/voice
           key: voice-${{ hashFiles('tools/fetch_voice.py') }}
-      - run: make plane
-
-  # Only v* tag builds may write: this job creates the GitHub release and attaches the APK the build job uploaded.
-  # (Kept out of test-and-build so PR and main builds never run with a write-capable token.)
-  release:
-    needs: test-and-build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: luna-spell-car-apk
-          path: build
-      - name: Attach APK to the GitHub release
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65  # v2.6.2 (pinned: the only third-party action holding a write token)
-        with:
-          files: build/luna-spell-car.apk
+      - run: ABIS=x86_64 DEBUGGABLE=1 ./build_apk.sh
+      - run: python3 tests/movie_play.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "shots-${{ matrix.name }}", path: build/qa-shots, retention-days: 7 }
