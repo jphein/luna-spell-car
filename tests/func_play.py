@@ -69,6 +69,7 @@ def main():
         P.adb("uninstall", P.PKG, ok=False); P.adb("install", P.APK, timeout=300); P.sh("logcat -G 16M", ok=False); P.sh("logcat -c")
     D.open_page(); D.calibrate(); D.clear_cards()
     check(js(M.SEED), "seeded: one creature, one painting")
+    if os.environ.get("QA_SILENT"): check(js("voiceOn = false; quietCar = true; stopSpeech(); true"), "silent control: voice off, quiet car on (no audio at all)")
     for f in (story, picture, painting_magic, sky_trip):
         t = time.time(); print(f"       start {f.__name__} at {time.strftime('%H:%M:%S')}", flush=True)
         try: f(); check(True, f"{f.__name__.replace('_', ' ')}: works by touch ({time.time() - t:.0f} s)")

@@ -13,8 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: func-noaudio-android14-a, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", script: func_play.py }
-          - { name: func-noaudio-android14-b, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", script: func_play.py }
+          - { name: func-SILENT-android14-a, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", silent: "1", script: func_play.py }
+          - { name: func-SILENT-android14-b, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", silent: "1", script: func_play.py }
+          - { name: func-voice-android14-c, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", silent: "", script: func_play.py }
     env:
       ANDROID_AVD_HOME: ${{ github.workspace }}/.cache/avd
     steps:
@@ -61,7 +62,7 @@ jobs:
           grep -E -i "lunaspellcar|chromium|aw_|renderer|lowmemory|lmkd|SIGSEGV|Fatal|ANR|am_kill|am_proc_died|am_finish|Force finishing|onBackPressed|watchdog|Blocked|beginning of crash" build/qa-shots/logcat-stream.txt | tail -120 || true
           echo "== last 60 lines"; tail -60 build/qa-shots/logcat-stream.txt || true
           exit $rc
-        env: { QA_NOBACK: "${{ matrix.noback }}", QA_BACKWAIT: "${{ matrix.backwait }}" }
+        env: { QA_NOBACK: "${{ matrix.noback }}", QA_BACKWAIT: "${{ matrix.backwait }}", QA_SILENT: "${{ matrix.silent }}" }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "shots-${{ matrix.name }}", path: build/qa-shots, retention-days: 7 }
