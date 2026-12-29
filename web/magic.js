@@ -168,7 +168,7 @@ function tripPuzzle(kind, lv, night){
     q.seq = seq.map(x => x[1]); q.show = row([...seq.map(x => x[0]), "❓"]); q.say = `What comes next? ${q.seq.join(", ")}. And then?`;
     ask(right, [a, b, c, d].filter(x => x !== right).slice(0, 2));
   } else if (kind === "sum"){
-    const [e, name] = rnd([["🐦", "birds"], ["🎈", "balloons"], ["⭐", "stars"], ["🦋", "butterflies"]]), top = night ? 6 + lv : 3 + lv, a = int(2, top), b = int(1, top), away = night ? int(1, Math.min(5, a + b - 1)) : 0, n = a + b - away;
+    const [e, name] = rnd([["🐦", "birds"], ["🎈", "balloons"], ["⭐", "stars"], ["🦋", "butterflies"]]), top = night ? 6 + lv : 3 + lv, a = int(2, top), b = int(1, top), away = night ? int(Math.max(1, a + b - 20), Math.min(5, a + b - 1)) : 0, n = a + b - away;
     q.show = `<div class="skysum"><span>${e.repeat(a)}</span><b>+</b><span>${e.repeat(b)}</span>${away ? `<b>−</b><span class="away">${e.repeat(away)}</span>` : ""}</div>`;
     q.say = `${a} ${name}, and ${b} more. ${away ? `Then ${away} fly away. How many are left?` : "How many altogether?"}`;
     const near = shuffled([n - 2, n - 1, n + 1, n + 2].filter(v => v >= 0)).slice(0, 2); ask([n, String(n)], near.map(v => [v, String(v)]));

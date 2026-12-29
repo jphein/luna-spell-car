@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Sky Trip: a Night Flight sum never goes past 20 any more.
 - 🐉 Magic Fog dragon: an upside-down peek of the picture.
 - 🐉 Who Wins? dragon: pick the helper who makes enough.
 - 🐉 Rootha Says dragon: three moves in a row.
