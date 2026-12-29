@@ -2265,6 +2265,21 @@ async def kid_tap_targets(pg, mode):
         });
       }
       return [...new Set(out)]; })()""")
+    # and in the dialogs she opens on top of a screen, which are hidden while the screens are measured
+    small += await pg.evaluate("""(() => { const out = [], open = { petModal: () => openPet(pets[0]), viewer: () => { openViewer(CARDS[0]); ['vPlay', 'vMake'].forEach(i => $(i).classList.remove('hidden')); },
+        paint: () => $('paint').classList.remove('hidden'), theater: () => $('theater').classList.remove('hidden'),
+        storyBox: () => { go('story', true); $('storyBox').classList.remove('hidden'); },  // read again, stop, new story
+        lHot: () => { startLesson('parts'); lsn.i = lsn.l.pages.findIndex(p => p.t === 'hot'); renderLessonPage(); },  // find the part
+        lOrd: () => { startLesson('turn'); lsn.i = lsn.l.pages.findIndex(p => p.t === 'order'); renderLessonPage(); } };  // put the turn in order
+      for (const [id, show] of Object.entries(open)){
+        go('book', true); show();
+        $(id).querySelectorAll('button').forEach(e => {
+          const w = e.offsetWidth, h = e.offsetHeight;  // layout size: the box pops in with a scale animation
+          if (w && h && (w < 52 || h < 52)) out.push(`${id}: ${e.id || e.dataset.spot || e.className || e.tagName} "${e.textContent.trim().slice(0, 20)}" ${w}x${h}`);
+        });
+        $(id).classList.add('hidden');
+      }
+      magicGen++; $('vMedia').innerHTML = ''; viewerCard = null; go('home', true); stopSpeech(); return [...new Set(out)]; })()""")
     await home(pg)
     assert not small, f"tap targets under 52px: {small}"
 
