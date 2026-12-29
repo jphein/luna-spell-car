@@ -13,14 +13,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: grownups-android11, api: 30, fault: "", noback: "", backwait: "2", noaudio: "", script: grownups_play.py }
+          - { name: school-noaudio-android14, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", script: school_play.py }
+          - { name: school-android11, api: 30, fault: "", noback: "", backwait: "2", noaudio: "", script: school_play.py }
+          - { name: movie-noaudio-android14, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", script: movie_play.py }
+          - { name: func-noaudio-android14, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", script: func_play.py }
     env:
       ANDROID_AVD_HOME: ${{ github.workspace }}/.cache/avd
     steps:
       - uses: actions/checkout@v4
       - run: cp tests/dragon_play.py tests/movie_play.py tests/func_play.py tests/school_play.py tests/grownups_play.py "$RUNNER_TEMP/"
       - uses: actions/checkout@v4
-        with: { ref: 6a7fcfc316a45d218927c8bd0ecd97b5c20af27a, fetch-depth: 0 }
+        with: { ref: aee7a91c79f697e33f125f365f0a3592b478fc69, fetch-depth: 0 }
       - run: git log -1 --format='testing %H tree %T %s' && git status --short && cp "$RUNNER_TEMP"/dragon_play.py "$RUNNER_TEMP"/movie_play.py "$RUNNER_TEMP"/func_play.py "$RUNNER_TEMP"/school_play.py "$RUNNER_TEMP"/grownups_play.py tests/
       - if: matrix.fault  # the movie is frozen on purpose: the QA must notice
         run: |
