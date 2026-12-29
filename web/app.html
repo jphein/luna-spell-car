@@ -2224,7 +2224,7 @@ const MOVES = [
   ["🐱", "say meow like a kitty", "Say meow!"], ["🔥", "make a fire spell", "Make a fire spell!"],
   ["💧", "make a water spell", "Make a water spell!"], ["🤫", "whisper abracadabra", "Whisper abracadabra!"],
   ["👏", "clap three times", "Clap three times!"], ["😝", "make a silly face", "Make a silly face!"],
-  ["🙌", "wiggle your fingers in the air", "Wiggle your fingers!"], ["🫶", "make a heart with your hands", "Make a heart with your hands!"],
+  ["🙌", "wiggle your fingers in the air", "Wiggle your fingers!"], ["💗", "make a heart with your hands", "Make a heart with your hands!"],
   ["👀", "blink like an owl", "Blink like an owl!"], ["🎹", "play the piano in the air", "Play the air piano!"],
 ];
 let saysOn = false, saysTimer = null, pace = "slow", lastMove = null;
@@ -3872,7 +3872,7 @@ const TREASURES = [
   { id: "fog", emo: "🌫️", name: "Fog Star", hint: "In Magic Fog, guess 5 in a row while the fog is still thick.", prog: () => [Math.min(5, stats.fogStreakBest || 0), 5] },
   { id: "battle", emo: "⚔️", name: "Battle Star", hint: "Get 10 Who Wins answers right in a row, first try.", prog: () => [Math.min(10, stats.battleStreakBest || 0), 10] },
   { id: "count", emo: "🔢", name: "Counting Star", hint: "Get 10 Count the Mana answers right in a row, first try.", prog: () => [Math.min(10, stats.countStreakBest || 0), 10] },
-  { id: "bubble", emo: "🫧", name: "Bubble Star", hint: "Cast 10 spells in Mana Bubbles.", prog: () => [Math.min(10, stats.bubbleCasts || 0), 10] },
+  { id: "bubble", emo: "🧼", name: "Bubble Star", hint: "Cast 10 spells in Mana Bubbles.", prog: () => [Math.min(10, stats.bubbleCasts || 0), 10] },
   { id: "keeper", emo: "🦄", name: "Keeper Star", hint: "Make 10 creatures.", prog: () => [Math.min(10, stats.petsMade || 0), 10] },
   { id: "painter", emo: "🎨", name: "Painter Star", hint: "Make 8 paintings in Art Studio.", prog: () => [Math.min(8, stats.paintings || 0), 8] },
   { id: "secrets", emo: "🔮", name: "Secret Star", hint: "Find every secret.", prog: () => [Object.keys(eggs).length, EGGS.length] },
@@ -4014,7 +4014,7 @@ const LESSONS = [
    { t: "info", v: ART("Archmage Emeritus"), text: "<b>Magecraft</b>: when you cast a spell, Archmage Emeritus lets you draw a card." },
    { t: "info", v: ART("Prismari Pianist"), text: "When you cast a spell, Prismari Pianist makes a little 1/1 <b>Elemental</b> friend." },
    { t: "quiz", v: `<div class="mini-board">${fig("Prismari Pianist")}</div>`, q: "Prismari Pianist is out, and you cast one spell. What do you get?",
-     opts: [{ e: "🌀", l: "A 1/1 Elemental", ok: 1 }, { e: "🃏", l: "A card" }, { e: "🫥", l: "Nothing" }] },
+     opts: [{ e: "🌀", l: "A 1/1 Elemental", ok: 1 }, { e: "🃏", l: "A card" }, { e: "⭕", l: "Nothing" }] },
    { t: "info", v: ART("Thunderclap Drake"), text: "Stormcatch Mentor and Thunderclap Drake make your spells cost <b>one less</b> mana!" },
  ]},
  { id: "treasure", emo: "💰", title: "Treasure!", pages: [
@@ -4046,7 +4046,7 @@ const LESSONS = [
    { t: "quiz", q: "What do you do first?", opts: [{ e: "🔄", l: "Untap", ok: 1 }, { e: "⚔️", l: "Attack" }, { e: "👋", l: "Say done" }] },
    { t: "quiz", q: "What's next?", opts: [{ e: "🃏", l: "Draw a card", ok: 1 }, { e: "👋", l: "Say done" }, { e: "⚔️", l: "Attack" }] },
    { t: "quiz", q: "Now you can play one land. Which card is the land?", opts: [{ e: "⛰️", l: "Mountain", ok: 1 }, { i: "Prismari Command", l: "Prismari Command" }, { i: "Stormcatch Mentor", l: "Stormcatch Mentor" }] },
-   { t: "quiz", q: "Rootha's trick needs a spell before combat. Which do you cast first?", opts: [{ i: "Prismari Command", l: "Prismari Command", ok: 1 }, { e: "🫥", l: "Nothing" }], why: "Prismari Command is an instant, so it wakes up Rootha's trick!" },
+   { t: "quiz", q: "Rootha's trick needs a spell before combat. Which do you cast first?", opts: [{ i: "Prismari Command", l: "Prismari Command", ok: 1 }, { e: "⭕", l: "Nothing" }], why: "Prismari Command is an instant, so it wakes up Rootha's trick!" },
    { t: "quiz", v: ART("Prismari Command"), q: "Prismari Command deals 2 damage to Dad and makes you a Treasure. Dad had 20. How much now?", opts: [{ e: "1️⃣8️⃣", l: "18", ok: 1 }, { e: "2️⃣0️⃣", l: "20" }, { e: "1️⃣6️⃣", l: "16" }] },
    { t: "quiz", q: "You have a Mountain and your new Treasure left. Can you cast Stormcatch Mentor? It needs one blue and one red.", opts: [{ e: "👍", l: "Yes", ok: 1 }, { e: "👎", l: "No" }], why: "The Mountain makes red, and the Treasure can make blue!" },
    { t: "quiz", v: `<img class="art" src="${CB("Rootha").token_img}" alt="Elemental">`, q: "Combat starts! Rootha makes an Elemental. Prismari Command cost 3. How big is it?", opts: [{ e: "3️⃣", l: "3/3", ok: 1 }, { e: "2️⃣", l: "2/2" }, { e: "1️⃣", l: "1/1" }] },
