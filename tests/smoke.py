@@ -3753,6 +3753,10 @@ async def sky_trip_puzzles(pg, mode):
         if (kind === 'next'){ const s = q.seq.concat(labels[q.right]); if (![2, 3, 4].some(p => s.length > p + 1 && s.every((x, j) => j < p || x === s[j - p]))) out.push(where + ' pattern ' + s); }
       } if (seen.size < 150) out.push('too few different puzzles: ' + seen.size); return [...new Set(out)].slice(0, 8); })()""")
     assert not bad, f"bad puzzles: {bad}"
+    # The biggest night sum, 11 and 11 with the smallest number flying away: the draw comes up too rarely to wait for it.
+    top = await pg.evaluate("""(() => { const real = Math.random, draws = [.5, .999, .999, 0]; Math.random = () => draws.length ? draws.shift() : real();
+      try { const q = tripPuzzle("sum", 5, true); return { say: q.say, right: +q.opts[q.right].label }; } finally { Math.random = real; } })()""")
+    assert top["say"].startswith("11 ") and "and 11 more" in top["say"] and top["right"] <= 20, f"a sum past 20: {top}"
 
 @test
 async def sky_trip_prizes_and_backup(pg, mode):
