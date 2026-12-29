@@ -1801,7 +1801,7 @@ function renderWish(){
   const big = rocketOn("window");
   $("shelf").classList.toggle("hidden", big);
   if (!big) return;
-  if (!wishCard()) newWish();
+  if (!wishCard() || (wish.more && wishCards().length < 2)) newWish();  // a wished creature can be gone, or have a new name
   const c = wishCard(), full = wishFull();
   // blue circles, then red, then "any color"; extra blue or red fills the gray ones
   const spare = [...Array(Math.max(0, wish.U - c.u)).fill("U"), ...Array(Math.max(0, wish.R - c.r)).fill("R")];
