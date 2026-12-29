@@ -3561,12 +3561,13 @@ ROCKET.pop = DRAGON.pop = { restart(){ openPop(); } };
 function popLoop(){ if (!pop.on) return; popShow(); pop.timer = setTimeout(popLoop, Math.max(380, (900 - pop.score * 14) * (1 - 0.07 * (gameLevel("pop") - 1)))); }
 function popHit(i){
   const u = pop.up[i]; if (!pop.on || !u) return;
-  clearTimeout(u.t); const h = $("popGrid").children[i];
-  if (u.who[1] === 0){ popHide(i); pop.owl = (pop.owl || 0) + 1;
+  const h = $("popGrid").children[i];
+  if (u.who[1] === 0){ clearTimeout(u.t); popHide(i); pop.owl = (pop.owl || 0) + 1;
     if (pop.owl === 3 && !eggs.owl){ pop.owlEgg = true; tone([392, 523], 0.1); say("Hoo hoo! I'm awake!"); } else { boop(); say("Shh! The owl is sleeping."); }
     return; }
   if (pop.rk && (u.color === pop.call) === pop.dg){ boop(); say(pop.dg ? `Try again! Not ${popColor()}.` : `Try again! Catch ${popColor()}.`); return; }
   if (h.classList.contains("got")) return;
+  clearTimeout(u.t);  // only a caught one: after a wrong tap it still flies away by itself
   pop.score += u.who[1]; h.classList.add("got"); plink(u.who[1] > 1 ? "R" : "U"); if (u.who[1] > 1) burst(10);
   renderPopTop(); setTimeout(() => popHide(i), 120);
 }
