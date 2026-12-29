@@ -13,9 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: func-SILENT-android14-a, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", silent: "1", script: func_play.py }
-          - { name: func-SILENT-android14-b, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", silent: "1", script: func_play.py }
-          - { name: func-voice-android14-c, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", silent: "", script: func_play.py }
+          - { name: func-gpuguest-android14-a, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", silent: "", gpu: "guest", script: func_play.py }
+          - { name: func-gpuguest-android14-b, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", silent: "", gpu: "guest", script: func_play.py }
+          - { name: func-gpuguest-android14-c, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", silent: "", gpu: "guest", script: func_play.py }
+          - { name: func-swiftshader-android14-d, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", silent: "", gpu: "", script: func_play.py }
     env:
       ANDROID_AVD_HOME: ${{ github.workspace }}/.cache/avd
     steps:
@@ -48,7 +49,7 @@ jobs:
       - run: ABIS=x86_64 DEBUGGABLE=1 ./build_apk.sh
       - run: |
           A="$ANDROID_HOME/platform-tools/adb"; mkdir -p build/qa-shots
-          "$ANDROID_HOME/emulator/emulator" -avd luna-plane -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect ${{ matrix.noaudio && '-no-audio' || '' }} > build/qa-shots/emulator.log 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd luna-plane -no-window -no-snapshot -no-boot-anim -gpu ${{ matrix.gpu || 'swiftshader_indirect' }} ${{ matrix.noaudio && '-no-audio' || '' }} > build/qa-shots/emulator.log 2>&1 &
           "$A" wait-for-device
           rc=0; timeout 1500 python3 tests/${{ matrix.script }} || rc=$?
           echo "player rc=$rc"
