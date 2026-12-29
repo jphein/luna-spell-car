@@ -87,6 +87,8 @@ def private(cmd):
     if "uid=" in sh(f"run-as {PKG} id", ok=False): return sh(f"run-as {PKG} sh -c '{cmd}'", ok=False)
     adb("root", ok=False); adb("wait-for-device")
     return sh(f"cd /data/data/{PKG} && {cmd}", ok=False)
+def fast(log):
+    m = re.search(r"speed make_ms=(\d+) audio_ms=(\d+)", log); return bool(m) and int(m[1]) <= 3 * int(m[2])
 def voice_log(): return sh("logcat -d -v raw -s LunaVoice:*")
 def start(): sh(f"am start -W -n {PKG}/.MainActivity"); return Page()
 def online(): return "yes" in sh("(ping -c 1 -W 3 1.1.1.1 >/dev/null 2>&1 || toybox nc -w 3 1.1.1.1 443 </dev/null >/dev/null 2>&1) && echo yes", ok=False)
@@ -116,10 +118,16 @@ def main():
 
         r = page.speak("Zorblax likes pickles. He keeps them in a purple hat. The hat can sing!")
         check(r["end"] - r["start"] > 1500, f"Rootha speaks with no internet (first line, the voice still loading): {r}")
-        # On a slow device the tablet's voice says the first lines; from here on it has to be Piper.
-        check(until(lambda: "loaded" in voice_log(), 240, 1) and "loaded unpack_ms" in voice_log() and piper(page), f"the built-in voice loads: {re.findall(r'.*loaded.*', voice_log())}")
+        # A phone's ARM code on an x86_64 emulator is translated and about 20 times too slow: there the app must notice, and
+        # leave Cori out. Anywhere else she has to be fast enough.
+        until(lambda: "not loaded" in voice_log() or fast(voice_log()) or voice_log().count("speed make_ms") > 1, 300, 1); time.sleep(1); log = voice_log()
+        print(f"       {re.findall(r'(?:loaded|speed|not loaded).*', log)}")
+        slow = sh(f"dumpsys package {PKG} | grep -m1 primaryCpuAbi").split("=")[-1] != sh("getprop ro.product.cpu.abi")
+        check("loaded unpack_ms" in log and min([int(m) for m in re.findall(r"audio_ms=(\d+)", log)] or [0]) > 1000, "the built-in voice loads and makes a whole sentence")
+        if slow: check("too slow" in log and not piper(page), "translated ARM code: the app sees Cori is too slow and uses the tablet's voice")
+        else: check("too slow" not in log and piper(page), "Cori is fast enough to be the voice")
         r = page.speak("Zorblax lost his hat. A kind cloud gave it back! He danced until bedtime.")
-        check(r["end"] - r["start"] > 1500, f"three sentences she makes up herself: {r}")
+        check(r["end"] - r["start"] > 1500 and r["start"] < 5000, f"three sentences she makes up herself: {r}")
         new = page.speak("You have three blue mana and two red mana.")
         check(new["end"] - new["start"] > 1200, f"a new line: {new}")
         r = page.speak("You have three blue mana and two red mana.")
@@ -130,7 +138,7 @@ def main():
             heard = page.js("__played.map(a => Math.round(a.currentTime * 1000))")
             check(len(heard) == 2 and min(heard) > 200 and len(voice_log().splitlines()) == lines, f"a recorded line plays its recordings (ms heard {heard}): {r}")
         log = voice_log(); made = [tuple(map(int, m)) for m in re.findall(r"sentence chars=(\d+) make_ms=(\d+) audio_ms=(\d+) peak=(\d+)", log)]
-        check(len(made) >= 4 and all(m[3] > 2000 for m in made), f"the sound isn't silent (peaks {[m[3] for m in made]})")
+        if not slow: check(len(made) >= 4 and all(m[3] > 2000 for m in made), f"the sound isn't silent (peaks {[m[3] for m in made]})")
         if fails: print("       the voice's log:\n" + "\n".join("         " + l for l in log.splitlines()[-25:]))
         if made: print(f"       {sum(m[1] for m in made) / sum(m[2] for m in made):.2f} s of work per second of speech")
         check(page.js("""new Promise(res => { const mk = t => { const u = new SpeechSynthesisUtterance(t); u.voice = voice; return u; }; let ended = false;

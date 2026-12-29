@@ -40,6 +40,7 @@ final class PiperVoice {
     interface Listener {
         void event(String id, String ev);                       // "start" | "end" | "error", as Android's TextToSpeech
         void speakElsewhere(String text, String id, float rate); // Piper can't: use the tablet's voice
+        boolean canSpeakOffline();                              // the tablet has an English voice that needs no internet
         void changed();                                         // Piper dropped out: the list of voices is different now
     }
 
@@ -124,10 +125,12 @@ final class PiperVoice {
             if (!workedBefore()) setStrikes(strikes() + 1);
             result = engine.loadModel(inDir, model.getPath(), tokens.getPath(), Math.min(4, Runtime.getRuntime().availableProcessors()));
             if ("Success".equals(result)) {
-                sampleRate = engine.getSampleRate(); loaded = true;
-                prefs().edit().putString("worked", build()).commit();
+                sampleRate = engine.getSampleRate();
                 if (fresh) try (OutputStream o = new FileOutputStream(done)) { o.write(build().getBytes("UTF-8")); }
                 Log.i(TAG, "loaded unpack_ms=" + (t1 - t0) + " load_ms=" + (SystemClock.elapsedRealtime() - t1) + " rate=" + sampleRate);
+                result = tryOut();
+                prefs().edit().putString("worked", build()).commit();  // only now: a crash while trying out counts as a strike
+                loaded = "Success".equals(result);
             }
         } catch (Throwable t) { result = String.valueOf(t); }
         setStrikes(0);
@@ -135,6 +138,25 @@ final class PiperVoice {
         Log.w(TAG, "not loaded: " + result);
         usable = false;
         Listener l = listener; if (l != null) l.changed();
+    }
+
+    /** On a slow tablet every new line would start after a long silence; there the tablet's own voice is the kinder one,
+        if it can speak with no internet. A sentence is made and thrown away: over 3 s of work for each second of speech is
+        too slow. It gets a second try, because the first sentence after a start is the slowest. */
+    private String tryOut() {
+        for (int go = 1; ; go++) {
+            long t0 = SystemClock.elapsedRealtime();
+            byte[] pcm = engine.generateAudioPCM("Hooray, you found the sparkle!", 1f, 1f);
+            long make = SystemClock.elapsedRealtime() - t0, audio = pcm == null ? 0 : pcm.length / 2 * 1000L / sampleRate;
+            Log.i(TAG, "speed make_ms=" + make + " audio_ms=" + audio);
+            if (audio == 0) return "makes no sound";
+            if (make <= audio * 3) return "Success";
+            if (go == 2) break;
+        }
+        Listener l = listener;
+        if (l != null && l.canSpeakOffline()) return "too slow on this tablet";
+        Log.w(TAG, "slow, but the tablet has no voice of its own");
+        return "Success";
     }
 
     private void unpack(String asset, File to) throws Exception {

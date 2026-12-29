@@ -69,6 +69,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         piperEvents = new PiperVoice.Listener() {
             @Override public void event(String id, String ev) { MainActivity.this.event(id, ev); }
             @Override public void speakElsewhere(String text, String id, float rate) { tabletSpeak(text, id, rate, 1f, ""); }
+            @Override public boolean canSpeakOffline() { return tabletSpeaksOffline(); }
             @Override public void changed() { js("window.__ttsReady && window.__ttsReady()"); }
         };
         piper.setListener(piperEvents);
@@ -128,6 +129,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void js(final String code) {
         web.post(new Runnable() { @Override public void run() { web.evaluateJavascript(code, null); } });
+    }
+
+    private boolean tabletSpeaksOffline() {
+        if (!ttsReady) return false;
+        try {
+            Set<Voice> vs = tts.getVoices();
+            if (vs != null) for (Voice v : vs)
+                if ("en".equals(v.getLocale().getLanguage()) && !v.isNetworkConnectionRequired()
+                    && !v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) return true;
+        } catch (Exception ignored) { }
+        return false;
     }
 
     private void tabletSpeak(String text, String id, float rate, float pitch, String voiceName) {
