@@ -2352,7 +2352,8 @@ let sampleCap = null, downloadsCap = null;
 if (window.AndroidBridge){
   downloadsCap = { save: ({ filename, data }) => new Promise((res, rej) => {
     const fr = new FileReader();
-    fr.onload = () => { const r = window.AndroidBridge.saveFile(filename, String(fr.result).split(",")[1], /\.json$/i.test(filename) ? "application/json" : "application/pdf"); r === "ok" ? res({ status: "saved" }) : rej({ code: "unavailable" }); };
+    const what = /\.json$/i.test(filename) ? "Backup" : /Diploma/.test(filename) ? "Diploma" : /Scene/.test(filename) ? "Sticker scene" : "Cards";  // names the tablet's "saved" note
+    fr.onload = () => { const r = window.AndroidBridge.saveFile(filename, String(fr.result).split(",")[1], /\.json$/i.test(filename) ? "application/json" : "application/pdf", what); r === "ok" ? res({ status: "saved" }) : rej({ code: "unavailable" }); };
     fr.onerror = () => rej({ code: "bad_request" }); fr.readAsDataURL(data);
   }) };
 }

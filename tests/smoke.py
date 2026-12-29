@@ -24,7 +24,7 @@ window.AndroidBridge = {
   voices: () => JSON.stringify([{ name: 'en-us-a', lang: 'en-US', network: false }, { name: 'en-gb-b', lang: 'en-GB', network: false }]),
   speak: (t, id, r, p, v) => { window.__calls.push({ t, id, v }); setTimeout(() => window.__ttsEvent(id, 'start'), 5); setTimeout(() => window.__ttsEvent(id, 'end'), 30); },
   stop: () => window.__calls.push('STOP'), openTtsSettings: () => window.__calls.push('SETTINGS'),
-  saveFile: (n, b, m) => { window.__calls.push({ saved: n, mime: m }); return 'ok'; }
+  saveFile: (n, b, m, what) => { window.__calls.push({ saved: n, mime: m, what }); return 'ok'; }
 };
 """
 # Tests listen to the app through the fake engine, so the recordings are off except in voice_pack_* (its own page).
@@ -2566,6 +2566,19 @@ async def more_scenes(pg, mode):
         await pg.evaluate("go('book', true)"); d = await fresh_backup(pg)
         assert d["scene"]["items"].get("sea"), "backup is missing the sea stickers"
     await pg.evaluate("scene.items.sea = []; scene.bg = 'castle'; saveScene(); xp = __xp0"); await home(pg)
+
+@test
+async def save_names_what_it_saved(pg, mode):
+    # On the tablet, the "saved to Downloads" note and the open-it chooser name what was saved:
+    # the creature cards, the diploma, the sticker scene or the backup (not "Cards" for all of them).
+    if mode != "android": return
+    got = await pg.evaluate("""async () => { const out = {};
+      for (const f of ["Lunas_Creature_Cards.pdf", "Lunas_Magic_School_Diploma.pdf", "Lunas_Sticker_Scene.pdf", "luna-spellbook-2026-12-29.json"]){
+        const n0 = __calls.length; await downloadsCap.save({ filename: f, data: new Blob(["x"]) });
+        const c = __calls.slice(n0).find(c => c && c.saved === f); out[f] = c ? c.what : "not saved"; }
+      return out; }""")
+    assert got == {"Lunas_Creature_Cards.pdf": "Cards", "Lunas_Magic_School_Diploma.pdf": "Diploma",
+                   "Lunas_Sticker_Scene.pdf": "Sticker scene", "luna-spellbook-2026-12-29.json": "Backup"}, got
 
 @test
 async def print_scene(pg, mode):
