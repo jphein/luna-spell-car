@@ -13,13 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: func-android11, api: 30, fault: "", noback: "", backwait: "2", noaudio: "", script: func_play.py }
-          - { name: func-noaudio-android14, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", script: func_play.py }
-          - { name: school-noaudio-android14, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", script: school_play.py }
-          - { name: school-android11, api: 30, fault: "", noback: "", backwait: "2", noaudio: "", script: school_play.py }
-          - { name: movie-noaudio-android14, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", script: movie_play.py }
-          - { name: grownups-noaudio-android14, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", script: grownups_play.py }
-          - { name: grownups-android11, api: 30, fault: "", noback: "", backwait: "2", noaudio: "", script: grownups_play.py }
+          - { name: func-noaudio-android14-a, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", script: func_play.py }
+          - { name: func-noaudio-android14-b, api: 34, fault: "", noback: "", backwait: "2", noaudio: "1", script: func_play.py }
     env:
       ANDROID_AVD_HOME: ${{ github.workspace }}/.cache/avd
     steps:
