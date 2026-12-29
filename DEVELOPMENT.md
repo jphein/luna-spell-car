@@ -83,6 +83,8 @@ the tablet's voice until the pack is rebuilt.
 - `tools/voice_lines.py` lists the sentences: plain strings from `web/app.html`, plus `tools/voice_lines.js`, which runs
   inside the app and builds the lines that contain values from the app's own tables. A new kind of line with a value in
   it needs one `add(...)` there.
+- The Dragon level lines are listed game by game in `voice_lines.js`; the smoke test `dragon_voice_lines_are_recorded` plays
+  all 12 games and fails on a line with no recording (`DRAGON_ROUNDS=10` plays ten times as many rounds).
 - `python3 web/build.py && python3 tools/build_voice_pack.py --wyoming HOST:PORT` (or `--model en_GB-cori-high.onnx`)
   records what is missing and removes what is unused. It needs `playwright` and `opusenc`.
 - `SPOKEN_LOG=build/spoken.json SMOKE_MODES=android python3 tests/smoke.py` saves every line the tests made the app speak.
