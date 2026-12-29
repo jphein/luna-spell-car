@@ -1223,6 +1223,7 @@ async def spell_echo_dragon(pg, mode):
         await pg.evaluate("echo.seq = ['U', 'G', 'R']")
         await pg.click('[data-pad="R"]'); await pg.click('[data-pad="G"]')
         assert await pg.evaluate("echo.misses") == 1, "gold was accepted"
+        line = await pg.evaluate("__said.at(-1)"); assert "try again" in line.lower() and "skip the gold" in line, f"nobody tells her why gold is wrong: {line}"
         await pg.wait_for_function("!echo.busy", timeout=12000)
         for k in ("R", "U"): await pg.click(f'[data-pad="{k}"]')
         assert await pg.evaluate("stats.dwins && stats.dwins.echo") == 1, "skipping gold backwards didn't win"

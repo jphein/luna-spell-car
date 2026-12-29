@@ -3511,7 +3511,7 @@ document.querySelectorAll("[data-pad]").forEach(b => b.onclick = () => {
   } else {
     echo.misses++; boop();
     if (echo.misses >= 2) echoEnd();
-    else { echo.busy = true; say(echo.back ? "Oops! Try again. Watch, then go backwards." : "Oops! Watch again."); echoLater(echoPlay, 1300); }
+    else { echo.busy = true; say(echo.skip ? "Oops! Try again. Backwards, and skip the gold!" : echo.back ? "Oops! Try again. Watch, then go backwards." : "Oops! Watch again."); echoLater(echoPlay, 1300); }
   }
 });
 
