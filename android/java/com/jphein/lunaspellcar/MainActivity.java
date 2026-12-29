@@ -216,9 +216,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             });
         }
 
-        /** Saves a generated file (the printable card PDF) to Downloads and offers to open it. */
+        /** Saves a generated file (a printable PDF or the backup) to Downloads and offers to open a PDF. */
         @JavascriptInterface
         public String saveFile(String name, String base64, String mime) {
+            return saveFile(name, base64, mime, "application/pdf".equals(mime) ? "Cards" : "Backup");
+        }
+
+        /** As above; `what` names the file in the "saved" note and the chooser: Cards, Diploma, Sticker scene, Backup. */
+        @JavascriptInterface
+        public String saveFile(String name, String base64, String mime, String what) {
             try {
                 byte[] data = Base64.decode(base64, Base64.DEFAULT);
                 String safe = name.replaceAll("[^A-Za-z0-9._-]", "_");
@@ -245,16 +251,16 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 final boolean saved = inDownloads;
                 final Uri shareUri = Uri.parse("content://com.jphein.lunaspellcar.files/" + safe);
                 final String type = mime;
+                final String label = what == null || what.isEmpty() ? ("application/pdf".equals(mime) ? "Cards" : "Backup") : what;
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
                         boolean pdf = "application/pdf".equals(type);
-                        String what = pdf ? "Cards" : "Backup";
-                        Toast.makeText(MainActivity.this, saved ? what + " saved to Downloads" : what + " ready", Toast.LENGTH_LONG).show();
+                        Toast.makeText(MainActivity.this, saved ? label + " saved to Downloads" : label + " ready", Toast.LENGTH_LONG).show();
                         if (!pdf) return;
                         Intent v = new Intent(Intent.ACTION_VIEW);
                         v.setDataAndType(shareUri, type);
                         v.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        try { startActivity(Intent.createChooser(v, "Open your cards")); } catch (Exception ignored) { }
+                        try { startActivity(Intent.createChooser(v, "Open your " + label.toLowerCase(java.util.Locale.ROOT))); } catch (Exception ignored) { }
                     }
                 });
                 return "ok";
