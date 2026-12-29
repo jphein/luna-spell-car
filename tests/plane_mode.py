@@ -159,6 +159,13 @@ def main():
             page.js(f"go({json.dumps(g)}, true); if (!rocketOn({json.dumps(g)})) $('rocketBtn').click(); true"); time.sleep(0.2)
             if not page.js(f"rocketOn({json.dumps(g)})"): off.append(g)
         check(not off, f"all {len(rockets)} rocket levels start" + (f": not {off}" if off else ""))
+        # Dragon levels: earned first (three rocket wins, or level 2), then opened with her own button and won once, prize and all.
+        dragons = page.js("typeof DRAGON === 'object' ? Object.keys(DRAGON) : []"); off = []
+        for g in dragons:
+            page.js(f"""(g => {{ stats.rocket = stats.rocket || {{}}; stats.rocket[g] = 3; stats.gxp = stats.gxp || {{}}; stats.gxp[g] = 10; go(g, true); __said = 0;
+              for (let i = 0; i < 3 && !dragonOn(g); i++) $('rocketBtn').click(); }})({json.dumps(g)}); true"""); time.sleep(1)
+            if not page.js(f"(g => {{ const on = dragonOn(g) && __said > 0, n = dragonWins(); addStar(); return on && dragonWins() === n + 1; }})({json.dumps(g)})"): off.append(g)
+        check(dragons and not off, f"all {len(dragons)} dragon levels start, talk and can be won: {' '.join(dragons)}" + (f": not {off}" if off else ""))
         check(page.js("__err.length") == 0, f"no errors in any game {page.js('__err')}")
         page.js("go('home', true)")
         check(page.js("loadScript('vendor/jspdf.umd.min.js').then(() => !!(window.jspdf && window.jspdf.jsPDF))"), "printing loads from the APK")
